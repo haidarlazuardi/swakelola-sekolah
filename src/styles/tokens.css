@@ -1,0 +1,109 @@
+/* Token warna & ukuran — disalin apa adanya dari RumpakaSupervisor src/styles/tailwind.css (baris 6–104). Satu-satunya tempat nilai warna boleh ditulis. */
+@layer base {
+  :root {
+    --bg-canvas: #F8FAFC;
+    --bg-surface: rgba(255, 255, 255, 0.92);
+    --bg-surface-solid: #FFFFFF;
+    --bg-hover: rgba(151, 202, 219, 0.16);
+    --bg-table-head: rgba(219, 236, 246, 0.78);
+    --bg-table-group: rgba(235, 244, 250, 0.90);
+    --bg-grid-line: rgba(15, 23, 42, 0.055);
+    --bg-glow-top: rgba(220, 230, 248, 0.28);
+    --bg-glow-mid: rgba(108, 143, 216, 0.24);
+    --bg-glow-deep: rgba(30, 58, 138, 0.34);
+    --bg-glow-orb: rgba(59, 130, 246, 0.26);
+    --border-subtle: rgba(2, 69, 122, 0.14);
+    --text-primary: #0F2338;
+    --text-secondary: #3B556E;
+    --text-muted: #526B84;
+    --accent-primary: #0178A5;
+    --accent-strong: #02457A;
+    --accent-soft: #97CADB;
+    --accent-on: #FFFFFF;
+    --accent-line: #018ABE;
+    --crit: #E25B45;
+    --crit-bg: rgba(226, 91, 69, 0.11);
+    --crit-border: rgba(226, 91, 69, 0.28);
+    --jump: #FF8357;
+    --jump-bg: rgba(255, 131, 87, 0.11);
+    --jump-border: rgba(255, 131, 87, 0.30);
+    --mild: #FAC172;
+    --mild-bg: rgba(250, 193, 114, 0.14);
+    --mild-border: rgba(250, 193, 114, 0.35);
+    --safe: #88D9C9;
+    --safe-bg: rgba(136, 217, 201, 0.14);
+    --safe-border: rgba(136, 217, 201, 0.35);
+    --surplus: #A3C865;
+    --surplus-bg: rgba(163, 200, 101, 0.14);
+    --surplus-border: rgba(163, 200, 101, 0.35);
+    --success: #4D6B1E;
+    --success-bg: rgba(163, 200, 101, 0.14);
+    --warning: #B45309;
+    --warning-bg: rgba(250, 193, 114, 0.15);
+    --danger: #B83A26;
+    --danger-bg: rgba(226, 91, 69, 0.11);
+    --radius-card: 16px;
+    --radius-control: 10px;
+    --radius-badge: 9999px;
+    --shadow-card: 0 8px 24px -6px rgba(15, 23, 42, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+    --tour-scrim: rgba(8, 18, 30, 0.58);
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+  }
+
+  [data-theme="dark"] {
+    --bg-canvas: #08121E;
+    --bg-surface: rgba(14, 28, 46, 0.78);
+    --bg-surface-solid: #0E1C2E;
+    --bg-hover: rgba(151, 202, 219, 0.12);
+    --bg-table-head: rgba(18, 40, 66, 0.88);
+    --bg-table-group: rgba(14, 30, 50, 0.92);
+    --bg-grid-line: rgba(148, 163, 184, 0.07);
+    --bg-glow-top: rgba(30, 58, 138, 0.08);
+    --bg-glow-mid: rgba(30, 58, 138, 0.22);
+    --bg-glow-deep: rgba(59, 130, 246, 0.24);
+    --bg-glow-orb: rgba(59, 130, 246, 0.20);
+    --border-subtle: rgba(151, 202, 219, 0.16);
+    --text-primary: #F0F6FA;
+    --text-secondary: #B4C8DC;
+    --text-muted: #7F99B2;
+    --accent-primary: #38BDF8;
+    --accent-strong: #018ABE;
+    --accent-soft: #97CADB;
+    --accent-on: #08121E;
+    --accent-line: #97CADB;
+    --crit: #E25B45;
+    --crit-bg: rgba(226, 91, 69, 0.14);
+    --crit-border: rgba(226, 91, 69, 0.32);
+    --jump: #FF8357;
+    --jump-bg: rgba(255, 131, 87, 0.14);
+    --jump-border: rgba(255, 131, 87, 0.32);
+    --mild: #FAC172;
+    --mild-bg: rgba(250, 193, 114, 0.14);
+    --mild-border: rgba(250, 193, 114, 0.32);
+    --safe: #88D9C9;
+    --safe-bg: rgba(136, 217, 201, 0.14);
+    --safe-border: rgba(136, 217, 201, 0.32);
+    --surplus: #A3C865;
+    --surplus-bg: rgba(163, 200, 101, 0.14);
+    --surplus-border: rgba(163, 200, 101, 0.32);
+    --success: #A3C865;
+    --success-bg: rgba(163, 200, 101, 0.14);
+    --warning: #FAC172;
+    --warning-bg: rgba(250, 193, 114, 0.14);
+    --danger: #E25B45;
+    --danger-bg: rgba(226, 91, 69, 0.14);
+    --shadow-card: 0 10px 28px -6px rgba(0, 0, 0, 0.38);
+    --tour-scrim: rgba(0, 0, 0, 0.66);
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    line-height: 1.5;
+  }
+}
