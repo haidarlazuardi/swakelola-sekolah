@@ -91,8 +91,8 @@ export function HalamanGaleri() {
         <Link to={`/proyek/${proyekId}`} className="btn btn-sm">Kembali ke proyek</Link>
       </div>
 
-      {pilihan && (
-        <FormUnggah proyekId={proyekId} files={pilihan.files} sumber={pilihan.sumber} menu={menu} item={item}
+      {pilihan && pengguna && (
+        <FormUnggah proyekId={proyekId} penggunaId={pengguna.id} files={pilihan.files} sumber={pilihan.sumber} menu={menu} item={item}
           onSelesai={() => setPilihan(null)} onBatal={() => setPilihan(null)} />
       )}
 
@@ -127,7 +127,9 @@ export function HalamanGaleri() {
           {antreTampil.map((a) => (
             <li key={a.id} className="space-y-1">
               <GambarLokal blob={a.thumb} alt={label(a.tag.tahap, a.tag.menu_id, a.tag.keterangan)} />
-              {a.status === 'menunggu' ? (
+              {a.pengguna_id !== pengguna?.id ? (
+                <span className="badge">Milik akun lain</span>
+              ) : a.status === 'menunggu' ? (
                 <span className="badge info">Menunggu dikirim</span>
               ) : (
                 <div className="space-y-1">

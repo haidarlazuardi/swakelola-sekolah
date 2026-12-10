@@ -6,8 +6,9 @@ import { siapkanBanyak } from './kompres'
 
 const TAG_AWAL: TagFoto = { menu_id: null, rab_item_id: null, tahap: 'progres', arah: null, keterangan: '' }
 
-export function FormUnggah({ proyekId, files, sumber, menu, item, onSelesai, onBatal }: {
+export function FormUnggah({ proyekId, penggunaId, files, sumber, menu, item, onSelesai, onBatal }: {
   proyekId: string
+  penggunaId: string
   files: File[]
   sumber: SumberFoto
   menu: RabMenu[]
@@ -23,7 +24,7 @@ export function FormUnggah({ proyekId, files, sumber, menu, item, onSelesai, onB
     setProses(true)
     try {
       const r = await siapkanBanyak(files)
-      for (const f of r.siap) await tambahKeAntrean(proyekId, f, tag, sumber)
+      for (const f of r.siap) await tambahKeAntrean(proyekId, f, tag, sumber, penggunaId)
       if (r.galat.length) setGalat(r.galat)
       else onSelesai()
     } catch (e) {

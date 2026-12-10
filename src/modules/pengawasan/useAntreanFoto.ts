@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useSesi } from '../../auth/useSesi'
 import { daftarAntrean, EVENT_BERUBAH, EVENT_TAMBAH, kirimAntrean } from './antrean-foto'
 import { apiPengirim } from './api-foto'
 
@@ -17,22 +18,23 @@ export interface KeadaanAntrean {
 
 export function useAntreanFoto(): KeadaanAntrean {
   const qc = useQueryClient()
+  const penggunaId = useSesi().pengguna?.id ?? null
   const [hitung, setHitung] = useState({ menunggu: 0, gagal: 0, proyekGagal: null as string | null })
   const [mengirim, setMengirim] = useState(false)
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const hidup = useRef(true)
 
   const segarkan = useCallback(async () => {
-    const xs = await daftarAntrean().catch(() => [])
+    const xs = penggunaId ? (await daftarAntrean().catch(() => [])).filter((x) => x.pengguna_id === penggunaId) : []
     if (!hidup.current) return
     const gagal = xs.filter((x) => x.status === 'gagal')
     setHitung({ menunggu: xs.length - gagal.length, gagal: gagal.length, proyekGagal: gagal[0]?.proyek_id ?? null })
-  }, [])
+  }, [penggunaId])
 
   const kirimSekarang = useCallback(() => {
-    if (navigator.onLine === false) return
+    if (navigator.onLine === false || !penggunaId) return
     setMengirim(true)
-    kirimAntrean(apiPengirim)
+    kirimAntrean(apiPengirim, penggunaId)
       .then((r) => {
         if (r.terkirim > 0) void qc.invalidateQueries({ queryKey: ['foto'] })
       })
@@ -41,7 +43,7 @@ export function useAntreanFoto(): KeadaanAntrean {
         if (hidup.current) setMengirim(false)
         void segarkan()
       })
-  }, [qc, segarkan])
+  }, [qc, segarkan, penggunaId])
 
   useEffect(() => {
     hidup.current = true

@@ -38,7 +38,7 @@ const foto = (id: string, tahap: Foto['tahap'], menu_id: string | null, keterang
 const SERVER = [foto('f1', 'nol', 'm1', 'Depan kelas'), foto('f2', 'lima_puluh', 'm1'), foto('f3', 'progres', null)]
 const ANTRE = {
   id: 'q1', proyek_id: 'p1', tag: { menu_id: null, rab_item_id: null, tahap: 'progres', arah: null, keterangan: '' }, sumber: 'kamera',
-  meta: { diambilPada: null, lat: null, lng: null }, penuh: new Blob(['x']), thumb: new Blob(['t']), dibuat: 1, status: 'menunggu', pesan: null, percobaan: 0,
+  meta: { diambilPada: null, lat: null, lng: null }, pengguna_id: 'u1', penuh: new Blob(['x']), thumb: new Blob(['t']), dibuat: 1, status: 'menunggu', pesan: null, percobaan: 0,
 }
 
 function siapkan(o: { jabatan?: string[]; antre?: object[] } = {}) {
@@ -99,7 +99,7 @@ test('pengawas memilih 2 file lewat Ambil foto, memberi tag, lalu simpan masuk a
   await userEvent.click(screen.getByRole('button', { name: 'Simpan 2 foto' }))
   await waitFor(() => expect(antrean.tambahKeAntrean).toHaveBeenCalledTimes(2))
   expect(antrean.tambahKeAntrean).toHaveBeenCalledWith('p1', siap[0],
-    { menu_id: 'm1', rab_item_id: null, tahap: 'nol', arah: 3, keterangan: 'Kondisi awal' }, 'kamera')
+    { menu_id: 'm1', rab_item_id: null, tahap: 'nol', arah: 3, keterangan: 'Kondisi awal' }, 'kamera', 'u1')
 })
 
 test('Pilih dari galeri menandai sumber galeri', async () => {
@@ -108,7 +108,7 @@ test('Pilih dari galeri menandai sumber galeri', async () => {
   tampil()
   await userEvent.upload(screen.getByLabelText('Pilih dari galeri'), [jpg('a.jpg')])
   await userEvent.click(screen.getByRole('button', { name: 'Simpan 1 foto' }))
-  await waitFor(() => expect(antrean.tambahKeAntrean).toHaveBeenCalledWith('p1', expect.anything(), expect.anything(), 'galeri'))
+  await waitFor(() => expect(antrean.tambahKeAntrean).toHaveBeenCalledWith('p1', expect.anything(), expect.anything(), 'galeri', 'u1'))
 })
 
 test('satu file gagal dikompres: pesan per file tampil, file lain tetap masuk antrean', async () => {
@@ -173,4 +173,12 @@ test('foto antrean gagal bisa dicoba lagi', async () => {
   tampil()
   await userEvent.click(await screen.findByRole('button', { name: 'Coba lagi' }))
   expect(antrean.cobaLagi).toHaveBeenCalledWith('q1')
+})
+
+test('foto antrean milik akun lain: ditandai dan tidak bisa dibuang', async () => {
+  siapkan({ antre: [{ ...ANTRE, pengguna_id: 'lain', status: 'gagal', pesan: 'x' }] })
+  tampil()
+  expect(await screen.findByText('Milik akun lain')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Buang' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Coba lagi' })).not.toBeInTheDocument()
 })

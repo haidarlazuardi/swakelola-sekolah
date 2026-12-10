@@ -14,6 +14,8 @@ export interface TagFoto {
 export interface ItemAntrean {
   id: string
   proyek_id: string
+  /** Akun yang memotret; hanya akun ini yang mengirim, supaya pengunggah tercatat benar di HP bersama. */
+  pengguna_id: string
   tag: TagFoto
   sumber: SumberFoto
   meta: MetaExif
@@ -92,10 +94,11 @@ function waktuMasuk() {
   return terakhir
 }
 
-export async function tambahKeAntrean(proyekId: string, foto: FotoSiap, tag: TagFoto, sumber: SumberFoto): Promise<string> {
+export async function tambahKeAntrean(proyekId: string, foto: FotoSiap, tag: TagFoto, sumber: SumberFoto, penggunaId: string): Promise<string> {
   const item: ItemAntrean = {
     id: crypto.randomUUID(),
     proyek_id: proyekId,
+    pengguna_id: penggunaId,
     tag,
     sumber,
     meta: foto.meta,
@@ -150,9 +153,9 @@ export function barisDariItem(x: ItemAntrean): BarisFoto {
 let berjalan: Promise<{ terkirim: number; menunggu: number; gagal: number }> | null = null
 
 /** Satu pengiriman pada satu waktu; pemanggil kedua menunggu yang sedang berjalan lalu menjalankan putaran baru. */
-export async function kirimAntrean(api: PengirimApi): Promise<{ terkirim: number; menunggu: number; gagal: number }> {
+export async function kirimAntrean(api: PengirimApi, penggunaId: string): Promise<{ terkirim: number; menunggu: number; gagal: number }> {
   while (berjalan) await berjalan.catch(() => undefined)
-  berjalan = putaran(api)
+  berjalan = putaran(api, penggunaId)
   try {
     return await berjalan
   } finally {
@@ -160,12 +163,12 @@ export async function kirimAntrean(api: PengirimApi): Promise<{ terkirim: number
   }
 }
 
-async function putaran(api: PengirimApi) {
+async function putaran(api: PengirimApi, penggunaId: string) {
   let terkirim = 0
   let jadiGagal = 0
   let putus = false
   for (const x of await daftarAntrean()) {
-    if (x.status !== 'menunggu' || putus) continue
+    if (x.pengguna_id !== penggunaId || x.status !== 'menunggu' || putus) continue
     const b = barisDariItem(x)
     try {
       await api.unggahBerkas(b.path, x.penuh)
@@ -183,7 +186,7 @@ async function putaran(api: PengirimApi) {
       }
     }
   }
-  const sisa = await daftarAntrean()
+  const sisa = (await daftarAntrean()).filter((x) => x.pengguna_id === penggunaId)
   // Hanya bila ada yang berubah, supaya pendengar tidak memicu putaran tanpa henti saat offline.
   if (terkirim > 0 || jadiGagal > 0) umumkan()
   return {
