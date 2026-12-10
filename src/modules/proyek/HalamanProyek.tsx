@@ -8,6 +8,7 @@ import type { ProyekInput } from './proyek-core'
 import { PanelPenugasan } from '../tim/PanelPenugasan'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
+import { RingkasanRab } from '../ahsp-rab/RingkasanRab'
 
 export function HalamanProyekBaru() {
   const { pengguna } = useSesi()
@@ -56,6 +57,7 @@ export function HalamanProyek() {
         </div>
         <Link to={`/proyek/${proyek.id}/cetak/papan-nama`} className="btn ml-auto">Cetak papan nama</Link>
       </div>
+      <RingkasanRab proyekId={proyek.id} />
       <PanelPenugasan proyekId={proyek.id} bisaUbah={bisa(hak, 'atur_penugasan')} />
       <FormProyek key={proyek.diubah_pada} awal={keProyekInput(proyek, pejabat)} bisaUbah={bisa(hak, 'ubah_proyek')} onSimpan={simpan} />
     </section>
