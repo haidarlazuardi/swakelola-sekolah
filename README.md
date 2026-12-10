@@ -30,7 +30,8 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
    `DATABASE_URL` ada di dashboard › Project Settings › Database › Connection string.
 3. **Cloudflare Pages** — hubungkan repo, build command `npm run build`, output `dist`,
    environment variables `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (dashboard Supabase › Project Settings › API).
-4. Masuk sebagai Team Leader → menu **Anggota** untuk menambah anggota → buat proyek → centang jabatan di **Tim proyek**.
+4. Cek di dashboard Supabase › Authentication › Sign In / Providers: **Allow new users to sign up** harus mati. Akun hanya dibuat Team Leader lewat menu Anggota.
+5. Masuk sebagai Team Leader → menu **Anggota** untuk menambah anggota → buat proyek → centang jabatan di **Tim proyek**.
 
 ## Struktur
 
@@ -39,4 +40,3 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
 - `src/modules/dokumen` — lembar A4, kop, tanda tangan, papan nama
 - `supabase/migrations` — skema + RLS; tes RLS di `tests/db` (PGlite, tanpa Supabase sungguhan)
 - `supabase/functions/tambah-anggota` — Edge Function pembuat akun anggota
-4. Pastikan di dashboard › Authentication › Sign In / Providers: **Allow new users to sign up = mati**. Akun hanya dibuat Team Leader lewat menu Anggota.
