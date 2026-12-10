@@ -64,11 +64,15 @@ create policy foto_obj_lihat on storage.objects for select to authenticated
   using (bucket_id = 'foto' and app.boleh_lihat_proyek(app.proyek_dari_path(name)));
 create policy foto_obj_tambah on storage.objects for insert to authenticated
   with check (bucket_id = 'foto' and app.boleh_unggah_foto(app.proyek_dari_path(name)));
+-- Timpa (kirim ulang antrean) hanya oleh pengunggahnya; hapus oleh pengunggah atau Team Leader, sama dengan baris foto.
 create policy foto_obj_ubah on storage.objects for update to authenticated
-  using (bucket_id = 'foto' and app.boleh_unggah_foto(app.proyek_dari_path(name)))
-  with check (bucket_id = 'foto' and app.boleh_unggah_foto(app.proyek_dari_path(name)));
+  using (bucket_id = 'foto' and owner_id = auth.uid()::text and app.boleh_unggah_foto(app.proyek_dari_path(name)))
+  with check (bucket_id = 'foto' and owner_id = auth.uid()::text and app.boleh_unggah_foto(app.proyek_dari_path(name)));
 create policy foto_obj_hapus on storage.objects for delete to authenticated
-  using (bucket_id = 'foto' and app.boleh_unggah_foto(app.proyek_dari_path(name)));
+  using (bucket_id = 'foto' and (
+    app.tl_proyek(app.proyek_dari_path(name))
+    or (owner_id = auth.uid()::text and app.boleh_unggah_foto(app.proyek_dari_path(name)))
+  ));
 
 -- Pemakaian storage (byte) untuk indikator Team Leader; batas paket Free 1 GB per project Supabase.
 create function public.pemakaian_storage() returns bigint

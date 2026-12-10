@@ -128,3 +128,13 @@ describe('storage', () => {
     await expect(db.sebagai(pengawasA, 'select pemakaian_storage()')).rejects.toThrow(/Hanya Team Leader/)
   })
 })
+
+describe('storage milik sendiri', () => {
+  test('pengawas lain di proyek yang sama tidak bisa menghapus atau menimpa berkas foto orang lain; pemilik dan TL bisa', async () => {
+    await objek(pengawasA, `${pA}/f.webp`)
+    expect(await db.sebagai(pengawasA2, `delete from storage.objects where name = $1 returning id`, [`${pA}/f.webp`])).toHaveLength(0)
+    expect(await db.sebagai(pengawasA2, `update storage.objects set metadata = '{"size": 1}' where name = $1 returning id`, [`${pA}/f.webp`])).toHaveLength(0)
+    expect(await db.sebagai(pengawasA, `update storage.objects set metadata = '{"size": 2}' where name = $1 returning id`, [`${pA}/f.webp`])).toHaveLength(1)
+    expect(await db.sebagai(tl, `delete from storage.objects where name = $1 returning id`, [`${pA}/f.webp`])).toHaveLength(1)
+  })
+})

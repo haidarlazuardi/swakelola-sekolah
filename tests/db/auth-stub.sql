@@ -28,6 +28,7 @@ create table storage.objects (
   bucket_id text references storage.buckets(id),
   name text not null,
   owner uuid,
+  owner_id text default (current_setting('request.jwt.claims', true)::json ->> 'sub'),
   metadata jsonb
 );
 alter table storage.objects enable row level security;
