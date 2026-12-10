@@ -43,7 +43,8 @@ describe('RLS fondasi', () => {
   })
 
   test('team leader melihat semua proyek kantornya saja', async () => {
-    expect(await db.sebagai(tlA, 'select id from proyek')).toHaveLength(2)
+    const milikA = await db.sebagai(tlA, 'select id from proyek order by nama_sekolah')
+    expect(milikA.map((r) => r.id)).toEqual([p1, p2])
     expect(await db.sebagai(tlB, 'select id from proyek')).toHaveLength(0)
   })
 
