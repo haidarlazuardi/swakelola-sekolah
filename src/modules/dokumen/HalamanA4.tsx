@@ -23,7 +23,7 @@ export function HalamanA4({ namaFile, orientasi = 'portrait', children }: Props)
           {children}
         </article>
       </div>
-      {orientasi === 'landscape' && <style>{'@page { size: A4 landscape; margin: 0 }'}</style>}
+      {orientasi === 'landscape' && <style>{'@page { size: A4 landscape; margin: 12mm }'}</style>}
     </div>
   )
 }

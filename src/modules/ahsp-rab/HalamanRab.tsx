@@ -9,8 +9,12 @@ import { useJabatan } from '../tim/useJabatan'
 import { hitungRab } from './ahsp-core'
 import { formatDes, keTeksDb, parseDes } from './desimal'
 import { useAhsp, useDaerahTahun, type AhspLengkap } from './api-pustaka'
-import { bukaKembaliRab, hapusItem, hapusMenu, pindahUrutan, sahkanRab, simpanItem, simpanMenu, simpanPengaturan, useRab, type DataRab } from './api-rab'
+import { bukaKembaliRab, imporRab, hapusItem, hapusMenu, pindahUrutan, sahkanRab, simpanItem, simpanMenu, simpanPengaturan, useRab, type DataRab } from './api-rab'
 import { PilihAhsp } from './PilihAhsp'
+import { PanelImpor } from './PanelImpor'
+import { parseRab } from './excel-core'
+import { tulisRabXlsx, unduhBuffer } from './excel-io'
+import { namaFileDokumen } from '../dokumen/nama-file'
 import { keBarisRab } from './rab-data'
 
 export const LABEL_KATEGORI: Record<KategoriMenu, string> = {
@@ -71,9 +75,22 @@ export function HalamanRab() {
           </p>
         </div>
         <Link to={`/proyek/${proyekId}/kebutuhan`} className="btn btn-sm btn-ghost">Kebutuhan material</Link>
+        <Link to={`/proyek/${proyekId}/cetak/rab`} className="btn btn-sm btn-ghost">Cetak RAB</Link>
+        <button type="button" className="btn btn-sm btn-ghost"
+          onClick={() => void jalankan(async () => unduhBuffer(await tulisRabXlsx(data), namaFileDokumen('RAB', data.proyek.nama_sekolah).replace(/\.pdf$/, '.xlsx')))}>
+          Ekspor Excel
+        </button>
         <Link to={`/proyek/${proyekId}`} className="btn btn-sm">Kembali ke proyek</Link>
       </div>
       {galat && <p className="field-error" role="alert">{galat}</p>}
+      {bolehUbah && data.pengaturan && data.menu.length === 0 && (
+        <div className="card space-y-2">
+          <p className="text-sm">RAB masih kosong. Isi manual di bawah, atau impor dari template Excel.</p>
+          <PanelImpor label="RAB" sheet="RAB" parse={(rows) => parseRab(rows, new Set(ahsp.map((a) => a.kode)))}
+            ringkasan={(d) => `${d.menu.length} menu, ${d.item.length} baris`}
+            simpan={async (d) => { await imporRab(proyekId, d); await segarkan() }} />
+        </div>
+      )}
       {!data.pengaturan ? (
         <Pengaturan proyekId={proyekId} boleh={bolehUbah} onSimpan={(d, t) => jalankan(() => simpanPengaturan(proyekId, d, t))} />
       ) : (

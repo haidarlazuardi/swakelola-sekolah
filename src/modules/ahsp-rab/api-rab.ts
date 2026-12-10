@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import type { KategoriMenu, RabItem, RabKomponen, RabMenu, RabPengaturan, StatusRab } from '../../lib/db-types'
+import { keTeksDb } from './desimal'
+import type { RabImpor } from './excel-core'
 
 const cek = <T>(r: { data: T | null; error: { message: string } | null }): T => {
   if (r.error) throw new Error(r.error.message)
@@ -96,3 +98,14 @@ export async function bukaKembaliRab(proyekId: string) {
 
 export const useRab = (proyekId: string | undefined) =>
   useQuery({ queryKey: ['rab', proyekId], queryFn: () => ambilRab(proyekId!), enabled: !!proyekId })
+
+/** Impor RAB dari Excel (satu transaksi lewat impor_rab; RAB harus kosong). */
+export async function imporRab(proyekId: string, data: RabImpor) {
+  cek(await supabase.rpc('impor_rab', {
+    p: proyekId,
+    data: {
+      menu: data.menu,
+      item: data.item.map((i) => ({ ...i, volume: keTeksDb(i.volume), harga_manual: i.harga_manual === null ? null : Number(i.harga_manual) })),
+    },
+  }))
+}

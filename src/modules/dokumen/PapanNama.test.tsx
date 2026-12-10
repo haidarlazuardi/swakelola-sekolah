@@ -23,3 +23,16 @@ test('durasi kosong ditulis titik-titik, bukan angka karangan', () => {
   render(<PapanNamaIsi proyek={{ ...proyek, durasi_hari: null }} />)
   expect(screen.getByText('…… HK (Hari Kalender)')).toBeInTheDocument()
 })
+
+test('papan nama dengan menu RAB menulis rincian pekerjaan per menu', () => {
+  render(
+    <PapanNamaIsi proyek={proyek} menu={[
+      { id: 'm1', proyek_id: 'p1', urutan: 2, kategori: 'rehabilitasi', nama: 'Ruang Kelas', jumlah: 2, satuan: 'Ruang', dibuat_oleh: null },
+      { id: 'm0', proyek_id: 'p1', urutan: 1, kategori: 'persiapan', nama: 'Pekerjaan persiapan', jumlah: 1, satuan: 'LS', dibuat_oleh: null },
+      { id: 'm2', proyek_id: 'p1', urutan: 3, kategori: 'bangun_baru', nama: 'Toilet', jumlah: 1, satuan: 'Unit', dibuat_oleh: null },
+    ]} />,
+  )
+  expect(screen.getByText('Rehabilitasi Ruang Kelas 2 Ruang')).toBeInTheDocument()
+  expect(screen.getByText('Pembangunan Toilet 1 Unit')).toBeInTheDocument()
+  expect(screen.queryByText(/Pekerjaan persiapan/)).not.toBeInTheDocument()
+})
