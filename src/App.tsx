@@ -5,6 +5,7 @@ import { AppShell } from './layout/AppShell'
 import { DaftarProyek } from './modules/proyek/DaftarProyek'
 import { HalamanProyek, HalamanProyekBaru } from './modules/proyek/HalamanProyek'
 import { HalamanAnggota } from './modules/tim/HalamanAnggota'
+import { HalamanPapanNama } from './modules/dokumen/PapanNama'
 
 function BelumAda({ judul }: { judul: string }) {
   return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{judul}</p>
@@ -24,6 +25,7 @@ export default function App() {
                 <Route path="/proyek/baru" element={<HalamanProyekBaru />} />
                 <Route path="/proyek/:id" element={<HalamanProyek />} />
                 <Route path="/anggota" element={<HalamanAnggota />} />
+                <Route path="/proyek/:id/cetak/papan-nama" element={<HalamanPapanNama />} />
                 <Route path="*" element={<BelumAda judul="Halaman tidak ditemukan." />} />
               </Routes>
             </AppShell>

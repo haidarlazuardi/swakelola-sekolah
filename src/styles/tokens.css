@@ -100,6 +100,14 @@
     --tour-scrim: rgba(0, 0, 0, 0.66);
   }
 
+  /* Kertas cetak: selalu putih/hitam di Light maupun Dark */
+  :root, [data-theme="dark"] {
+    --paper: #FFFFFF;
+    --ink: #000000;
+    --ink-line: #000000;
+    --paper-shade: #F1F5F9;
+  }
+
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-canvas);
