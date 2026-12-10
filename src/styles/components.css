@@ -1,0 +1,163 @@
+/* Komponen — disalin dari RumpakaSupervisor src/styles/tailwind.css dan src/app/core/features.js (rsx-input/rsx-label → .input/.label). */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-solid);
+    color: var(--text-primary);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  :where(.btn) svg { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.75; }
+  .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--accent-line);
+    outline-offset: 2px;
+  }
+  .btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+
+  /* Satu sistem tombol: 1 primary (biru tema) per area, sisanya netral/ghost, merah hanya untuk aksi hapus */
+  .btn-primary {
+    background: var(--accent-primary);
+    color: var(--accent-on);
+    border-color: transparent;
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-strong);
+    color: var(--accent-on);
+  }
+  [data-theme="dark"] .btn-primary:hover:not(:disabled) { background: var(--accent-soft); }
+
+  .btn-ghost {
+    border-color: transparent;
+    background: transparent;
+  }
+  .btn-danger { color: var(--danger); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--crit-border); }
+  .btn-sm { height: 32px; padding: 0 10px; font-size: 12px; }
+  :where(.btn-sm) svg { width: 14px; height: 14px; }
+  .btn-icon { width: 36px; padding: 0; }
+  .btn-icon.btn-sm { width: 32px; }
+  /* Tombol segmen (pilihan cepat MC-0/25/…, jenis surat): aktif = garis aksen, bukan blok warna */
+  .seg-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    height: 32px; padding: 0 10px; border-radius: var(--radius-control);
+    font-size: 12px; font-weight: 600; font-family: inherit; line-height: 1; cursor: pointer;
+    border: 1px solid var(--border-subtle); background: var(--bg-surface-solid); color: var(--text-secondary);
+    transition: background-color .15s ease, border-color .15s ease;
+  }
+  .seg-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .seg-btn:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+  .seg-btn.is-active { border-color: var(--accent-line); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--accent-line); background: var(--bg-hover); }
+  /* Saklar centang netral (Terapkan MC, Aktifkan CCO, Link Backup→MC) */
+  .check-toggle {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px;
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-control);
+    background: var(--bg-surface-solid); color: var(--text-primary);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .check-toggle:hover { background: var(--bg-hover); }
+  .check-toggle:has(input:checked) { border-color: var(--accent-line); }
+  .check-toggle input { accent-color: var(--accent-primary); }
+
+  /* Baris daftar netral (peringatan deviasi dll.) */
+  .list-row {
+    padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control);
+    background: var(--bg-surface-solid); transition: background-color .15s ease;
+  }
+  .list-row:hover { background: var(--bg-hover); }
+
+  .card {
+    background: var(--bg-surface);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: var(--space-4);
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-hover);
+    border-radius: var(--radius-badge);
+  }
+  .badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--dot, var(--text-muted));
+    flex-shrink: 0;
+  }
+  .badge.ok {
+    --dot: var(--surplus);
+    background: var(--success-bg);
+    color: var(--success);
+    border: 1px solid var(--surplus-border);
+  }
+  .badge.warn {
+    --dot: var(--mild);
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--mild-border);
+  }
+  .badge.bad {
+    --dot: var(--crit);
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--crit-border);
+  }
+  .badge.info {
+    --dot: var(--safe);
+    background: var(--safe-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--safe-border);
+  }
+  .badge.jump {
+    --dot: var(--jump);
+    background: var(--jump-bg);
+    color: var(--warning);
+    border: 1px solid var(--jump-border);
+  }
+  .input-error {
+    border-color: var(--danger) !important;
+  }
+
+  .label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+  .input { width: 100%; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--bg-surface-solid); color: var(--text-primary); padding: 8px 10px; font-size: 13px; line-height: 1.45; }
+  .input:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+  .input:disabled, .input[readonly] { color: var(--text-secondary); }
+  .input:disabled { opacity: .5; cursor: not-allowed; }
+  textarea.input { resize: vertical; min-height: 96px; }
+  .field-error { margin-top: 4px; font-size: 12px; color: var(--danger); }
+  @media (max-width: 640px) { .input { font-size: 16px; } }
+}

@@ -1,0 +1,61 @@
+/* Lembar A4 dan aturan cetak. Warna hanya lewat token kertas (--paper, --ink). */
+@layer components {
+  .pratinjau-a4 { overflow-x: auto; padding: 16px 0; background: var(--paper-shade); border-radius: var(--radius-card); }
+  .halaman-a4 {
+    margin: 0 auto;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Arial', 'Helvetica', sans-serif;
+    font-size: 11pt;
+    line-height: 1.35;
+    padding: 20mm;
+    box-sizing: border-box;
+  }
+  .halaman-a4.portrait { width: 210mm; min-height: 297mm; }
+  .halaman-a4.landscape { width: 297mm; min-height: 210mm; }
+
+  .kop { text-align: center; margin-bottom: 8mm; }
+  .kop-judul { font-weight: 700; }
+  .kop-info { margin: 4mm auto 0; text-align: left; }
+  .kop-info td { padding: 0 4px; }
+
+  .ttd { margin-top: 10mm; break-inside: avoid; }
+  .dok-penutup { break-inside: avoid; }
+  .ttd-tempat { text-align: right; margin-bottom: 4mm; }
+  .ttd-kolom { display: grid; gap: 8mm; text-align: center; }
+  .ttd-ruang { height: 22mm; }
+  .ttd-nama { font-weight: 700; text-decoration: underline; }
+
+  .dok-judul { text-align: center; font-weight: 700; font-size: 13pt; margin: 4mm 0; }
+  .dok-draf { text-align: center; font-weight: 700; letter-spacing: 4px; border: 1px solid var(--ink-line); width: 30mm; margin: 0 auto 4mm; }
+  .dok-tabel { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .dok-tabel th, .dok-tabel td { border: 1px solid var(--ink-line); padding: 1mm 1.5mm; vertical-align: top; }
+  .dok-tabel th { font-weight: 700; text-align: center; }
+  .dok-tabel thead { display: table-header-group; }
+  .dok-tabel tr { break-inside: avoid; }
+  .dok-tengah { text-align: center; }
+  .dok-tabel .num { white-space: nowrap; }
+  .dok-grup td, .dok-sub td, .dok-total td { font-weight: 700; }
+  .dok-terbilang { margin-top: 3mm; font-size: 10pt; }
+
+  .papan-nama { border: 2px solid var(--ink-line); min-height: 170mm; display: flex; flex-direction: column; }
+  .papan-kepala { text-align: center; font-weight: 700; padding: 6mm; border-bottom: 2px solid var(--ink-line); }
+  .papan-program { font-size: 18pt; }
+  .papan-tabel { margin: 8mm; font-size: 14pt; border-collapse: collapse; }
+  .papan-tabel td { padding: 2mm 3mm; vertical-align: top; }
+  .papan-label { white-space: nowrap; font-weight: 700; }
+  .papan-rincian { margin: 1mm 0 0 5mm; list-style: disc; }
+  .papan-catatan { margin: 0 8mm; font-size: 9pt; font-style: italic; }
+  .papan-kaki { margin-top: auto; text-align: center; padding: 6mm; border-top: 2px solid var(--ink-line); font-weight: 700; }
+}
+
+@media print {
+  /* margin halaman lewat @page agar berlaku di setiap halaman, bukan hanya halaman pertama */
+  @page { size: A4; margin: 15mm; }
+  html, body { background: var(--paper) !important; height: auto; }
+  body * { visibility: hidden; }
+  .halaman-a4, .halaman-a4 * { visibility: visible; }
+  .halaman-a4 { position: absolute; left: 0; top: 0; margin: 0; padding: 0; width: 100% !important; min-height: 0 !important; }
+  .pratinjau-a4 { padding: 0; background: none; }
+  .no-print { display: none !important; }
+}
