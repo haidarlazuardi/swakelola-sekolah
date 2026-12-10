@@ -46,6 +46,7 @@ export function HalamanRab() {
   const jabatan = useJabatan(proyekId)
   const ahsp = useAhsp().data ?? []
   const [galat, setGalat] = useState<string | null>(null)
+  const [ubahHarga, setUbahHarga] = useState(false)
 
   if (q.isLoading) return <div className="card animate-pulse h-40" aria-label="Memuat RAB" />
   if (!q.data) return <p className="list-row text-sm" role="alert">RAB tidak bisa dimuat.</p>
@@ -72,6 +73,9 @@ export function HalamanRab() {
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             <span className={`badge ${draf ? 'warn' : 'ok'}`}>{draf ? 'Draf' : 'Disahkan'}</span>
             {data.pengaturan && <> · Harga {data.pengaturan.daerah} {data.pengaturan.tahun}</>}
+            {bolehUbah && data.pengaturan && !ubahHarga && (
+              <button type="button" className="btn btn-sm btn-ghost ml-1" aria-label="Ubah daerah harga" onClick={() => setUbahHarga(true)}>Ubah</button>
+            )}
           </p>
         </div>
         <Link to={`/proyek/${proyekId}/kebutuhan`} className="btn btn-sm btn-ghost">Kebutuhan material</Link>
@@ -91,6 +95,10 @@ export function HalamanRab() {
             simpan={async (d) => { await imporRab(proyekId, d); await segarkan() }} />
         </div>
       )}
+      {bolehUbah && data.pengaturan && ubahHarga && (
+        <Pengaturan proyekId={proyekId} boleh awal={data.pengaturan} onBatal={() => setUbahHarga(false)}
+          onSimpan={(d, t) => { setUbahHarga(false); void jalankan(() => simpanPengaturan(proyekId, d, t)) }} />
+      )}
       {!data.pengaturan ? (
         <Pengaturan proyekId={proyekId} boleh={bolehUbah} onSimpan={(d, t) => jalankan(() => simpanPengaturan(proyekId, d, t))} />
       ) : (
@@ -100,13 +108,21 @@ export function HalamanRab() {
   )
 }
 
-function Pengaturan({ boleh, onSimpan }: { proyekId: string; boleh: boolean; onSimpan: (daerah: string, tahun: number) => void }) {
+function Pengaturan({ boleh, awal, onSimpan, onBatal }: {
+  proyekId: string
+  boleh: boolean
+  awal?: { daerah: string; tahun: number }
+  onSimpan: (daerah: string, tahun: number) => void
+  onBatal?: () => void
+}) {
   const dt = useDaerahTahun().data ?? []
-  const [daerah, setDaerah] = useState(dt[0]?.daerah ?? '')
-  const [tahun, setTahun] = useState(String(dt[0]?.tahun ?? new Date().getFullYear()))
+  const [daerah, setDaerah] = useState(awal?.daerah ?? dt[0]?.daerah ?? '')
+  const [tahun, setTahun] = useState(String(awal?.tahun ?? dt[0]?.tahun ?? new Date().getFullYear()))
   return (
     <div className="card space-y-3">
-      <p className="text-sm">Pilih daerah dan tahun harga untuk RAB ini.</p>
+      <p className="text-sm">
+        {awal ? 'Ganti daerah atau tahun harga. Harga semua baris dihitung ulang dari pustaka.' : 'Pilih daerah dan tahun harga untuk RAB ini.'}
+      </p>
       {boleh ? (
         <div className="flex flex-wrap gap-2 items-end">
           <div>
@@ -120,6 +136,7 @@ function Pengaturan({ boleh, onSimpan }: { proyekId: string; boleh: boolean; onS
           </div>
           <button type="button" className="btn btn-primary" disabled={!daerah.trim() || !/^\d{4}$/.test(tahun)}
             onClick={() => onSimpan(daerah.trim(), Number(tahun))}>Simpan</button>
+          {onBatal && <button type="button" className="btn" onClick={onBatal}>Batal</button>}
         </div>
       ) : (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Menunggu perencana memilihnya.</p>

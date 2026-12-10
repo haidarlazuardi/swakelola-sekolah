@@ -132,3 +132,23 @@ test('volume ketikan "2.125" (keypad HP bertitik) dibaca 2,125 bukan 2125', asyn
   await userEvent.tab()
   await waitFor(() => expect(api.simpanItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'i1', volume: '2.125' })))
 })
+
+test('daerah/tahun harga bisa diubah selama draf (mis. membetulkan salah ketik)', async () => {
+  siapkan()
+  ;(api.simpanPengaturan as Mock).mockResolvedValue(undefined)
+  tampil()
+  await userEvent.click(screen.getByRole('button', { name: 'Ubah daerah harga' }))
+  const daerah = screen.getByLabelText('Daerah harga')
+  expect(daerah).toHaveValue('Wonogiri')
+  await userEvent.clear(daerah)
+  await userEvent.type(daerah, 'Kab. Wonogiri')
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan' }))
+  await waitFor(() => expect(api.simpanPengaturan).toHaveBeenCalledWith('p1', 'Kab. Wonogiri', 2026))
+  expect(screen.getByText('Pasangan bata')).toBeInTheDocument()
+})
+
+test('daerah harga tidak bisa diubah setelah RAB disahkan', () => {
+  siapkan({ status: 'disahkan' })
+  tampil()
+  expect(screen.queryByRole('button', { name: 'Ubah daerah harga' })).not.toBeInTheDocument()
+})
