@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { JenisSumberDaya, SumberDaya } from '../../lib/db-types'
 import { formatRupiah, parseRupiah } from '../../lib/format'
 import { hargaSatuanAhsp, type Komponen } from './ahsp-core'
-import { formatDes, keTeksDb, parseDes } from './desimal'
+import { formatDes, keTeksDb, parseDes, parseDesKetik } from './desimal'
 import { parseAhsp, parseSumberDaya } from './excel-core'
 import { PanelImpor } from './PanelImpor'
 import {
@@ -264,7 +264,7 @@ function FormAhsp(p: {
 
   async function simpan() {
     const isi = komp.filter((k) => k.kode_sumber_daya || k.koefisien)
-    const salah = isi.find((k) => !k.kode_sumber_daya || (parseDes(k.koefisien) ?? 0n) <= 0n)
+    const salah = isi.find((k) => !k.kode_sumber_daya || (parseDesKetik(k.koefisien) ?? 0n) <= 0n)
     if (!kode.trim() || !uraian.trim() || !satuan.trim()) return setGalat('Lengkapi kode, uraian, dan satuan')
     if (!isi.length || salah) return setGalat('Setiap komponen perlu sumber daya dan koefisien lebih dari 0')
     if (new Set(isi.map((k) => k.kode_sumber_daya)).size !== isi.length) return setGalat('Sumber daya tidak boleh ganda')
@@ -272,7 +272,7 @@ function FormAhsp(p: {
     try {
       await p.onSimpan({
         kode: kode.trim(), uraian: uraian.trim(), satuan: satuan.trim(),
-        komponen: isi.map((k) => ({ kode_sumber_daya: k.kode_sumber_daya, koefisien: keTeksDb(parseDes(k.koefisien)!) })),
+        komponen: isi.map((k) => ({ kode_sumber_daya: k.kode_sumber_daya, koefisien: keTeksDb(parseDesKetik(k.koefisien)!) })),
       })
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal menyimpan')

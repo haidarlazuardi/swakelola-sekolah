@@ -7,7 +7,7 @@ import { formatRupiah, parseRupiah } from '../../lib/format'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
 import { hitungRab } from './ahsp-core'
-import { formatDes, keTeksDb, parseDes } from './desimal'
+import { formatDes, keTeksDb, parseDesKetik } from './desimal'
 import { useAhsp, useDaerahTahun, type AhspLengkap } from './api-pustaka'
 import { bukaKembaliRab, imporRab, hapusItem, hapusMenu, pindahUrutan, sahkanRab, simpanItem, simpanMenu, simpanPengaturan, useRab, type DataRab } from './api-rab'
 import { PilihAhsp } from './PilihAhsp'
@@ -144,7 +144,7 @@ function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan }: {
   const baris = useMemo(() => {
     const b = keBarisRab(data.item, data.komponen)
     return b.map((x) => {
-      const d = draft[x.id] !== undefined ? parseDes(draft[x.id]) : null
+      const d = draft[x.id] !== undefined ? parseDesKetik(draft[x.id]) : null
       return d !== null && d >= 0n ? { ...x, volume: d } : x
     })
   }, [data, draft])
@@ -155,7 +155,7 @@ function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan }: {
   function kirimVolume(i: RabItem) {
     const teks = draft[i.id]
     if (teks === undefined) return
-    const d = parseDes(teks)
+    const d = parseDesKetik(teks)
     if (d === null || d < 0n) return setGalatVol((s) => ({ ...s, [i.id]: 'Volume tidak terbaca' }))
     setGalatVol((s) => {
       const { [i.id]: _, ...lain } = s
@@ -300,7 +300,7 @@ function FormLumpsum({ onSimpan, onBatal }: { onSimpan: (l: { uraian: string; sa
   const [harga, setHarga] = useState('')
   const [galat, setGalat] = useState<string | null>(null)
   function simpan() {
-    const v = parseDes(volume)
+    const v = parseDesKetik(volume)
     const h = parseRupiah(harga)
     if (!uraian.trim() || v === null || v < 0n || h === null) return setGalat('Lengkapi uraian, volume, dan harga satuan')
     onSimpan({ uraian: uraian.trim(), satuan: satuan.trim() || 'ls', volume: keTeksDb(v), harga_manual: h })

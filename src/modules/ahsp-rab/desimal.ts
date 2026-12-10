@@ -42,6 +42,16 @@ export function parseDes(x: string | number): Des | null {
   return null
 }
 
+/**
+ * Untuk field yang diketik orang (volume, koefisien). Keypad HP sering hanya punya titik,
+ * jadi satu titik tanpa koma dibaca desimal ("2.125" = 2,125). Banyak titik tetap ribuan.
+ */
+export function parseDesKetik(x: string): Des | null {
+  const t = x.trim()
+  if (/^-?\d+\.\d+$/.test(t)) return dariTeksBaku(t)
+  return parseDes(t)
+}
+
 export const kali = (a: Des, b: Des): Des => bagiBulat(a * b, SKALA)
 export const jumlah = (xs: Des[]): Des => xs.reduce((s, x) => s + x, 0n)
 export const dariRupiah = (n: bigint | number): Des => BigInt(n) * SKALA

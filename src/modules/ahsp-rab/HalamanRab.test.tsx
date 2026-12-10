@@ -122,3 +122,13 @@ test('volume tak terbaca ditolak dengan pesan di bawah field', async () => {
   expect(screen.getByText('Volume tidak terbaca')).toBeInTheDocument()
   expect(api.simpanItem).not.toHaveBeenCalled()
 })
+
+test('volume ketikan "2.125" (keypad HP bertitik) dibaca 2,125 bukan 2125', async () => {
+  siapkan({ volume: '10' })
+  tampil()
+  const vol = screen.getByLabelText('Volume Pasangan bata')
+  await userEvent.clear(vol)
+  await userEvent.type(vol, '2.125')
+  await userEvent.tab()
+  await waitFor(() => expect(api.simpanItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'i1', volume: '2.125' })))
+})
