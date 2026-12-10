@@ -64,3 +64,88 @@ export interface Penugasan {
   dibuat_oleh: string | null
   dibuat_pada: string
 }
+
+// ---------- Tahap 3: pustaka AHSP & RAB (supabase/migrations/20261211000001_ahsp_rab.sql) ----------
+export type JenisSumberDaya = 'bahan' | 'upah' | 'alat'
+export type KategoriMenu = 'persiapan' | 'bangun_baru' | 'rehabilitasi' | 'perabot'
+export const KATEGORI_MENU: readonly KategoriMenu[] = ['persiapan', 'bangun_baru', 'rehabilitasi', 'perabot']
+/** PostgREST mengirim numeric sebagai number; ubah ke Des sebelum dihitung. */
+export type Numerik = string | number
+
+export interface SumberDaya {
+  id: string
+  kantor_id: string
+  kode: string
+  nama: string
+  jenis: JenisSumberDaya
+  satuan: string
+  dibuat_oleh: string | null
+  dibuat_pada: string
+}
+
+export interface HargaDasar {
+  sumber_daya_id: string
+  daerah: string
+  tahun: number
+  harga: number
+}
+
+export interface Ahsp {
+  id: string
+  kantor_id: string
+  kode: string
+  uraian: string
+  satuan: string
+  dibuat_oleh: string | null
+  dibuat_pada: string
+}
+
+export interface AhspKomponen {
+  ahsp_id: string
+  sumber_daya_id: string
+  koefisien: Numerik
+}
+
+export interface RabPengaturan {
+  proyek_id: string
+  daerah: string
+  tahun: number
+}
+
+export interface RabMenu {
+  id: string
+  proyek_id: string
+  urutan: number
+  kategori: KategoriMenu
+  nama: string
+  jumlah: number
+  satuan: string
+  dibuat_oleh: string | null
+}
+
+export interface RabItem {
+  id: string
+  proyek_id: string
+  menu_id: string
+  urutan: number
+  ahsp_id: string | null
+  uraian: string
+  satuan: string
+  volume: Numerik
+  harga_manual: number | null
+  dibuat_oleh: string | null
+}
+
+/** Baris view v_rab_komponen */
+export interface RabKomponen {
+  proyek_id: string
+  rab_item_id: string
+  sumber_daya_id: string
+  kode: string
+  nama: string
+  jenis: JenisSumberDaya
+  satuan: string
+  koefisien: Numerik
+  harga: number | null
+  sumber: 'pustaka' | 'beku'
+}
