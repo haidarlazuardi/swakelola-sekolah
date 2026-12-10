@@ -55,7 +55,8 @@ export function HalamanProyek() {
             NPSN {proyek.npsn} · {proyek.jenjang} · <span className="num">{formatRupiah(Number(proyek.nilai_bantuan))}</span>
           </p>
         </div>
-        <Link to={`/proyek/${proyek.id}/cetak/papan-nama`} className="btn ml-auto">Cetak papan nama</Link>
+        <Link to={`/proyek/${proyek.id}/galeri`} className="btn ml-auto">Galeri foto</Link>
+        <Link to={`/proyek/${proyek.id}/cetak/papan-nama`} className="btn">Cetak papan nama</Link>
       </div>
       <RingkasanRab proyekId={proyek.id} />
       <PanelPenugasan proyekId={proyek.id} bisaUbah={bisa(hak, 'atur_penugasan')} />

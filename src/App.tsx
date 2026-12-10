@@ -8,6 +8,7 @@ import { HalamanAnggota } from './modules/tim/HalamanAnggota'
 import { HalamanPapanNama } from './modules/dokumen/PapanNama'
 import { HalamanPustaka } from './modules/ahsp-rab/HalamanPustaka'
 import { HalamanRab } from './modules/ahsp-rab/HalamanRab'
+import { HalamanGaleri } from './modules/pengawasan/HalamanGaleri'
 import { HalamanKebutuhan } from './modules/ahsp-rab/HalamanKebutuhan'
 import { HalamanCetakKebutuhan, HalamanCetakRab } from './modules/dokumen/CetakRab'
 
@@ -32,6 +33,7 @@ export default function App() {
                 <Route path="/pustaka" element={<HalamanPustaka />} />
                 <Route path="/proyek/:id/rab" element={<HalamanRab />} />
                 <Route path="/proyek/:id/kebutuhan" element={<HalamanKebutuhan />} />
+                <Route path="/proyek/:id/galeri" element={<HalamanGaleri />} />
                 <Route path="/proyek/:id/cetak/rab" element={<HalamanCetakRab />} />
                 <Route path="/proyek/:id/cetak/kebutuhan" element={<HalamanCetakKebutuhan />} />
                 <Route path="/proyek/:id/cetak/papan-nama" element={<HalamanPapanNama />} />

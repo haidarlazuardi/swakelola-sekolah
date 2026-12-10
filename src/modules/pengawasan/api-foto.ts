@@ -1,3 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
+import { ambilSemua } from '../../lib/ambil-semua'
+import type { Foto } from '../../lib/db-types'
+import type { TagFoto } from './antrean-foto'
 import { supabase } from '../../lib/supabase'
 import { GalatIzin, GalatJaringan, jenisGalat, type PengirimApi } from './antrean-foto'
 
@@ -30,4 +34,44 @@ export const apiPengirim: PengirimApi = {
     }
     if (r.error) throw petakan(r.error, 'Data foto ditolak')
   },
+}
+
+// ---- Galeri ----
+
+export const daftarFoto = (proyekId: string) =>
+  ambilSemua<Foto>((a, z) =>
+    supabase.from('foto').select('*').eq('proyek_id', proyekId).order('dibuat_pada', { ascending: false }).order('id').range(a, z))
+
+export const useFoto = (proyekId: string) => useQuery({ queryKey: ['foto', proyekId], queryFn: () => daftarFoto(proyekId) })
+
+/** URL bertanda untuk berkas di bucket privat; satu permintaan untuk banyak berkas. */
+export async function urlTanda(paths: string[], detik = 3600): Promise<Map<string, string>> {
+  const peta = new Map<string, string>()
+  if (paths.length === 0) return peta
+  const { data, error } = await supabase.storage.from('foto').createSignedUrls(paths, detik)
+  if (error) throw new Error(error.message)
+  for (const d of data ?? []) if (d.path && d.signedUrl) peta.set(d.path, d.signedUrl)
+  return peta
+}
+
+export const useUrlTanda = (paths: string[]) =>
+  useQuery({
+    queryKey: ['foto-url', [...paths].sort()],
+    queryFn: () => urlTanda(paths),
+    enabled: paths.length > 0,
+    staleTime: 50 * 60 * 1000,
+  })
+
+export async function ubahTag(id: string, tag: TagFoto): Promise<void> {
+  const { data, error } = await supabase.from('foto').update(tag).eq('id', id).select('id')
+  if (error) throw new Error(error.message)
+  if (!data || data.length === 0) throw new Error('Tidak tersimpan: Anda tidak berhak')
+}
+
+export async function hapusFoto(f: Pick<Foto, 'id' | 'path' | 'path_thumb'>): Promise<void> {
+  const { data, error } = await supabase.from('foto').delete().eq('id', f.id).select('id')
+  if (error) throw new Error(error.message)
+  if (!data || data.length === 0) throw new Error('Tidak terhapus: Anda tidak berhak')
+  const r = await supabase.storage.from('foto').remove([f.path, f.path_thumb])
+  if (r.error) console.warn('Berkas foto tidak terhapus dari storage:', r.error.message)
 }

@@ -24,3 +24,9 @@ test('admin hanya kelola_keuangan', () => {
   expect(bisa({ teamLeader: false, jabatan: ['admin'] }, 'kelola_keuangan')).toBe(true)
   expect(bisa({ teamLeader: false, jabatan: ['admin'] }, 'kelola_rab')).toBe(false)
 })
+
+test('unggah_foto: pengawas dan Team Leader, bukan admin', () => {
+  expect(bisa({ teamLeader: false, jabatan: ['pengawas'] }, 'unggah_foto')).toBe(true)
+  expect(bisa({ teamLeader: false, jabatan: ['admin'] }, 'unggah_foto')).toBe(false)
+  expect(bisa({ teamLeader: true, jabatan: [] }, 'unggah_foto')).toBe(true)
+})
