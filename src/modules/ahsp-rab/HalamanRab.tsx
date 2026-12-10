@@ -7,7 +7,7 @@ import { formatRupiah, parseRupiah } from '../../lib/format'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
 import { hitungRab } from './ahsp-core'
-import { formatDes, keTeksDb, parseDesKetik } from './desimal'
+import { bulatkan, formatDes, keTeksDb, parseDesKetik } from './desimal'
 import { useAhsp, useDaerahTahun, type AhspLengkap } from './api-pustaka'
 import { bukaKembaliRab, imporRab, hapusItem, hapusMenu, pindahUrutan, sahkanRab, simpanItem, simpanMenu, simpanPengaturan, useRab, type DataRab } from './api-rab'
 import { PilihAhsp } from './PilihAhsp'
@@ -44,7 +44,8 @@ export function HalamanRab() {
   const q = useRab(proyekId)
   const { pengguna } = useSesi()
   const jabatan = useJabatan(proyekId)
-  const ahsp = useAhsp().data ?? []
+  const qAhsp = useAhsp()
+  const ahsp = qAhsp.data ?? []
   const [galat, setGalat] = useState<string | null>(null)
   const [ubahHarga, setUbahHarga] = useState(false)
 
@@ -90,9 +91,13 @@ export function HalamanRab() {
       {bolehUbah && data.pengaturan && data.menu.length === 0 && (
         <div className="card space-y-2">
           <p className="text-sm">RAB masih kosong. Isi manual di bawah, atau impor dari template Excel.</p>
-          <PanelImpor label="RAB" sheet="RAB" parse={(rows) => parseRab(rows, new Set(ahsp.map((a) => a.kode)))}
-            ringkasan={(d) => `${d.menu.length} menu, ${d.item.length} baris`}
-            simpan={async (d) => { await imporRab(proyekId, d); await segarkan() }} />
+          {qAhsp.isLoading || !qAhsp.data ? (
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Memuat pustaka AHSP…</p>
+          ) : (
+            <PanelImpor label="RAB" sheet="RAB" parse={(rows) => parseRab(rows, new Set(ahsp.map((a) => a.kode)))}
+              ringkasan={(d) => `${d.menu.length} menu, ${d.item.length} baris`}
+              simpan={async (d) => { await imporRab(proyekId, d); await segarkan() }} />
+          )}
         </div>
       )}
       {bolehUbah && data.pengaturan && ubahHarga && (
@@ -102,7 +107,8 @@ export function HalamanRab() {
       {!data.pengaturan ? (
         <Pengaturan proyekId={proyekId} boleh={bolehUbah} onSimpan={(d, t) => jalankan(() => simpanPengaturan(proyekId, d, t))} />
       ) : (
-        <IsiRab data={data} ahsp={ahsp} bolehUbah={bolehUbah} bolehSahkan={hak && draf} bolehBuka={!draf && !!pengguna?.team_leader} jalankan={jalankan} />
+        <IsiRab data={data} ahsp={ahsp} bolehUbah={bolehUbah} bolehSahkan={hak && draf} bolehBuka={!draf && !!pengguna?.team_leader} jalankan={jalankan}
+          ambilTerbaru={async () => (await q.refetch()).data ?? data} />
       )}
     </section>
   )
@@ -145,13 +151,15 @@ function Pengaturan({ boleh, awal, onSimpan, onBatal }: {
   )
 }
 
-function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan }: {
+function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan, ambilTerbaru }: {
   data: DataRab
   ahsp: AhspLengkap[]
   bolehUbah: boolean
   bolehSahkan: boolean
   bolehBuka: boolean
   jalankan: (f: () => Promise<void>) => Promise<void>
+  /** Data RAB langsung dari server, untuk konfirmasi pengesahan dengan total terbaru. */
+  ambilTerbaru: () => Promise<DataRab>
 }) {
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [galatVol, setGalatVol] = useState<Record<string, string>>({})
@@ -161,7 +169,8 @@ function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan }: {
   const baris = useMemo(() => {
     const b = keBarisRab(data.item, data.komponen)
     return b.map((x) => {
-      const d = draft[x.id] !== undefined ? parseDesKetik(draft[x.id]) : null
+      const t = draft[x.id] !== undefined ? parseDesKetik(draft[x.id]) : null
+      const d = t === null ? null : bulatkan(t, 4)
       return d !== null && d >= 0n ? { ...x, volume: d } : x
     })
   }, [data, draft])
@@ -172,7 +181,9 @@ function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan }: {
   function kirimVolume(i: RabItem) {
     const teks = draft[i.id]
     if (teks === undefined) return
-    const d = parseDesKetik(teks)
+    const t = parseDesKetik(teks)
+    // Volume disimpan 4 desimal; bulatkan di sini supaya hitungan di layar sama dengan yang tersimpan.
+    const d = t === null ? null : bulatkan(t, 4)
     if (d === null || d < 0n) return setGalatVol((s) => ({ ...s, [i.id]: 'Volume tidak terbaca' }))
     setGalatVol((s) => {
       const { [i.id]: _, ...lain } = s
@@ -194,10 +205,15 @@ function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan }: {
             {!hasil.lengkap && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum bisa disahkan: masih ada harga dasar yang belum ada.</p>}
             {data.item.length === 0 && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum bisa disahkan: RAB masih kosong.</p>}
             <button type="button" className="btn btn-primary" disabled={!hasil.lengkap || data.item.length === 0}
-              onClick={() => {
-                const pesan = `Sahkan RAB senilai ${formatRupiah(Number(hasil.total))}? Setelah disahkan, RAB dikunci: koefisien dan harga dibekukan, perubahan hanya lewat CCO atau dibuka kembali oleh Team Leader.`
+              onClick={() => void (async () => {
+                const baru = await ambilTerbaru()
+                const h = hitungRab(keBarisRab(baru.item, baru.komponen))
+                if (!h.lengkap) {
+                  return void jalankan(async () => { throw new Error('Pustaka berubah: masih ada harga dasar yang belum ada. Periksa RAB lagi.') })
+                }
+                const pesan = `Sahkan RAB senilai ${formatRupiah(Number(h.total))}? Setelah disahkan, RAB dikunci: koefisien dan harga dibekukan, perubahan hanya lewat CCO atau dibuka kembali oleh Team Leader.`
                 if (window.confirm(pesan)) void jalankan(() => sahkanRab(data.proyek.id))
-              }}>Sahkan RAB</button>
+              })()}>Sahkan RAB</button>
           </div>
         )}
         {bolehBuka && (
@@ -317,7 +333,8 @@ function FormLumpsum({ onSimpan, onBatal }: { onSimpan: (l: { uraian: string; sa
   const [harga, setHarga] = useState('')
   const [galat, setGalat] = useState<string | null>(null)
   function simpan() {
-    const v = parseDesKetik(volume)
+    const t = parseDesKetik(volume)
+    const v = t === null ? null : bulatkan(t, 4)
     const h = parseRupiah(harga)
     if (!uraian.trim() || v === null || v < 0n || h === null) return setGalat('Lengkapi uraian, volume, dan harga satuan')
     onSimpan({ uraian: uraian.trim(), satuan: satuan.trim() || 'ls', volume: keTeksDb(v), harga_manual: h })

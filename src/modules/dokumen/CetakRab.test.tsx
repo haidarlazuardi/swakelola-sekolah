@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { CetakRabIsi } from './CetakRab'
+import { CetakKebutuhanIsi, CetakRabIsi } from './CetakRab'
 import { dataRabContoh } from '../ahsp-rab/rab-uji'
 import type { DataRab } from '../ahsp-rab/api-rab'
 import type { PejabatProyek, Proyek } from '../../lib/db-types'
@@ -31,4 +31,9 @@ test('CetakRab memuat kop, menu, baris, total, terbilang, dan tanda tangan', () 
 test('CetakRab berstatus draf memuat tanda DRAF', () => {
   render(<CetakRabIsi proyek={{ ...proyek, status_rab: 'draf' }} pejabat={pejabat} data={dataRabContoh() as unknown as DataRab} />)
   expect(screen.getByText('DRAF')).toBeInTheDocument()
+})
+
+test('cetak kebutuhan menandai harga yang belum lengkap', () => {
+  render(<CetakKebutuhanIsi proyek={proyek} pejabat={pejabat} data={dataRabContoh({ tanpaHarga: 'M.PASIR' }) as unknown as DataRab} />)
+  expect(screen.getByText('Catatan: sebagian harga dasar belum ada, biaya belum lengkap.')).toBeInTheDocument()
 })

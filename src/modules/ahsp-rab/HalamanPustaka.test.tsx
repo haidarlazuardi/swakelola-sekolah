@@ -138,3 +138,18 @@ test('ganti daerah: kolom harga ikut daerah baru dan harga lama tidak tersimpan 
   await userEvent.tab()
   expect(api.simpanHargaDasar).not.toHaveBeenCalledWith('b', 'Jakarta', expect.anything(), expect.anything())
 })
+
+test('mengubah pustaka menyegarkan RAB yang sedang dibuka (supaya total konfirmasi tidak basi)', async () => {
+  siapkan()
+  ;(api.simpanHargaDasar as Mock).mockResolvedValue(undefined)
+  const spy = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+  tampil()
+  const harga = screen.getByLabelText('Harga M.BATA')
+  await userEvent.clear(harga)
+  await userEvent.type(harga, '800')
+  await userEvent.tab()
+  await waitFor(() => expect(spy).toHaveBeenCalled())
+  const pred = (spy.mock.calls.at(-1)![0] as unknown as { predicate: (q: { queryKey: unknown[] }) => boolean }).predicate
+  expect(pred({ queryKey: ['rab', 'p1'] })).toBe(true)
+  spy.mockRestore()
+})

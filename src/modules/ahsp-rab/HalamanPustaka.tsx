@@ -33,7 +33,8 @@ export function HalamanPustaka() {
   const qH = useHargaDasar(daerah, tahun)
   const qA = useAhsp()
   const harga = useMemo(() => new Map((qH.data ?? []).map((h) => [h.sumber_daya_id, BigInt(h.harga)])), [qH.data])
-  const segarkan = () => qc.invalidateQueries({ predicate: (q) => ['sumber_daya', 'harga_dasar', 'ahsp'].includes(String(q.queryKey[0])) })
+  // RAB draf memakai harga & koefisien pustaka: ikut disegarkan supaya total (dan konfirmasi pengesahan) tidak basi.
+  const segarkan = () => qc.invalidateQueries({ predicate: (q) => ['sumber_daya', 'harga_dasar', 'ahsp', 'rab'].includes(String(q.queryKey[0])) })
 
   return (
     <section className="space-y-4">

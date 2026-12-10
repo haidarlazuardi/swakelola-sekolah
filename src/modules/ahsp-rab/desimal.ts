@@ -34,7 +34,8 @@ function dariTeksBaku(t: string): Des {
  * Titik dianggap pemisah ribuan hanya bila polanya ribuan dan kelompok pertama tidak diawali 0 ("0.043" = desimal).
  */
 export function parseDes(x: string | number): Des | null {
-  if (typeof x === 'number') return Number.isFinite(x) ? dariTeksBaku(x.toFixed(DIGIT)) : null
+  // Di luar ±1e15 presisi float sudah hilang (dan toFixed beralih ke notasi e): anggap tak terbaca.
+  if (typeof x === 'number') return Number.isFinite(x) && Math.abs(x) <= 1e15 ? dariTeksBaku(x.toFixed(DIGIT)) : null
   const t = x.trim()
   if (/^-?\d{1,3}(\.\d{3})*,\d+$/.test(t) || /^-?\d+,\d+$/.test(t)) return dariTeksBaku(t.replace(/\./g, '').replace(',', '.'))
   if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) return dariTeksBaku(t.replace(/\./g, ''))
@@ -50,6 +51,12 @@ export function parseDesKetik(x: string): Des | null {
   const t = x.trim()
   if (/^-?\d+\.\d+$/.test(t)) return dariTeksBaku(t)
   return parseDes(t)
+}
+
+/** Bulatkan ke `digit` desimal, setengah ke atas (mis. volume disimpan numeric(14,4)). */
+export function bulatkan(a: Des, digit: number): Des {
+  const f = 10n ** BigInt(DIGIT - digit)
+  return bagiBulat(a, f) * f
 }
 
 export const kali = (a: Des, b: Des): Des => bagiBulat(a * b, SKALA)

@@ -12,8 +12,9 @@ vi.mock('./api-rab', () => ({
   useRab: vi.fn(), simpanPengaturan: vi.fn(), simpanMenu: vi.fn(), hapusMenu: vi.fn(),
   simpanItem: vi.fn(), hapusItem: vi.fn(), pindahUrutan: vi.fn(), sahkanRab: vi.fn(), bukaKembaliRab: vi.fn(),
 }))
+const pustakaAhsp = vi.hoisted(() => ({ q: { data: [{ id: 'a1', kantor_id: 'k1', kode: 'A.1', uraian: 'Pasangan bata', satuan: 'm2', komponen: [] }], isLoading: false } as { data: unknown; isLoading: boolean } }))
 vi.mock('./api-pustaka', () => ({
-  useAhsp: () => ({ data: [{ id: 'a1', kantor_id: 'k1', kode: 'A.1', uraian: 'Pasangan bata', satuan: 'm2', komponen: [] }] }),
+  useAhsp: () => pustakaAhsp.q,
   useDaerahTahun: () => ({ data: [{ daerah: 'Wonogiri', tahun: 2026 }] }),
 }))
 vi.mock('../tim/useJabatan', () => ({ useJabatan: vi.fn() }))
@@ -151,4 +152,25 @@ test('daerah harga tidak bisa diubah setelah RAB disahkan', () => {
   siapkan({ status: 'disahkan' })
   tampil()
   expect(screen.queryByRole('button', { name: 'Ubah daerah harga' })).not.toBeInTheDocument()
+})
+
+test('volume lebih dari 4 desimal dibulatkan sebelum dikirim', async () => {
+  siapkan({ volume: '10' })
+  tampil()
+  const vol = screen.getByLabelText('Volume Pasangan bata')
+  await userEvent.clear(vol)
+  await userEvent.type(vol, '0,12345')
+  await userEvent.tab()
+  await waitFor(() => expect(api.simpanItem).toHaveBeenCalledWith(expect.objectContaining({ volume: '0.1235' })))
+})
+
+test('impor RAB menunggu pustaka AHSP termuat supaya kode tidak dianggap tak dikenal', () => {
+  siapkan()
+  const d = { ...(api.useRab as Mock)().data, menu: [], item: [], komponen: [] }
+  ;(api.useRab as Mock).mockReturnValue({ data: d, isLoading: false, refetch: vi.fn() })
+  pustakaAhsp.q = { data: undefined, isLoading: true }
+  tampil()
+  expect(screen.getByText('Memuat pustaka AHSP…')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Pilih file Excel RAB')).not.toBeInTheDocument()
+  pustakaAhsp.q = { data: [{ id: 'a1', kantor_id: 'k1', kode: 'A.1', uraian: 'Pasangan bata', satuan: 'm2', komponen: [] }], isLoading: false }
 })

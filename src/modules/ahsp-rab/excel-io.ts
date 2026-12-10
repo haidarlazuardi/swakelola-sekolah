@@ -90,7 +90,9 @@ export async function tulisRabXlsx(data: DataRab): Promise<ArrayBuffer> {
     const awal = ws.rowCount + 1
     isi.forEach((b, n) => {
       const h = hasilPer.get(b.id)!
-      const r = ws.addRow([n + 1, b.uraian, Number(keTeksDb(b.volume)), b.satuan, h.hargaSatuan === null ? 'Harga belum ada' : Number(h.hargaSatuan), null])
+      const vol = Number(keTeksDb(b.volume))
+      const r = ws.addRow([n + 1, b.uraian, vol, b.satuan, h.hargaSatuan === null ? 'Harga belum ada' : Number(h.hargaSatuan), null])
+      r.getCell(3).numFmt = Number.isInteger(vol) ? '#,##0' : '#,##0.####'
       r.getCell(6).value = h.hargaSatuan === null
         ? null
         : { formula: `ROUND(C${r.number}*E${r.number},0)`, result: Number(h.jumlah ?? 0n) }
@@ -107,7 +109,6 @@ export async function tulisRabXlsx(data: DataRab): Promise<ArrayBuffer> {
   tot.getCell(6).value = { formula: subtotalSel.length ? `SUM(${subtotalSel.join(',')})` : '0', result: Number(hasil.total) }
   tot.font = { bold: true }
   if (!hasil.lengkap) ws.addRow(['', 'Catatan: sebagian harga dasar belum ada, total belum lengkap.']).font = { italic: true }
-  ws.getColumn(3).numFmt = '#,##0.####'
   ws.getColumn(5).numFmt = '#,##0'
   ws.getColumn(6).numFmt = '#,##0'
   ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
