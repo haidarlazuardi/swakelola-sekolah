@@ -124,6 +124,11 @@ Keuangan: BKU, buku pembantu kas tunai, buku bank, buku pembantu pajak (bulanan,
 - Keuangan dua lapis dengan laporan terpisah: sesuai anggaran (dari RAB) dan aktual (kontraktor–pelaksana, ber-plafon).
 - Galeri: foto bisa diunggah tanpa membuat laporan, tersimpan per proyek.
 - Stack: TypeScript + React + Supabase, monolith modular, logika Rumpaka dipindah (bukan tampilannya).
+- Hosting (11 Des 2026): mulai di Supabase **Free**. Batas yang mengikat (dicek 11 Des 2026, supabase.com/pricing): database 500 MB, file storage 1 GB, egress 5 GB/bulan, tanpa backup otomatis, proyek dijeda setelah seminggu sepi. Akibatnya untuk tahap berikutnya:
+  - Foto (galeri, harian, mingguan) wajib dikecilkan di HP sebelum unggah (sisi terpanjang ±1600 px, WebP/JPEG ±200 KB); 1 GB ≈ 5.000 foto.
+  - Halaman Pengaturan menampilkan pemakaian storage supaya terlihat sebelum penuh.
+  - Backup manual mingguan (`supabase db dump`) disimpan di luar repo; repo jangan pernah berisi dump data.
+  - Naik ke Pro (US$25/bulan) begitu salah satu terjadi: sekolah sungguhan mulai dikelola, storage >70%, atau proyek pernah terjeda. Alternatif foto: Cloudflare R2.
 
 ## 11. Diserahkan ke builder
 
@@ -132,7 +137,7 @@ Nama tabel dan kolom persis, susunan menu, struktur folder di dalam modul, pusta
 ## 12. Masih terbuka
 
 Dari Haidar:
-- Siapa yang menanggung hosting dan perawatan (Haidar atau klien). Paket gratis Supabase (500 MB database, 1 GB storage) dijeda setelah seminggu tidak dipakai, jadi untuk produksi praktis perlu Pro (US$25/bulan: 8 GB database, 100 GB storage). Menentukan juga apakah foto dipindah ke Cloudflare R2. Sumber: supabase.com/pricing, dicek 10 Des 2026.
+- Siapa yang menanggung biaya Pro saat naik nanti (Haidar atau klien). Sementara memakai Free (lihat §10).
 
 Dari dokumen tinjauan klien (tidak menghambat tahap 1–3):
 - Pelaksana perlu akun atau tidak (versi pertama: tidak).
