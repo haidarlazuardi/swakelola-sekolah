@@ -79,6 +79,7 @@ export async function tulisRabXlsx(data: DataRab): Promise<ArrayBuffer> {
   ws.columns = [{ width: 6 }, { width: 50 }, { width: 12 }, { width: 10 }, { width: 18 }, { width: 20 }]
   ws.addRow(['RENCANA ANGGARAN BIAYA']).font = { bold: true, size: 13 }
   ws.addRow([data.proyek.nama_sekolah])
+  if (data.proyek.status_rab === 'draf') ws.addRow(['DRAF']).font = { bold: true }
   ws.addRow([])
   const kepala = ws.addRow(['No', 'Uraian', 'Volume', 'Satuan', 'Harga Satuan', 'Jumlah'])
   kepala.font = { bold: true }
@@ -89,8 +90,10 @@ export async function tulisRabXlsx(data: DataRab): Promise<ArrayBuffer> {
     const awal = ws.rowCount + 1
     isi.forEach((b, n) => {
       const h = hasilPer.get(b.id)!
-      const r = ws.addRow([n + 1, b.uraian, Number(keTeksDb(b.volume)), b.satuan, h.hargaSatuan === null ? null : Number(h.hargaSatuan), null])
-      r.getCell(6).value = { formula: `ROUND(C${r.number}*E${r.number},0)`, result: Number(h.jumlah ?? 0n) }
+      const r = ws.addRow([n + 1, b.uraian, Number(keTeksDb(b.volume)), b.satuan, h.hargaSatuan === null ? 'Harga belum ada' : Number(h.hargaSatuan), null])
+      r.getCell(6).value = h.hargaSatuan === null
+        ? null
+        : { formula: `ROUND(C${r.number}*E${r.number},0)`, result: Number(h.jumlah ?? 0n) }
     })
     const akhir = ws.rowCount
     const sub = ws.addRow(['', `Subtotal ${m.nama}`, null, null, null, null])
@@ -103,6 +106,7 @@ export async function tulisRabXlsx(data: DataRab): Promise<ArrayBuffer> {
   const tot = ws.addRow(['', 'TOTAL', null, null, null, null])
   tot.getCell(6).value = { formula: subtotalSel.length ? `SUM(${subtotalSel.join(',')})` : '0', result: Number(hasil.total) }
   tot.font = { bold: true }
+  if (!hasil.lengkap) ws.addRow(['', 'Catatan: sebagian harga dasar belum ada, total belum lengkap.']).font = { italic: true }
   ws.getColumn(3).numFmt = '#,##0.####'
   ws.getColumn(5).numFmt = '#,##0'
   ws.getColumn(6).numFmt = '#,##0'
