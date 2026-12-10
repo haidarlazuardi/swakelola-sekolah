@@ -70,6 +70,7 @@ export function HalamanRab() {
             {data.pengaturan && <> · Harga {data.pengaturan.daerah} {data.pengaturan.tahun}</>}
           </p>
         </div>
+        <Link to={`/proyek/${proyekId}/kebutuhan`} className="btn btn-sm btn-ghost">Kebutuhan material</Link>
         <Link to={`/proyek/${proyekId}`} className="btn btn-sm">Kembali ke proyek</Link>
       </div>
       {galat && <p className="field-error" role="alert">{galat}</p>}
