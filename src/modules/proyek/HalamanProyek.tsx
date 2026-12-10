@@ -6,6 +6,8 @@ import { FormProyek } from './FormProyek'
 import { keProyekInput, simpanProyek, useProyek } from './api'
 import type { ProyekInput } from './proyek-core'
 import { PanelPenugasan } from '../tim/PanelPenugasan'
+import { bisa } from '../tim/akses-core'
+import { useJabatan } from '../tim/useJabatan'
 
 export function HalamanProyekBaru() {
   const { pengguna } = useSesi()
@@ -30,13 +32,14 @@ export function HalamanProyek() {
   const { pengguna } = useSesi()
   const qc = useQueryClient()
   const q = useProyek(id)
+  const jabatan = useJabatan(id ?? '')
+  const hak = { teamLeader: !!pengguna?.team_leader, jabatan }
 
   if (q.isLoading) return <div className="card animate-pulse h-40" aria-label="Memuat proyek" />
   if (q.isError || !q.data) {
     return <p className="list-row text-sm" role="alert">{(q.error as Error | null)?.message ?? 'Proyek tidak ditemukan.'}</p>
   }
   const { proyek, pejabat } = q.data
-  const tl = !!pengguna?.team_leader
   const simpan = async (i: ProyekInput) => {
     await simpanProyek(i, proyek.kantor_id, proyek.id)
     await qc.invalidateQueries({ queryKey: ['proyek'] })
@@ -53,8 +56,8 @@ export function HalamanProyek() {
         </div>
         <Link to={`/proyek/${proyek.id}/cetak/papan-nama`} className="btn ml-auto">Cetak papan nama</Link>
       </div>
-      <PanelPenugasan proyekId={proyek.id} bisaUbah={tl} />
-      <FormProyek key={proyek.diubah_pada} awal={keProyekInput(proyek, pejabat)} bisaUbah={tl} onSimpan={simpan} />
+      <PanelPenugasan proyekId={proyek.id} bisaUbah={bisa(hak, 'atur_penugasan')} />
+      <FormProyek key={proyek.diubah_pada} awal={keProyekInput(proyek, pejabat)} bisaUbah={bisa(hak, 'ubah_proyek')} onSimpan={simpan} />
     </section>
   )
 }
