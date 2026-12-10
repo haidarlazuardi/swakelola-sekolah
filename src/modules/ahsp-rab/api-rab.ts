@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import type { KategoriMenu, RabItem, RabKomponen, RabMenu, RabPengaturan, StatusRab } from '../../lib/db-types'
+import { ambilSemua } from '../../lib/ambil-semua'
 import { keTeksDb } from './desimal'
 import type { RabImpor } from './excel-core'
 
@@ -26,15 +27,16 @@ export async function ambilRab(proyekId: string): Promise<DataRab> {
     supabase.from('proyek').select('id, nama_sekolah, status_rab').eq('id', proyekId).single(),
     supabase.from('rab_pengaturan').select('*').eq('proyek_id', proyekId).maybeSingle(),
     supabase.from('rab_menu').select('*').eq('proyek_id', proyekId).order('urutan'),
-    supabase.from('rab_item').select('*').eq('proyek_id', proyekId).order('urutan'),
-    supabase.from('v_rab_komponen').select('*').eq('proyek_id', proyekId),
+    ambilSemua<RabItem>((a, z) => supabase.from('rab_item').select('*').eq('proyek_id', proyekId).order('urutan').order('id').range(a, z)),
+    ambilSemua<RabKomponen>((a, z) =>
+      supabase.from('v_rab_komponen').select('*').eq('proyek_id', proyekId).order('rab_item_id').order('sumber_daya_id').range(a, z)),
   ])
   return {
     proyek: cek(p) as DataRab['proyek'],
     pengaturan: cek(g) as RabPengaturan | null,
     menu: cek(m) as RabMenu[],
-    item: cek(i) as RabItem[],
-    komponen: cek(k) as RabKomponen[],
+    item: i,
+    komponen: k,
   }
 }
 

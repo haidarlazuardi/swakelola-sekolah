@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { ambilSemua } from '../../lib/ambil-semua'
 import { supabase } from '../../lib/supabase'
 import type { Ahsp, AhspKomponen, HargaDasar, SumberDaya } from '../../lib/db-types'
 import { keTeksDb } from './desimal'
@@ -11,20 +12,22 @@ const cek = <T>(r: { data: T | null; error: { message: string } | null }): T => 
 
 export type AhspLengkap = Ahsp & { komponen: AhspKomponen[] }
 
-export const daftarSumberDaya = async () =>
-  cek<SumberDaya[]>(await supabase.from('sumber_daya').select('*').order('kode'))
+export const daftarSumberDaya = () =>
+  ambilSemua<SumberDaya>((a, z) => supabase.from('sumber_daya').select('*').order('kode').order('id').range(a, z))
 
-export const daftarHargaDasar = async (daerah: string, tahun: number) =>
-  cek<HargaDasar[]>(await supabase.from('harga_dasar').select('*').eq('daerah', daerah).eq('tahun', tahun))
+export const daftarHargaDasar = (daerah: string, tahun: number) =>
+  ambilSemua<HargaDasar>((a, z) =>
+    supabase.from('harga_dasar').select('*').eq('daerah', daerah).eq('tahun', tahun).order('sumber_daya_id').range(a, z))
 
 export async function daftarDaerahTahun(): Promise<{ daerah: string; tahun: number }[]> {
-  const rows = cek<{ daerah: string; tahun: number }[]>(await supabase.from('harga_dasar').select('daerah, tahun'))
+  const rows = await ambilSemua<{ daerah: string; tahun: number }>((a, z) =>
+    supabase.from('harga_dasar').select('daerah, tahun').order('daerah').order('tahun').order('sumber_daya_id').range(a, z))
   const unik = new Map(rows.map((r) => [`${r.daerah}|${r.tahun}`, r]))
   return [...unik.values()].sort((a, b) => b.tahun - a.tahun || a.daerah.localeCompare(b.daerah))
 }
 
-export const daftarAhsp = async () =>
-  cek<AhspLengkap[]>(await supabase.from('ahsp').select('*, komponen:ahsp_komponen(*)').order('kode'))
+export const daftarAhsp = () =>
+  ambilSemua<AhspLengkap>((a, z) => supabase.from('ahsp').select('*, komponen:ahsp_komponen(*)').order('kode').order('id').range(a, z))
 
 export async function simpanHargaDasar(sumberDayaId: string, daerah: string, tahun: number, harga: bigint) {
   const r = await supabase
