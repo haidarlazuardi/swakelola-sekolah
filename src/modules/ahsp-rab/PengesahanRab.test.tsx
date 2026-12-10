@@ -17,8 +17,11 @@ vi.mock('./api-pustaka', () => ({ useAhsp: () => ({ data: [] }), useDaerahTahun:
 vi.mock('../tim/useJabatan', () => ({ useJabatan: vi.fn() }))
 vi.mock('../../auth/useSesi', () => ({ useSesi: vi.fn() }))
 
-function siapkan(o: Parameters<typeof dataRabContoh>[0] & { jabatan?: string[]; tl?: boolean } = {}) {
-  ;(api.useRab as Mock).mockReturnValue({ data: dataRabContoh(o), isLoading: false })
+function siapkan(o: Parameters<typeof dataRabContoh>[0] & { jabatan?: string[]; tl?: boolean; terbaru?: object } = {}) {
+  ;(api.useRab as Mock).mockReturnValue({
+    data: dataRabContoh(o), isLoading: false,
+    refetch: vi.fn().mockResolvedValue({ data: o.terbaru ?? dataRabContoh(o) }),
+  })
   ;(useJabatan as Mock).mockReturnValue(o.jabatan ?? ['perencana'])
   ;(useSesi as Mock).mockReturnValue({ pengguna: { id: 'u1', team_leader: o.tl ?? false }, status: 'masuk' })
 }
@@ -91,4 +94,23 @@ test('galat dari database ditampilkan', async () => {
   tampil()
   await userEvent.click(screen.getByRole('button', { name: 'Sahkan RAB' }))
   expect(await screen.findByText('Ada sumber daya tanpa harga dasar: L.01')).toBeInTheDocument()
+})
+
+test('konfirmasi Sahkan memakai total terbaru dari server, bukan cache', async () => {
+  siapkan({ terbaru: dataRabContoh({ volume: '10' }) })
+  tampil()
+  await userEvent.click(screen.getByRole('button', { name: 'Sahkan RAB' }))
+  await waitFor(() => expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('Rp 1.258.850')))
+})
+
+test('bila RAB terbaru gagal dimuat, tidak mengesahkan dengan angka lama', async () => {
+  siapkan()
+  ;(api.useRab as Mock).mockReturnValue({
+    data: dataRabContoh({}), isLoading: false,
+    refetch: vi.fn().mockResolvedValue({ data: undefined, error: new Error('Failed to fetch') }),
+  })
+  tampil()
+  await userEvent.click(screen.getByRole('button', { name: 'Sahkan RAB' }))
+  expect(await screen.findByText('Tidak bisa memuat RAB terbaru. Periksa sinyal lalu coba lagi.')).toBeInTheDocument()
+  expect(window.confirm).not.toHaveBeenCalled()
 })

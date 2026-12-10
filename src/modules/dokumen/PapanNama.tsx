@@ -73,7 +73,8 @@ export function HalamanPapanNama() {
   const { id } = useParams()
   const q = useProyek(id)
   const rab = useRab(id)
-  if (q.isLoading) return <div className="card animate-pulse h-40" aria-label="Memuat" />
+  // Tunggu RAB juga: tanpa itu papan nama bisa tercetak tanpa rincian pekerjaan.
+  if (q.isLoading || rab.isLoading) return <div className="card animate-pulse h-40" aria-label="Memuat" />
   if (!q.data) return <p className="list-row text-sm" role="alert">Proyek tidak ditemukan.</p>
   const { proyek } = q.data
   return (

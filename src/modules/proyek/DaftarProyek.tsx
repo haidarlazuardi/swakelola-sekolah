@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useSesi } from '../../auth/useSesi'
 import { formatRupiah } from '../../lib/format'
 import { useDaftarProyek } from './api'
+import { KartuStorage } from '../pengawasan/KartuStorage'
 
 export function DaftarProyek() {
   const { pengguna } = useSesi()
@@ -14,6 +15,7 @@ export function DaftarProyek() {
         <h1 className="text-lg font-semibold">Proyek</h1>
         {tl && <Link to="/proyek/baru" className="btn btn-primary ml-auto">Buat proyek</Link>}
       </div>
+      <KartuStorage />
       {q.isLoading && <div className="card animate-pulse h-20" aria-label="Memuat daftar proyek" />}
       {q.isError && (
         <div className="list-row text-sm space-y-2" role="alert">

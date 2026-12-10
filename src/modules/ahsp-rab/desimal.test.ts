@@ -1,4 +1,4 @@
-import { dariRupiah, formatDes, jumlah, kali, keRupiah, parseDes, parseDesKetik } from './desimal'
+import { dariRupiah, formatDes, jumlah, kali, keRupiah, parseDes, parseDesKetik, bulatkan } from './desimal'
 
 test('parseDes menerima gaya Indonesia dan number', () => {
   expect(parseDes('0,0667')).toBe(66_700n)
@@ -47,4 +47,12 @@ test('parseDesKetik: satu titik tanpa koma = desimal (ketikan di HP), selain itu
   expect(parseDesKetik('1.250,5')).toBe(parseDes('1250,5'))
   expect(parseDesKetik('12,5')).toBe(parseDes('12,5'))
   expect(parseDesKetik('abc')).toBeNull()
+})
+
+test('parseDes(number) di luar ±1e15 → null, bulatkan ke 4 desimal', () => {
+  expect(parseDes(1e21)).toBeNull()
+  expect(parseDes(-1e16)).toBeNull()
+  expect(parseDes(Number.NaN)).toBeNull()
+  expect(bulatkan(parseDes('0,12345')!, 4)).toBe(parseDes('0,1235'))
+  expect(bulatkan(parseDes('12,5')!, 4)).toBe(parseDes('12,5'))
 })

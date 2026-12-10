@@ -103,3 +103,28 @@ test('parseRab: galat AHSP dan lumpsum', () => {
     { baris: 5, pesan: "Volume '1,2,3' tidak terbaca" },
   ])
 })
+
+test('parseRab: Jumlah/Satuan Menu berbeda untuk menu yang sama jadi galat per baris', () => {
+  const r = parseRab(
+    [RB, ['Rehab', 'Kelas', 2, 'Ruang', '', 'Papan', 'ls', 1, 1000], ['Rehab', 'Kelas', 3, 'Ruang', '', 'Bowplank', 'ls', 1, 1000], ['Rehab', 'Kelas', 2, 'Unit', '', 'Pagar', 'ls', 1, 1000]],
+    new Set(),
+  )
+  expect(r.galat).toEqual([
+    { baris: 3, pesan: 'Jumlah/Satuan Menu berbeda dengan baris sebelumnya untuk menu ini' },
+    { baris: 4, pesan: 'Jumlah/Satuan Menu berbeda dengan baris sebelumnya untuk menu ini' },
+  ])
+})
+
+test('parseSumberDaya: Uraian dan Satuan wajib', () => {
+  const r = parseSumberDaya([SD, ['M.01', '', 'bahan', 'kg', 1000], ['M.02', 'Pasir', 'bahan', '', 1000]])
+  expect(r.galat).toEqual([
+    { baris: 2, pesan: 'Uraian wajib diisi' },
+    { baris: 3, pesan: 'Satuan wajib diisi' },
+  ])
+})
+
+test('angka raksasa jadi galat per baris, tidak menggagalkan seluruh file', () => {
+  const r = parseSumberDaya([SD, ['M.01', 'Semen', 'bahan', 'kg', 1e21], ['M.02', 'Pasir', 'bahan', 'm3', 270000]])
+  expect(r.galat).toEqual([{ baris: 2, pesan: "Harga '1e+21' tidak terbaca" }])
+  expect(r.data).toHaveLength(1)
+})

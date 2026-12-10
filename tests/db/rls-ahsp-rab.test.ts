@@ -98,7 +98,7 @@ describe('pustaka AHSP & RAB', () => {
     expect(await db.sebagai(haidar, `update rab_item set volume = 99 where id = $1 returning id`, [item1])).toHaveLength(0)
     await expect(
       db.sebagai(haidar, `insert into rab_item (proyek_id, menu_id, urutan, uraian, satuan, volume, harga_manual) values ($1, $2, 2, 'X', 'ls', 1, 100)`, [p1, menu1]),
-    ).rejects.toThrow(/row-level security/)
+    ).rejects.toThrow(/row-level security|RAB sudah disahkan/)
   })
 
   test('perencana proyek lain tidak bisa mengubah RAB proyek ini', async () => {

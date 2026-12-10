@@ -69,7 +69,9 @@ export function CetakRabIsi({ proyek, pejabat, data }: { proyek: Proyek; pejabat
 }
 
 export function CetakKebutuhanIsi({ proyek, pejabat, data }: { proyek: Proyek; pejabat: PejabatProyek[]; data: DataRab }) {
-  const grup = kelompokKebutuhan(kebutuhanSumberDaya(keBarisRab(data.item, data.komponen)))
+  const kebutuhan = kebutuhanSumberDaya(keBarisRab(data.item, data.komponen))
+  const grup = kelompokKebutuhan(kebutuhan)
+  const lengkap = kebutuhan.every((x) => x.harga !== null)
   return (
     <div>
       <Kepala proyek={proyek} judul="KEBUTUHAN MATERIAL DAN TENAGA KERJA" />
@@ -90,7 +92,10 @@ export function CetakKebutuhanIsi({ proyek, pejabat, data }: { proyek: Proyek; p
           ])}
         </tbody>
       </table>
-      <BlokTandaTangan kolom={TTD} pejabat={pejabat} lokasi={proyek.kabupaten ?? undefined} />
+      <div className="dok-penutup">
+        {!lengkap && <p className="dok-terbilang">Catatan: sebagian harga dasar belum ada, biaya belum lengkap.</p>}
+        <BlokTandaTangan kolom={TTD} pejabat={pejabat} lokasi={proyek.kabupaten ?? undefined} />
+      </div>
     </div>
   )
 }

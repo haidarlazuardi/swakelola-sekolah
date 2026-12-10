@@ -54,3 +54,12 @@ test('ekspor RAB disahkan dan lengkap tanpa tanda DRAF maupun catatan', async ()
   expect(t).not.toContain('DRAF')
   expect(t.some((x) => x.includes('belum'))).toBe(false)
 })
+
+test('format volume: bilangan bulat tanpa titik, pecahan sampai 4 desimal', async () => {
+  const data = dataRabContoh({ lumpsum: true }) as unknown as DataRab
+  const ws = (await buka(await tulisRabXlsx(data))).getWorksheet('RAB')!
+  const fmt: Record<string, string> = {}
+  ws.eachRow((row) => { const c = row.getCell(3); if (typeof c.value === 'number') fmt[String(c.value)] = c.numFmt })
+  expect(fmt['12.5']).toBe('#,##0.####')
+  expect(fmt['1']).toBe('#,##0')
+})

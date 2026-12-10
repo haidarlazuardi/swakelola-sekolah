@@ -85,6 +85,7 @@ Tabel utama (nama final diserahkan ke builder):
 - Pengawasan: `laporan_harian` + baris tenaga, alat, material, cuaca per jam, kegiatan & volume; `foto` (tag menu, item, tahap, arah 1–6, GPS, waktu, pengunggah, path di Storage); `mc`, `cco` + baris semula/perubahan; jadwal rencana per minggu.
 - Keuangan: `transaksi` (tanggal, uraian, nominal, kas/bank, toko, bukti) + `transaksi_pajak` (jenis, nominal); `pbj` + dokumen per langkah; `pelaksana` (nama, plafon); `pengeluaran_aktual`; `material_mutasi`; `pekerja` + `hari_kerja`; `transport` + penerima.
 - Semua tabel isian: `dibuat_oleh`, `jabatan_saat_input`, `dibuat_pada`; perubahan dicatat di tabel riwayat.
+  (Diterapkan 11 Des 2026: `jabatan_saat_input` dicatat di tabel `riwayat` untuk setiap tambah/ubah/hapus, bukan kolom di tiap tabel. ERD lengkap: `docs/erd.md`.)
 
 BKU, buku kas tunai, buku bank, dan buku pajak adalah **view** dari `transaksi` dan `transaksi_pajak`, bukan data terpisah, sehingga tidak bisa berbeda dari sumbernya. Baris "diterima pajak" dan "disetor pajak" dibentuk oleh view. Jenis bukti bayar dihitung dari nominal: ≤ Rp10 juta nota, Rp10–50 juta kwitansi, > Rp50 juta SPK. Dashboard membaca view atau materialized view yang sama.
 

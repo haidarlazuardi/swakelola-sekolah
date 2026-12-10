@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useSesi } from '../auth/useSesi'
 import { TemaToggle } from './TemaToggle'
+import { ChipAntrean } from '../modules/pengawasan/ChipAntrean'
 
 const kelasMenu = ({ isActive }: { isActive: boolean }) =>
   `seg-btn${isActive ? ' is-active' : ''}`
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {pengguna?.team_leader && <NavLink to="/anggota" className={kelasMenu}>Anggota</NavLink>}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <ChipAntrean />
           <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>{pengguna?.nama}</span>
           <TemaToggle />
           <button type="button" className="btn btn-sm" onClick={() => void keluar()}>Keluar</button>

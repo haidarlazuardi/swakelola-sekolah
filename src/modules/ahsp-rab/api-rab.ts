@@ -84,10 +84,8 @@ export async function pindahUrutan(baris: { id: string; urutan: number }[], id: 
   const i = urut.findIndex((b) => b.id === id)
   const j = i + arah
   if (i < 0 || j < 0 || j >= urut.length) return
-  const a = urut[i]
-  const b = urut[j]
-  wajibBaris(cek(await supabase.from(tabel).update({ urutan: b.urutan }).eq('id', a.id).select('id')))
-  wajibBaris(cek(await supabase.from(tabel).update({ urutan: a.urutan }).eq('id', b.id).select('id')))
+  // Satu transaksi di database: tidak ada lagi dua baris berurutan sama bila gagal di tengah.
+  cek(await supabase.rpc('tukar_urutan', { tabel, a: urut[i].id, b: urut[j].id }))
 }
 
 export async function sahkanRab(proyekId: string) {

@@ -75,7 +75,9 @@ export function parseSumberDaya(rows: readonly (readonly unknown[])[]): Hasil<Su
     const g0 = galat.length
     if (!kode) galat.push({ baris: no, pesan: 'Kode wajib diisi' })
     else if (lihat.has(kode)) galat.push({ baris: no, pesan: `Kode ${kode} ganda` })
+    if (!teks(r[idx.Uraian])) galat.push({ baris: no, pesan: 'Uraian wajib diisi' })
     if (!jenis) galat.push({ baris: no, pesan: `Jenis '${jenisTeks}' tidak dikenal (bahan, upah, alat)` })
+    if (!teks(r[idx.Satuan])) galat.push({ baris: no, pesan: 'Satuan wajib diisi' })
     if (harga === null || harga < 0n) galat.push({ baris: no, pesan: `Harga '${teks(hargaMentah)}' tidak terbaca` })
     if (kode) lihat.add(kode)
     if (galat.length === g0) {
@@ -155,11 +157,15 @@ export function parseRab(rows: readonly (readonly unknown[])[], kodeAhsp: Set<st
     if (galat.length !== g0) continue
 
     const kunci = `${kategori}|${namaMenu}`
+    const satuanMenu = teks(r[idx['Satuan Menu']]) || 'Ruang'
     let mi = indeksMenu.get(kunci)
     if (mi === undefined) {
       mi = data.menu.length
       indeksMenu.set(kunci, mi)
-      data.menu.push({ kategori: kategori!, nama: namaMenu, jumlah: jumlahMenu, satuan: teks(r[idx['Satuan Menu']]) || 'Ruang' })
+      data.menu.push({ kategori: kategori!, nama: namaMenu, jumlah: jumlahMenu, satuan: satuanMenu })
+    } else if (data.menu[mi].jumlah !== jumlahMenu || data.menu[mi].satuan !== satuanMenu) {
+      galat.push({ baris: no, pesan: 'Jumlah/Satuan Menu berbeda dengan baris sebelumnya untuk menu ini' })
+      continue
     }
     data.item.push({
       menuIndex: mi,

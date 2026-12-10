@@ -5,6 +5,7 @@
     --bg-surface: rgba(255, 255, 255, 0.92);
     --bg-surface-solid: #FFFFFF;
     --bg-hover: rgba(151, 202, 219, 0.16);
+    --overlay: rgba(8, 18, 30, 0.55);
     --bg-table-head: rgba(219, 236, 246, 0.78);
     --bg-table-group: rgba(235, 244, 250, 0.90);
     --bg-grid-line: rgba(15, 23, 42, 0.055);
@@ -59,6 +60,7 @@
     --bg-surface: rgba(14, 28, 46, 0.78);
     --bg-surface-solid: #0E1C2E;
     --bg-hover: rgba(151, 202, 219, 0.12);
+    --overlay: rgba(0, 0, 0, 0.65);
     --bg-table-head: rgba(18, 40, 66, 0.88);
     --bg-table-group: rgba(14, 30, 50, 0.92);
     --bg-grid-line: rgba(148, 163, 184, 0.07);
