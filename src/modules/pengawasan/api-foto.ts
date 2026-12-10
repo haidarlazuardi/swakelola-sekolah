@@ -75,3 +75,10 @@ export async function hapusFoto(f: Pick<Foto, 'id' | 'path' | 'path_thumb'>): Pr
   const r = await supabase.storage.from('foto').remove([f.path, f.path_thumb])
   if (r.error) console.warn('Berkas foto tidak terhapus dari storage:', r.error.message)
 }
+
+/** Total byte di Storage (hanya Team Leader). */
+export async function pemakaianStorage(): Promise<number> {
+  const { data, error } = await supabase.rpc('pemakaian_storage')
+  if (error) throw new Error(error.message)
+  return Number(data ?? 0)
+}

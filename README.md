@@ -14,7 +14,9 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
 
 ## Setup produksi (sekali)
 
-1. **Supabase** — buat project baru (paket Pro disarankan untuk produksi, paket gratis dijeda setelah seminggu tidak dipakai).
+1. **Supabase** — buat project baru. Saat ini memakai paket **Free** (keputusan 11 Des 2026, lihat spec §10): database 500 MB,
+   storage 1 GB, tanpa backup otomatis, dijeda setelah seminggu sepi. Naik ke Pro begitu sekolah sungguhan dikelola,
+   storage lewat 70%, atau proyek pernah terjeda. Bucket privat `foto` dibuat oleh migrasi.
    ```bash
    npx supabase login
    npx supabase link --project-ref <ref-project>
@@ -30,8 +32,20 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
    `DATABASE_URL` ada di dashboard › Project Settings › Database › Connection string.
 3. **Cloudflare Pages** — hubungkan repo, build command `npm run build`, output `dist`,
    environment variables `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (dashboard Supabase › Project Settings › API).
+   Opsional `VITE_BATAS_STORAGE_MB` (default 1024, ubah ke 102400 setelah naik ke Pro) untuk indikator penyimpanan foto.
 4. Cek di dashboard Supabase › Authentication › Sign In / Providers: **Allow new users to sign up** harus mati. Akun hanya dibuat Team Leader lewat menu Anggota.
 5. Masuk sebagai Team Leader → menu **Anggota** untuk menambah anggota → buat proyek → centang jabatan di **Tim proyek**.
+
+## Backup (paket Free tidak punya backup otomatis)
+
+Seminggu sekali, simpan di luar repo (repo ini jangan pernah berisi data):
+
+```bash
+npx supabase db dump --data-only -f ~/backup-revit/$(date +%F)-data.sql
+npx supabase db dump -f ~/backup-revit/$(date +%F)-skema.sql
+```
+
+Foto di Storage tidak ikut `db dump`; unduh dari dashboard Supabase › Storage › `foto` bila perlu.
 
 ## Struktur
 
