@@ -45,3 +45,13 @@ test('siapkanBanyak dengan satu file rusak tetap memproses file lain', async () 
   expect(r.siap).toHaveLength(1)
   expect(r.galat).toEqual([{ nama: 'rusak.heic', pesan: 'File ini bukan foto yang bisa dibaca: rusak.heic' }])
 })
+
+test('iPhone lama (iOS 15) yang menolak opsi orientasi tetap bisa memproses foto', async () => {
+  vi.stubGlobal('createImageBitmap', vi.fn(async (_f: File, opsi?: object) => {
+    if (opsi) throw new TypeError("Failed to execute 'createImageBitmap': The provided value 'from-image' is not a valid enum value")
+    return { width: 4000, height: 3000, close: vi.fn() }
+  }))
+  const r = await siapkanBanyak([file('a.jpg')])
+  expect(r.galat).toEqual([])
+  expect(r.siap).toHaveLength(1)
+})

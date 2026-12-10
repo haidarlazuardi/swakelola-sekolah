@@ -45,7 +45,12 @@ export async function siapkanFoto(file: File): Promise<FotoSiap> {
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   } catch {
-    throw new Error(`File ini bukan foto yang bisa dibaca: ${file.name}`)
+    try {
+      // Browser lama (iOS 15, Chrome < 112) menolak opsi orientasi. Lebih baik foto tersimpan (mungkin tanpa koreksi putar) daripada ditolak.
+      bitmap = await createImageBitmap(file)
+    } catch {
+      throw new Error(`File ini bukan foto yang bisa dibaca: ${file.name}`)
+    }
   }
   try {
     const penuh = await gambar(bitmap, UKURAN.penuh.sisi, UKURAN.penuh.kualitas)
