@@ -1,17 +1,22 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { vi, type Mock } from 'vitest'
 import { KartuStorage } from './KartuStorage'
-import { pemakaianStorage } from './api-foto'
+import { berkasYatim, hapusBerkas, pemakaianStorage } from './api-foto'
 import { useSesi } from '../../auth/useSesi'
 
-vi.mock('./api-foto', () => ({ pemakaianStorage: vi.fn() }))
+vi.mock('./api-foto', () => ({ pemakaianStorage: vi.fn(), berkasYatim: vi.fn(), hapusBerkas: vi.fn() }))
 vi.mock('../../auth/useSesi', () => ({ useSesi: vi.fn() }))
 
 const tampil = () => render(<QueryClientProvider client={new QueryClient()}><KartuStorage /></QueryClientProvider>)
 const sebagai = (tl: boolean) => (useSesi as Mock).mockReturnValue({ pengguna: { id: 'u1', team_leader: tl }, status: 'masuk' })
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+  ;(berkasYatim as Mock).mockResolvedValue([])
+  ;(hapusBerkas as Mock).mockResolvedValue(undefined)
+})
 
 test('TL melihat pemakaian 70% dengan tanda hampir penuh', async () => {
   sebagai(true)
@@ -34,4 +39,17 @@ test('bukan TL: kartu tidak tampil dan server tidak ditanya', () => {
   const { container } = tampil()
   expect(container).toBeEmptyDOMElement()
   expect(pemakaianStorage).not.toHaveBeenCalled()
+  expect(berkasYatim).not.toHaveBeenCalled()
+})
+
+test('TL membersihkan berkas yatim paling banyak sekali sehari per HP', async () => {
+  sebagai(true)
+  ;(pemakaianStorage as Mock).mockResolvedValue(1000)
+  ;(berkasYatim as Mock).mockResolvedValue(['p1/a.webp', 'p1/a-t.webp'])
+  const { unmount } = tampil()
+  await waitFor(() => expect(hapusBerkas).toHaveBeenCalledWith(['p1/a.webp', 'p1/a-t.webp']))
+  unmount()
+  tampil()
+  await screen.findByText(/MB dari/)
+  expect(berkasYatim).toHaveBeenCalledTimes(1)
 })

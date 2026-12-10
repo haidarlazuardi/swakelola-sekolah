@@ -19,12 +19,20 @@ export interface ItemAntrean {
   tag: TagFoto
   sumber: SumberFoto
   meta: MetaExif
-  penuh: Blob
-  thumb: Blob
+  /** Tipe berkas foto penuh (menentukan ekstensi path). */
+  tipe: string
+  ukuran_byte: number
   dibuat: number
   status: 'menunggu' | 'gagal'
   pesan: string | null
   percobaan: number
+}
+
+/** Data foto disimpan terpisah supaya menghitung/menampilkan antrean tidak memuat semua foto ke memori. */
+export interface BerkasAntrean {
+  id: string
+  penuh: Blob
+  thumb: Blob
 }
 
 export type BarisFoto = Omit<Foto, 'dibuat_oleh' | 'dibuat_pada'>
@@ -53,25 +61,47 @@ export const EVENT_BERUBAH = 'antrean-foto-berubah'
 export const EVENT_TAMBAH = 'antrean-foto-tambah'
 
 const NAMA_DB = 'revit-sekolah'
+const VERSI_DB = 2
 const STORE = 'antrean-foto'
+const BERKAS = 'antrean-berkas'
+/** Setelah sekian kali gagal jaringan, foto dilewati supaya tidak menahan foto lain (tetap dicoba tiap putaran). */
+const BATAS_PENAHAN = 3
 
 function bukaDb(): Promise<IDBDatabase> {
   return new Promise((ok, gagal) => {
-    const r = indexedDB.open(NAMA_DB, 1)
-    r.onupgradeneeded = () => {
-      if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' })
+    const r = indexedDB.open(NAMA_DB, VERSI_DB)
+    r.onupgradeneeded = (e) => {
+      const db = r.result
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' })
+      if (!db.objectStoreNames.contains(BERKAS)) db.createObjectStore(BERKAS, { keyPath: 'id' })
+      if (e.oldVersion === 1) {
+        // Versi 1 menyimpan foto di dalam item: pindahkan ke store berkas.
+        const tx = r.transaction!
+        const berkas = tx.objectStore(BERKAS)
+        const kursor = tx.objectStore(STORE).openCursor()
+        kursor.onsuccess = () => {
+          const c = kursor.result
+          if (!c) return
+          const { penuh, thumb, ...x } = c.value as ItemAntrean & { penuh?: Blob; thumb?: Blob }
+          if (penuh && thumb) {
+            berkas.put({ id: x.id, penuh, thumb })
+            c.update({ ...x, tipe: penuh.type || 'image/webp', ukuran_byte: penuh.size + thumb.size })
+          }
+          c.continue()
+        }
+      }
     }
     r.onsuccess = () => ok(r.result)
     r.onerror = () => gagal(r.error)
   })
 }
 
-async function dalamStore<T>(mode: IDBTransactionMode, kerja: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+async function dalamTx<T>(stores: string[], mode: IDBTransactionMode, kerja: (tx: IDBTransaction) => IDBRequest<T> | void): Promise<T | undefined> {
   const db = await bukaDb()
   try {
     return await new Promise<T | undefined>((ok, gagal) => {
-      const tx = db.transaction(STORE, mode)
-      const req = kerja(tx.objectStore(STORE))
+      const tx = db.transaction(stores, mode)
+      const req = kerja(tx)
       let hasil: T | undefined
       if (req) req.onsuccess = () => (hasil = req.result)
       tx.oncomplete = () => ok(hasil)
@@ -102,36 +132,59 @@ export async function tambahKeAntrean(proyekId: string, foto: FotoSiap, tag: Tag
     tag,
     sumber,
     meta: foto.meta,
-    penuh: foto.penuh,
-    thumb: foto.thumb,
+    tipe: foto.penuh.type || 'image/webp',
+    ukuran_byte: foto.penuh.size + foto.thumb.size,
     dibuat: waktuMasuk(),
     status: 'menunggu',
     pesan: null,
     percobaan: 0,
   }
-  await dalamStore('readwrite', (s) => s.put(item))
+  // Minta browser tidak menghapus antrean saat ruang HP sempit (tanpa menunggu jawabannya).
+  if (typeof navigator !== 'undefined') void navigator.storage?.persist?.().catch(() => undefined)
+  await dalamTx([STORE, BERKAS], 'readwrite', (tx) => {
+    tx.objectStore(STORE).put(item)
+    tx.objectStore(BERKAS).put({ id: item.id, penuh: foto.penuh, thumb: foto.thumb } satisfies BerkasAntrean)
+  })
   umumkan()
   umumkan(EVENT_TAMBAH)
   return item.id
 }
 
 export async function daftarAntrean(proyekId?: string): Promise<ItemAntrean[]> {
-  const xs = ((await dalamStore<ItemAntrean[]>('readonly', (s) => s.getAll())) ?? []).sort((a, b) => a.dibuat - b.dibuat)
+  const xs = ((await dalamTx<ItemAntrean[]>([STORE], 'readonly', (tx) => tx.objectStore(STORE).getAll())) ?? [])
+    .sort((a, b) => a.dibuat - b.dibuat)
   return proyekId ? xs.filter((x) => x.proyek_id === proyekId) : xs
 }
 
+export async function ambilBerkas(id: string): Promise<BerkasAntrean | null> {
+  return (await dalamTx<BerkasAntrean>([BERKAS], 'readonly', (tx) => tx.objectStore(BERKAS).get(id))) ?? null
+}
+
 export async function buangDariAntrean(id: string): Promise<void> {
-  await dalamStore('readwrite', (s) => s.delete(id))
+  await hapusItem(id)
   umumkan()
 }
 
-const simpanItem = (x: ItemAntrean) => dalamStore('readwrite', (s) => s.put(x))
+const hapusItem = (id: string) =>
+  dalamTx([STORE, BERKAS], 'readwrite', (tx) => {
+    tx.objectStore(STORE).delete(id)
+    tx.objectStore(BERKAS).delete(id)
+  })
+
+/** Ubah item hanya bila masih ada (tab lain mungkin sudah mengirim atau membuangnya). */
+function perbaruiJikaAda(id: string, ubah: (x: ItemAntrean) => ItemAntrean) {
+  return dalamTx([STORE], 'readwrite', (tx) => {
+    const s = tx.objectStore(STORE)
+    const req = s.get(id)
+    req.onsuccess = () => {
+      if (req.result) s.put(ubah(req.result as ItemAntrean))
+    }
+  })
+}
 
 /** Kembalikan item gagal ke antrean untuk dikirim lagi. */
 export async function cobaLagi(id: string): Promise<void> {
-  const x = (await daftarAntrean()).find((i) => i.id === id)
-  if (!x) return
-  await simpanItem({ ...x, status: 'menunggu', pesan: null })
+  await perbaruiJikaAda(id, (x) => ({ ...x, status: 'menunggu', pesan: null, percobaan: 0 }))
   umumkan()
   umumkan(EVENT_TAMBAH)
 }
@@ -145,8 +198,8 @@ export function barisDariItem(x: ItemAntrean): BarisFoto {
     diambil_pada: x.meta.diambilPada,
     lat: x.meta.lat,
     lng: x.meta.lng,
-    ...pathFoto(x.proyek_id, x.id),
-    ukuran_byte: x.penuh.size + x.thumb.size,
+    ...pathFoto(x.proyek_id, x.id, x.tipe),
+    ukuran_byte: x.ukuran_byte,
   }
 }
 
@@ -171,17 +224,20 @@ async function putaran(api: PengirimApi, penggunaId: string) {
     if (x.pengguna_id !== penggunaId || x.status !== 'menunggu' || putus) continue
     const b = barisDariItem(x)
     try {
-      await api.unggahBerkas(b.path, x.penuh)
-      await api.unggahBerkas(b.path_thumb, x.thumb)
+      const berkas = await ambilBerkas(x.id)
+      if (!berkas) throw new GalatIzin('Data foto hilang dari HP ini')
+      await api.unggahBerkas(b.path, berkas.penuh)
+      await api.unggahBerkas(b.path_thumb, berkas.thumb)
       await api.simpanBaris(b)
-      await dalamStore('readwrite', (s) => s.delete(x.id))
+      await hapusItem(x.id)
       terkirim++
     } catch (e) {
       if (e instanceof GalatJaringan) {
-        await simpanItem({ ...x, percobaan: x.percobaan + 1 })
-        putus = true
+        await perbaruiJikaAda(x.id, (y) => ({ ...y, percobaan: y.percobaan + 1 }))
+        // Foto yang baru gagal: anggap sinyal putus, hentikan putaran. Yang sudah berkali-kali gagal: lewati saja.
+        if (x.percobaan < BATAS_PENAHAN) putus = true
       } else {
-        await simpanItem({ ...x, status: 'gagal', pesan: e instanceof Error ? e.message : 'Gagal dikirim', percobaan: x.percobaan + 1 })
+        await perbaruiJikaAda(x.id, (y) => ({ ...y, status: 'gagal', pesan: e instanceof Error ? e.message : 'Gagal dikirim', percobaan: y.percobaan + 1 }))
         jadiGagal++
       }
     }

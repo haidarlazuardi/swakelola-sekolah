@@ -58,7 +58,7 @@ test('item bertahan di IndexedDB setelah modul dimuat ulang', async () => {
   const xs = await m2.daftarAntrean()
   expect(xs).toHaveLength(1)
   expect(xs[0].status).toBe('menunggu')
-  expect(xs[0].penuh.size).toBe(300)
+  expect((await m2.ambilBerkas(xs[0].id))!.penuh.size).toBe(300)
 })
 
 test('sukses: unggah penuh, thumb, lalu baris; item dihapus', async () => {
@@ -154,4 +154,78 @@ test('foto milik akun lain di HP yang sama tidak dikirim oleh akun yang sedang m
   const xs = await m.daftarAntrean()
   expect(xs[0].pengguna_id).toBe('akunA')
   expect((await m.kirimAntrean(apiPalsu().api, 'akunA')).terkirim).toBe(1)
+})
+
+test('daftarAntrean tidak memuat data foto; ambilBerkas mengembalikannya', async () => {
+  const id = await m.tambahKeAntrean('p', foto(), tag, 'kamera', 'u1')
+  const x = (await m.daftarAntrean())[0] as unknown as Record<string, unknown>
+  expect(x.penuh).toBeUndefined()
+  expect(x.thumb).toBeUndefined()
+  expect(x.ukuran_byte).toBe(320)
+  const b = (await m.ambilBerkas(id))!
+  expect([b.penuh.size, b.thumb.size]).toEqual([300, 20])
+})
+
+test('antrean versi 1 dari pembaruan sebelumnya dipindahkan tanpa kehilangan foto', async () => {
+  await hapusDb()
+  await new Promise<void>((ok, gagal) => {
+    const r = indexedDB.open('revit-sekolah', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('antrean-foto', { keyPath: 'id' })
+    r.onsuccess = () => {
+      const tx = r.result.transaction('antrean-foto', 'readwrite')
+      tx.objectStore('antrean-foto').put({
+        id: 'lama', proyek_id: 'p', pengguna_id: 'u1', tag, sumber: 'kamera', meta: foto().meta,
+        penuh: new Blob(['p'.repeat(300)], { type: 'image/webp' }), thumb: new Blob(['t'.repeat(20)], { type: 'image/webp' }),
+        dibuat: 1, status: 'menunggu', pesan: null, percobaan: 0,
+      })
+      tx.oncomplete = () => { r.result.close(); ok() }
+      tx.onerror = () => gagal(tx.error)
+    }
+  })
+  vi.resetModules()
+  const m2: Modul = await import('./antrean-foto')
+  const xs = await m2.daftarAntrean()
+  expect(xs.map((x) => [x.id, x.ukuran_byte, x.tipe])).toEqual([['lama', 320, 'image/webp']])
+  const a = apiPalsu()
+  expect((await m2.kirimAntrean(a.api, 'u1')).terkirim).toBe(1)
+})
+
+test('penyimpanan permanen diminta saat foto pertama masuk antrean', async () => {
+  const persist = vi.fn(async () => true)
+  vi.stubGlobal('navigator', { storage: { persist, persisted: vi.fn(async () => false) }, onLine: true })
+  await m.tambahKeAntrean('p', foto(), tag, 'kamera', 'u1')
+  expect(persist).toHaveBeenCalled()
+  vi.unstubAllGlobals()
+})
+
+test('foto yang sudah 3 kali gagal karena jaringan dilewati supaya foto lain tetap terkirim', async () => {
+  const macet = await m.tambahKeAntrean('p', foto(), tag, 'kamera', 'u1')
+  await m.tambahKeAntrean('p', foto(), tag, 'kamera', 'u1')
+  const a = apiPalsu({ gagalDi: () => null })
+  a.api.unggahBerkas.mockImplementation(async (path: string) => {
+    if (path.includes(macet)) throw new m.GalatJaringan('Load failed')
+  })
+  for (let i = 0; i < 3; i++) await m.kirimAntrean(a.api, 'u1')
+  const r = await m.kirimAntrean(a.api, 'u1')
+  expect(r.terkirim).toBe(1)
+  expect((await m.daftarAntrean()).map((x) => x.id)).toEqual([macet])
+})
+
+test('status tidak ditulis lagi bila item sudah dihapus di tab lain', async () => {
+  const id = await m.tambahKeAntrean('p', foto(), tag, 'kamera', 'u1')
+  const a = apiPalsu()
+  a.api.simpanBaris.mockImplementation(async () => {
+    await m.buangDariAntrean(id)
+    throw new m.GalatIzin('ditolak')
+  })
+  await m.kirimAntrean(a.api, 'u1')
+  expect(await m.daftarAntrean()).toHaveLength(0)
+})
+
+test('foto cadangan JPEG memakai ekstensi .jpg', async () => {
+  const f = foto()
+  const id = await m.tambahKeAntrean('p', { ...f, penuh: new Blob(['p'], { type: 'image/jpeg' }), thumb: new Blob(['t'], { type: 'image/jpeg' }) }, tag, 'kamera', 'u1')
+  const a = apiPalsu()
+  await m.kirimAntrean(a.api, 'u1')
+  expect(a.baris[0]).toMatchObject({ path: `p/${id}.jpg`, path_thumb: `p/${id}-t.jpg` })
 })

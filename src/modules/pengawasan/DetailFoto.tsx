@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Foto, RabItem, RabMenu } from '../../lib/db-types'
 import type { TagFoto } from './antrean-foto'
 import { useUrlTanda } from './api-foto'
@@ -40,10 +40,37 @@ export function DetailFoto({ foto, menu, item, namaPengunggah, bolehUbah, bolehH
     }
   }
   const adaGps = foto.lat !== null && foto.lng !== null
+  const kotak = useRef<HTMLDivElement>(null)
+  const fokusSebelum = useRef<Element | null>(null)
+  useEffect(() => {
+    fokusSebelum.current = document.activeElement
+    kotak.current?.querySelector<HTMLElement>('button, [href], input, select')?.focus()
+    return () => (fokusSebelum.current as HTMLElement | null)?.focus?.()
+  }, [])
+  // Escape menutup; Tab berputar di dalam dialog.
+  const tombol = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      onTutup()
+      return
+    }
+    if (e.key !== 'Tab' || !kotak.current) return
+    const bisa = [...kotak.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input, select')]
+    if (bisa.length === 0) return
+    const pertama = bisa[0]
+    const terakhir = bisa[bisa.length - 1]
+    if (e.shiftKey && document.activeElement === pertama) {
+      e.preventDefault()
+      terakhir.focus()
+    } else if (!e.shiftKey && document.activeElement === terakhir) {
+      e.preventDefault()
+      pertama.focus()
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto p-4" style={{ background: 'var(--overlay)' }}>
-      <div role="dialog" aria-modal="true" aria-label="Detail foto" className="card w-full max-w-3xl space-y-3">
+      <div ref={kotak} role="dialog" aria-modal="true" aria-label="Detail foto" className="card w-full max-w-3xl space-y-3" onKeyDown={tombol}>
         <div className="flex items-center gap-2">
           <h2 className="font-semibold mr-auto">{LABEL_TAHAP[foto.tahap]}{foto.arah ? ` · Arah ${foto.arah}` : ''}</h2>
           <button type="button" className="btn btn-sm" onClick={onTutup}>Tutup</button>

@@ -121,8 +121,10 @@ export const LABEL_TAHAP: Record<TahapFoto, string> = {
 }
 export const URUTAN_TAHAP: TahapFoto[] = ['nol', 'progres', 'lima_puluh', 'seratus']
 
-export function pathFoto(proyekId: string, fotoId: string): { path: string; path_thumb: string } {
-  return { path: `${proyekId}/${fotoId}.webp`, path_thumb: `${proyekId}/${fotoId}-t.webp` }
+/** Ekstensi mengikuti isi berkas: WebP, atau JPEG cadangan di browser yang tidak bisa membuat WebP. */
+export function pathFoto(proyekId: string, fotoId: string, tipe = 'image/webp'): { path: string; path_thumb: string } {
+  const ext = tipe === 'image/jpeg' ? 'jpg' : 'webp'
+  return { path: `${proyekId}/${fotoId}.${ext}`, path_thumb: `${proyekId}/${fotoId}-t.${ext}` }
 }
 
 export interface FilterGaleri {
@@ -145,4 +147,20 @@ export function statusStorage(terpakai: number, batas: number): { persen: number
   const persen = batas > 0 ? Math.floor((terpakai / batas) * 1000) / 10 : 0
   const tingkat = persen >= 90 ? 'bahaya' : persen >= 70 ? 'waspada' : 'aman'
   return { persen, tingkat, teks: `${angka(terpakai / MB)} MB dari ${angka(batas / MB)} MB` }
+}
+
+const TERJEMAHAN: [RegExp, string][] = [
+  [/row-level security|permission denied|not authorized|unauthorized|403/i, 'Anda tidak berhak menyimpan foto di proyek ini'],
+  [/failed to fetch|load failed|network|fetch failed|timed? ?out/i, 'Tidak ada sinyal internet'],
+  [/payload too large|entity too large|exceeded the maximum allowed size|413/i, 'Foto terlalu besar'],
+  [/foreign key/i, 'Data terkait (menu atau proyek) sudah dihapus'],
+  [/jwt expired|invalid jwt|session/i, 'Sesi masuk habis; silakan masuk lagi'],
+  [/check constraint/i, 'Data foto tidak sah'],
+  [/quota|insufficient storage|storage limit/i, 'Penyimpanan server penuh; hubungi Team Leader'],
+]
+
+/** Pesan galat Postgres/Storage (bahasa Inggris) ke kalimat yang dimengerti pengguna lapangan. */
+export function terjemahGalat(pesan: string): string {
+  for (const [pola, teks] of TERJEMAHAN) if (pola.test(pesan)) return teks
+  return pesan
 }

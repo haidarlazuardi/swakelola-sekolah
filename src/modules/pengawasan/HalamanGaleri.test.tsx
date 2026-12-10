@@ -13,9 +13,9 @@ import type { Foto } from '../../lib/db-types'
 
 vi.mock('./api-foto', () => ({ useFoto: vi.fn(), useUrlTanda: vi.fn(), ubahTag: vi.fn(), hapusFoto: vi.fn() }))
 vi.mock('./antrean-foto', () => ({
-  daftarAntrean: vi.fn(), tambahKeAntrean: vi.fn(), buangDariAntrean: vi.fn(), cobaLagi: vi.fn(), EVENT_BERUBAH: 'antrean-foto-berubah',
+  daftarAntrean: vi.fn(), tambahKeAntrean: vi.fn(), buangDariAntrean: vi.fn(), cobaLagi: vi.fn(), ambilBerkas: vi.fn(), EVENT_BERUBAH: 'antrean-foto-berubah',
 }))
-vi.mock('./kompres', () => ({ siapkanBanyak: vi.fn() }))
+vi.mock('./kompres', () => ({ siapkanFoto: vi.fn() }))
 vi.mock('../ahsp-rab/api-rab', () => ({
   useRab: () => ({
     data: {
@@ -46,6 +46,11 @@ function siapkan(o: { jabatan?: string[]; antre?: object[] } = {}) {
   ;(api.useUrlTanda as Mock).mockImplementation((paths: string[]) => ({ data: new Map(paths.map((p) => [p, `https://cdn/${p}`])) }))
   ;(antrean.daftarAntrean as Mock).mockResolvedValue(o.antre ?? [ANTRE])
   ;(antrean.tambahKeAntrean as Mock).mockResolvedValue('baru')
+  ;(antrean.ambilBerkas as Mock).mockResolvedValue({ id: 'q1', penuh: new Blob(['x']), thumb: new Blob(['t']) })
+  ;(kompres.siapkanFoto as Mock).mockImplementation(async (f: File) => {
+    if (f.name.startsWith('rusak')) throw new Error(`File ini bukan foto yang bisa dibaca: ${f.name}`)
+    return { namaAsli: f.name }
+  })
   ;(useJabatan as Mock).mockReturnValue(o.jabatan ?? ['pengawas'])
   ;(useSesi as Mock).mockReturnValue({ pengguna: { id: 'u1', team_leader: false }, status: 'masuk' })
 }
@@ -89,7 +94,6 @@ test('filter tahap 50% dan menu Umum', async () => {
 test('pengawas memilih 2 file lewat Ambil foto, memberi tag, lalu simpan masuk antrean', async () => {
   siapkan({ antre: [] })
   const siap = [{ namaAsli: 'a.jpg' }, { namaAsli: 'b.jpg' }]
-  ;(kompres.siapkanBanyak as Mock).mockResolvedValue({ siap, galat: [] })
   tampil()
   await userEvent.upload(screen.getByLabelText('Ambil foto'), [jpg('a.jpg'), jpg('b.jpg')])
   await userEvent.selectOptions(screen.getByLabelText('Tahap'), 'nol')
@@ -104,7 +108,6 @@ test('pengawas memilih 2 file lewat Ambil foto, memberi tag, lalu simpan masuk a
 
 test('Pilih dari galeri menandai sumber galeri', async () => {
   siapkan({ antre: [] })
-  ;(kompres.siapkanBanyak as Mock).mockResolvedValue({ siap: [{ namaAsli: 'a.jpg' }], galat: [] })
   tampil()
   await userEvent.upload(screen.getByLabelText('Pilih dari galeri'), [jpg('a.jpg')])
   await userEvent.click(screen.getByRole('button', { name: 'Simpan 1 foto' }))
@@ -113,9 +116,6 @@ test('Pilih dari galeri menandai sumber galeri', async () => {
 
 test('satu file gagal dikompres: pesan per file tampil, file lain tetap masuk antrean', async () => {
   siapkan({ antre: [] })
-  ;(kompres.siapkanBanyak as Mock).mockResolvedValue({
-    siap: [{ namaAsli: 'a.jpg' }], galat: [{ nama: 'rusak.heic', pesan: 'File ini bukan foto yang bisa dibaca: rusak.heic' }],
-  })
   tampil()
   await userEvent.upload(screen.getByLabelText('Ambil foto'), [jpg('a.jpg'), jpg('rusak.heic')])
   await userEvent.click(screen.getByRole('button', { name: 'Simpan 2 foto' }))
@@ -181,4 +181,45 @@ test('foto antrean milik akun lain: ditandai dan tidak bisa dibuang', async () =
   expect(await screen.findByText('Milik akun lain')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Buang' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Coba lagi' })).not.toBeInTheDocument()
+})
+
+test('foto pertama sudah masuk antrean sebelum foto berikutnya selesai dikompres', async () => {
+  siapkan({ antre: [] })
+  let lepas!: () => void
+  ;(kompres.siapkanFoto as Mock).mockImplementation(async (f: File) => {
+    if (f.name === 'b.jpg') await new Promise<void>((ok) => (lepas = ok))
+    return { namaAsli: f.name }
+  })
+  tampil()
+  await userEvent.upload(screen.getByLabelText('Ambil foto'), [jpg('a.jpg'), jpg('b.jpg')])
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan 2 foto' }))
+  await waitFor(() => expect(antrean.tambahKeAntrean).toHaveBeenCalledTimes(1))
+  lepas()
+  await waitFor(() => expect(antrean.tambahKeAntrean).toHaveBeenCalledTimes(2))
+})
+
+test('saat form unggah terbuka hanya satu tombol utama', async () => {
+  siapkan({ antre: [] })
+  tampil()
+  await userEvent.upload(screen.getByLabelText('Ambil foto'), [jpg('a.jpg')])
+  expect(document.querySelectorAll('.btn-primary')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Simpan 1 foto' })).toHaveClass('btn-primary')
+})
+
+test('dialog foto: fokus masuk ke dialog dan Escape menutupnya', async () => {
+  siapkan({ antre: [] })
+  tampil()
+  await userEvent.click(screen.getByRole('button', { name: /Buka foto Kondisi 0%/ }))
+  const d = screen.getByRole('dialog')
+  expect(d.contains(document.activeElement)).toBe(true)
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('URL bertanda dibuat dari semua foto, tidak berubah saat filter diganti', async () => {
+  siapkan({ antre: [] })
+  tampil()
+  await userEvent.selectOptions(screen.getByLabelText('Filter tahap'), 'lima_puluh')
+  const panggilan = (api.useUrlTanda as Mock).mock.calls.map((c) => [...(c[0] as string[])].sort().join(','))
+  expect(new Set(panggilan.filter((x) => x.includes('-t.webp')))).toEqual(new Set(['p1/f1-t.webp,p1/f2-t.webp,p1/f3-t.webp']))
 })

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { RabItem, RabMenu, SumberFoto } from '../../lib/db-types'
 import { tambahKeAntrean, type TagFoto } from './antrean-foto'
 import { IsianTag } from './IsianTag'
-import { siapkanBanyak } from './kompres'
+import { siapkanFoto } from './kompres'
 
 const TAG_AWAL: TagFoto = { menu_id: null, rab_item_id: null, tahap: 'progres', arah: null, keterangan: '' }
 
@@ -22,13 +22,19 @@ export function FormUnggah({ proyekId, penggunaId, files, sumber, menu, item, on
 
   async function simpan() {
     setProses(true)
+    // Satu per satu: tiap foto langsung masuk antrean setelah dikompres, jadi bila HP kehabisan memori
+    // di tengah jalan, foto yang sudah diproses tidak ikut hilang.
+    const gagal: { nama: string; pesan: string }[] = []
     try {
-      const r = await siapkanBanyak(files)
-      for (const f of r.siap) await tambahKeAntrean(proyekId, f, tag, sumber, penggunaId)
-      if (r.galat.length) setGalat(r.galat)
+      for (const file of files) {
+        try {
+          await tambahKeAntrean(proyekId, await siapkanFoto(file), tag, sumber, penggunaId)
+        } catch (e) {
+          gagal.push({ nama: file.name, pesan: e instanceof Error ? e.message : 'Gagal memproses foto' })
+        }
+      }
+      if (gagal.length) setGalat(gagal)
       else onSelesai()
-    } catch (e) {
-      setGalat([{ nama: '', pesan: e instanceof Error ? e.message : 'Gagal menyimpan foto' }])
     } finally {
       setProses(false)
     }

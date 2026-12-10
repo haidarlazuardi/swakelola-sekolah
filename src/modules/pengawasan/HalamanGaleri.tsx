@@ -7,7 +7,7 @@ import { useRab } from '../ahsp-rab/api-rab'
 import { useAnggotaKantor } from '../tim/api'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
-import { buangDariAntrean, cobaLagi, daftarAntrean, EVENT_BERUBAH, type ItemAntrean } from './antrean-foto'
+import { ambilBerkas, buangDariAntrean, cobaLagi, daftarAntrean, EVENT_BERUBAH, type ItemAntrean } from './antrean-foto'
 import { hapusFoto, ubahTag, useFoto, useUrlTanda } from './api-foto'
 import { DetailFoto } from './DetailFoto'
 import { LABEL_TAHAP, saringFoto, URUTAN_TAHAP, type FilterGaleri } from './foto-core'
@@ -28,13 +28,21 @@ function useAntreanProyek(proyekId: string): ItemAntrean[] {
   return xs
 }
 
-function GambarLokal({ blob, alt }: { blob: Blob; alt: string }) {
+function GambarLokal({ id, alt }: { id: string; alt: string }) {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
-    const u = URL.createObjectURL(blob)
-    setSrc(u)
-    return () => URL.revokeObjectURL(u)
-  }, [blob])
+    let u: string | null = null
+    let hidup = true
+    void ambilBerkas(id).then((b) => {
+      if (!hidup || !b) return
+      u = URL.createObjectURL(b.thumb)
+      setSrc(u)
+    })
+    return () => {
+      hidup = false
+      if (u) URL.revokeObjectURL(u)
+    }
+  }, [id])
   return src ? <img src={src} alt={alt} className="aspect-square w-full rounded object-cover" /> : null
 }
 
@@ -73,7 +81,8 @@ export function HalamanGaleri() {
   const semua = qFoto.data ?? []
   const tampil = useMemo(() => saringFoto(semua, filter), [semua, filter])
   const antreTampil = saringFoto(antre.map((a) => ({ ...a, tahap: a.tag.tahap, menu_id: a.tag.menu_id })), filter)
-  const url = useUrlTanda(tampil.map((f) => f.path_thumb)).data
+  // Tanda tangan URL untuk semua foto sekaligus: ganti filter tidak membuat URL baru (hemat kuota transfer).
+  const url = useUrlTanda(semua.map((f) => f.path_thumb)).data
   const label = (tahap: TahapFoto, menuId: string | null, ket: string) =>
     [LABEL_TAHAP[tahap], menuId ? namaMenu.get(menuId) : null, ket || null].filter(Boolean).join(' · ')
   const segarkan = () => qc.invalidateQueries({ queryKey: ['foto', proyekId] })
@@ -84,7 +93,7 @@ export function HalamanGaleri() {
         <h1 className="text-lg font-semibold mr-auto">Galeri foto · {rab?.proyek.nama_sekolah ?? ''}</h1>
         {bolehUnggah && (
           <>
-            <PilihFile label="Ambil foto" sumber="kamera" utama onPilih={(files, sumber) => setPilihan({ files, sumber })} />
+            <PilihFile label="Ambil foto" sumber="kamera" utama={!pilihan} onPilih={(files, sumber) => setPilihan({ files, sumber })} />
             <PilihFile label="Pilih dari galeri" sumber="galeri" utama={false} onPilih={(files, sumber) => setPilihan({ files, sumber })} />
           </>
         )}
@@ -126,7 +135,7 @@ export function HalamanGaleri() {
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {antreTampil.map((a) => (
             <li key={a.id} className="space-y-1">
-              <GambarLokal blob={a.thumb} alt={label(a.tag.tahap, a.tag.menu_id, a.tag.keterangan)} />
+              <GambarLokal id={a.id} alt={label(a.tag.tahap, a.tag.menu_id, a.tag.keterangan)} />
               {a.pengguna_id !== pengguna?.id ? (
                 <span className="badge">Milik akun lain</span>
               ) : a.status === 'menunggu' ? (

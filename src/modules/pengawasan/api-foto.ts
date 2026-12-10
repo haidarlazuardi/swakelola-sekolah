@@ -4,6 +4,7 @@ import type { Foto } from '../../lib/db-types'
 import type { TagFoto } from './antrean-foto'
 import { supabase } from '../../lib/supabase'
 import { GalatIzin, GalatJaringan, jenisGalat, type PengirimApi } from './antrean-foto'
+import { terjemahGalat } from './foto-core'
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false)
 
@@ -12,7 +13,9 @@ function petakan(e: unknown, pesanIzin: string): Error {
   const g = (e ?? {}) as { status?: number; statusCode?: string | number; code?: string; message?: string }
   const status = g.status ?? (g.statusCode !== undefined ? Number(g.statusCode) : undefined)
   const jenis = jenisGalat({ status, code: g.code, message: g.message ?? String(e) }, online())
-  return jenis === 'jaringan' ? new GalatJaringan(g.message ?? 'Tidak ada sinyal') : new GalatIzin(`${pesanIzin}: ${g.message ?? 'ditolak server'}`)
+  return jenis === 'jaringan'
+    ? new GalatJaringan(g.message ?? 'Tidak ada sinyal')
+    : new GalatIzin(`${pesanIzin}: ${terjemahGalat(g.message ?? 'ditolak server')}`)
 }
 
 export const apiPengirim: PengirimApi = {
@@ -88,4 +91,18 @@ export async function pemakaianStorage(): Promise<number> {
   const { data, error } = await supabase.rpc('pemakaian_storage')
   if (error) throw new Error(error.message)
   return Number(data ?? 0)
+}
+
+/** Berkas di Storage yang tidak dirujuk baris foto mana pun (hanya Team Leader). */
+export async function berkasYatim(): Promise<string[]> {
+  const { data, error } = await supabase.rpc('berkas_yatim', { batas: 200 })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as { name: string }[]).map((x) => x.name)
+}
+
+export async function hapusBerkas(paths: string[]): Promise<void> {
+  for (let i = 0; i < paths.length; i += 100) {
+    const r = await supabase.storage.from('foto').remove(paths.slice(i, i + 100))
+    if (r.error) throw new Error(r.error.message)
+  }
 }

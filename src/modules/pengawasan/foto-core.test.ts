@@ -1,4 +1,4 @@
-import { bacaExif, LABEL_TAHAP, pathFoto, saringFoto, statusStorage, ukuranTarget } from './foto-core'
+import { bacaExif, terjemahGalat, LABEL_TAHAP, pathFoto, saringFoto, statusStorage, ukuranTarget } from './foto-core'
 import type { TahapFoto } from '../../lib/db-types'
 
 /** JPEG minimal (SOI + APP1 Exif little-endian) dengan DateTimeOriginal dan GPS. */
@@ -87,4 +87,13 @@ test('statusStorage', () => {
   expect(statusStorage(751619277, G).tingkat).toBe('waspada')
   expect(statusStorage(966367642, G).tingkat).toBe('bahaya')
   expect(statusStorage(0, G).persen).toBe(0)
+})
+
+test('terjemahGalat: pesan server berbahasa Inggris jadi bahasa Indonesia', () => {
+  expect(terjemahGalat('new row violates row-level security policy for table "foto"')).toBe('Anda tidak berhak menyimpan foto di proyek ini')
+  expect(terjemahGalat('TypeError: Failed to fetch')).toBe('Tidak ada sinyal internet')
+  expect(terjemahGalat('Payload too large')).toBe('Foto terlalu besar')
+  expect(terjemahGalat('insert or update on table "foto" violates foreign key constraint')).toBe('Data terkait (menu atau proyek) sudah dihapus')
+  expect(terjemahGalat('JWT expired')).toBe('Sesi masuk habis; silakan masuk lagi')
+  expect(terjemahGalat('Pesan lain')).toBe('Pesan lain')
 })
