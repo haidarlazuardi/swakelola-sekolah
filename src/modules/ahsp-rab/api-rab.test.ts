@@ -26,3 +26,11 @@ test('imporRab meneruskan pesan galat database', async () => {
   rpc.mockResolvedValue({ data: null, error: { message: 'Kosongkan RAB dulu sebelum impor' } })
   await expect(imporRab('p1', { menu: [], item: [] })).rejects.toThrow('Kosongkan RAB dulu sebelum impor')
 })
+
+test('pindahUrutan menukar lewat satu panggilan tukar_urutan', async () => {
+  rpc.mockReset()
+  rpc.mockResolvedValue({ data: null, error: null })
+  const { pindahUrutan } = await import('./api-rab')
+  await pindahUrutan([{ id: 'a', urutan: 1 }, { id: 'b', urutan: 2 }], 'b', -1, 'rab_item')
+  expect(rpc).toHaveBeenCalledWith('tukar_urutan', { tabel: 'rab_item', a: 'b', b: 'a' })
+})

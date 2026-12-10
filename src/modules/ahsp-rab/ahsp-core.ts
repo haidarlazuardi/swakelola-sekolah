@@ -47,7 +47,12 @@ export interface HasilRab {
 
 export function hitungRab(baris: BarisRab[]): HasilRab {
   const hasil: HasilBaris[] = baris.map((b) => {
-    const { harga, kurang } = b.harga_manual !== null ? { harga: b.harga_manual, kurang: [] } : hargaSatuanAhsp(b.komponen)
+    const { harga, kurang } =
+      b.harga_manual !== null
+        ? { harga: b.harga_manual, kurang: [] }
+        : b.komponen.length === 0
+          ? { harga: null, kurang: ['(AHSP tanpa komponen)'] }
+          : hargaSatuanAhsp(b.komponen)
     return {
       id: b.id,
       hargaSatuan: harga,
