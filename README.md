@@ -19,6 +19,7 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
    npx supabase login
    npx supabase link --project-ref <ref-project>
    npx supabase db push                       # jalankan migrasi di supabase/migrations
+   npx supabase config push                   # termasuk enable_signup=false (akun hanya dibuat Team Leader)
    npx supabase functions deploy tambah-anggota
    ```
 2. **Team Leader pertama** — di dashboard Supabase › Authentication › Users, buat akun (email + password). Lalu:
@@ -38,3 +39,4 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
 - `src/modules/dokumen` — lembar A4, kop, tanda tangan, papan nama
 - `supabase/migrations` — skema + RLS; tes RLS di `tests/db` (PGlite, tanpa Supabase sungguhan)
 - `supabase/functions/tambah-anggota` — Edge Function pembuat akun anggota
+4. Pastikan di dashboard › Authentication › Sign In / Providers: **Allow new users to sign up = mati**. Akun hanya dibuat Team Leader lewat menu Anggota.

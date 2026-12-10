@@ -3,8 +3,6 @@ import { supabase } from '../../lib/supabase'
 import { PERAN_PEJABAT, type PejabatProyek, type Proyek } from '../../lib/db-types'
 import { proyekInputKosong, type ProyekInput } from './proyek-core'
 
-const kosongJadiNull = (s: string) => (s.trim() === '' ? null : s.trim())
-
 export async function daftarProyek(): Promise<Proyek[]> {
   const { data, error } = await supabase.from('proyek').select('*').order('nama_sekolah')
   if (error) throw new Error(error.message)
@@ -21,48 +19,16 @@ export async function ambilProyek(id: string): Promise<{ proyek: Proyek; pejabat
   return { proyek: p.data as Proyek, pejabat: j.data as PejabatProyek[] }
 }
 
-/** Insert/update proyek lalu simpan pejabat per peran (nama kosong = baris dihapus). Mengembalikan id proyek. */
-export async function simpanProyek(i: ProyekInput, kantorId: string, id?: string): Promise<string> {
-  const baris = {
-    nama_sekolah: i.nama_sekolah.trim(),
-    npsn: i.npsn,
-    jenjang: i.jenjang,
-    alamat: kosongJadiNull(i.alamat),
-    desa: kosongJadiNull(i.desa),
-    kecamatan: kosongJadiNull(i.kecamatan),
-    kabupaten: kosongJadiNull(i.kabupaten),
-    provinsi: kosongJadiNull(i.provinsi),
-    tahun_anggaran: i.tahun_anggaran,
-    nilai_bantuan: i.nilai_bantuan,
-    nomor_sk: kosongJadiNull(i.nomor_sk),
-    nomor_pks: kosongJadiNull(i.nomor_pks),
-    tanggal_pks: kosongJadiNull(i.tanggal_pks),
-    tanggal_mulai: kosongJadiNull(i.tanggal_mulai),
-    durasi_hari: i.durasi_hari,
-  }
-  let proyekId = id
-  if (proyekId) {
-    const { error } = await supabase.from('proyek').update(baris).eq('id', proyekId)
-    if (error) throw new Error(error.message)
-  } else {
-    const { data, error } = await supabase.from('proyek').insert({ ...baris, kantor_id: kantorId }).select('id').single()
-    if (error) throw new Error(error.message)
-    proyekId = (data as { id: string }).id
-  }
-  const isi = PERAN_PEJABAT.filter((p) => i.pejabat[p].nama.trim())
-  const kosong = PERAN_PEJABAT.filter((p) => !i.pejabat[p].nama.trim())
-  if (isi.length) {
-    const { error } = await supabase.from('pejabat_proyek').upsert(
-      isi.map((peran) => ({ proyek_id: proyekId, peran, nama: i.pejabat[peran].nama.trim(), nip: kosongJadiNull(i.pejabat[peran].nip) })),
-      { onConflict: 'proyek_id,peran' },
-    )
-    if (error) throw new Error(error.message)
-  }
-  if (kosong.length) {
-    const { error } = await supabase.from('pejabat_proyek').delete().eq('proyek_id', proyekId).in('peran', kosong)
-    if (error) throw new Error(error.message)
-  }
-  return proyekId
+/** Simpan proyek + pejabat dalam satu transaksi database (fungsi simpan_proyek). Mengembalikan id proyek. */
+export async function simpanProyek(i: ProyekInput, id?: string): Promise<string> {
+  const { pejabat, ...data } = i
+  const { data: hasil, error } = await supabase.rpc('simpan_proyek', {
+    p_id: id ?? null,
+    p_data: { ...data, nama_sekolah: data.nama_sekolah.trim(), durasi_hari: data.durasi_hari ?? '' },
+    p_pejabat: PERAN_PEJABAT.map((peran) => ({ peran, nama: pejabat[peran].nama.trim(), nip: pejabat[peran].nip.trim() })),
+  })
+  if (error) throw new Error(error.message)
+  return hasil as string
 }
 
 export function keProyekInput(p: Proyek, pejabat: PejabatProyek[]): ProyekInput {

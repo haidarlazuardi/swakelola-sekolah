@@ -68,6 +68,7 @@ test('tombol Simpan dinonaktifkan selama menyimpan', async () => {
   const onSimpan = vi.fn(() => new Promise<void>((r) => { selesai = r }))
   render(<FormProyek bisaUbah onSimpan={onSimpan} />)
   await isiMinimal(u)
+  await u.type(screen.getByLabelText(/Nilai bantuan/), '1.000.000')
   await u.click(screen.getByRole('button', { name: 'Simpan' }))
   expect(screen.getByRole('button', { name: 'Menyimpan…' })).toBeDisabled()
   selesai()
@@ -78,4 +79,14 @@ test('tanpa hak ubah, form hanya-baca dan tanpa tombol Simpan', () => {
   render(<FormProyek bisaUbah={false} onSimpan={vi.fn()} />)
   expect(screen.getByLabelText(/Nama sekolah/)).toHaveAttribute('readonly')
   expect(screen.queryByRole('button', { name: 'Simpan' })).not.toBeInTheDocument()
+})
+
+test('nilai bantuan kosong ditolak, tidak tersimpan sebagai Rp 0', async () => {
+  const u = userEvent.setup()
+  const onSimpan = vi.fn()
+  render(<FormProyek bisaUbah onSimpan={onSimpan} />)
+  await isiMinimal(u)
+  await u.click(screen.getByRole('button', { name: 'Simpan' }))
+  expect(screen.getByText('Nilai bantuan wajib diisi')).toBeInTheDocument()
+  expect(onSimpan).not.toHaveBeenCalled()
 })

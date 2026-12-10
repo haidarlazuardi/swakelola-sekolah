@@ -15,7 +15,7 @@ export function HalamanProyekBaru() {
   const qc = useQueryClient()
   if (!pengguna?.team_leader) return <p className="text-sm">Hanya Team Leader yang bisa membuat proyek.</p>
   const simpan = async (i: ProyekInput) => {
-    const id = await simpanProyek(i, pengguna.kantor_id)
+    const id = await simpanProyek(i)
     await qc.invalidateQueries({ queryKey: ['proyek'] })
     nav(`/proyek/${id}`, { replace: true })
   }
@@ -41,7 +41,7 @@ export function HalamanProyek() {
   }
   const { proyek, pejabat } = q.data
   const simpan = async (i: ProyekInput) => {
-    await simpanProyek(i, proyek.kantor_id, proyek.id)
+    await simpanProyek(i, proyek.id)
     await qc.invalidateQueries({ queryKey: ['proyek'] })
   }
 

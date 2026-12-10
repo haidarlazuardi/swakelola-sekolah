@@ -18,6 +18,7 @@ type Teks = Omit<ProyekInput, 'tahun_anggaran' | 'nilai_bantuan' | 'durasi_hari'
 
 const ribuan = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 const PESAN_RUPIAH = 'Tulis angka rupiah, mis. 392.426.700'
+const PESAN_NILAI_WAJIB = 'Nilai bantuan wajib diisi'
 
 function keTeks(i: ProyekInput): Teks {
   return {
@@ -28,8 +29,9 @@ function keTeks(i: ProyekInput): Teks {
   }
 }
 
-function keInput(t: Teks): { input: ProyekInput; galatRupiah: boolean } {
-  const nilai = t.nilai_bantuan.trim() === '' ? 0 : parseRupiah(t.nilai_bantuan)
+function keInput(t: Teks): { input: ProyekInput; galatRupiah: string | null } {
+  const kosong = t.nilai_bantuan.trim() === ''
+  const nilai = kosong ? null : parseRupiah(t.nilai_bantuan)
   return {
     input: {
       ...t,
@@ -37,7 +39,7 @@ function keInput(t: Teks): { input: ProyekInput; galatRupiah: boolean } {
       nilai_bantuan: nilai ?? 0,
       durasi_hari: t.durasi_hari.trim() === '' ? null : Number(t.durasi_hari),
     },
-    galatRupiah: nilai === null,
+    galatRupiah: kosong ? PESAN_NILAI_WAJIB : nilai === null ? PESAN_RUPIAH : null,
   }
 }
 
@@ -72,7 +74,7 @@ export function FormProyek({ awal, bisaUbah, onSimpan, onBatal }: Props) {
   }, [berubah])
 
   const { input, galatRupiah } = keInput(t)
-  const semuaGalat: Record<string, string> = { ...validasiProyek(input), ...(galatRupiah ? { nilai_bantuan: PESAN_RUPIAH } : {}) }
+  const semuaGalat: Record<string, string> = { ...validasiProyek(input), ...(galatRupiah ? { nilai_bantuan: galatRupiah } : {}) }
   const galat = (k: string) => (sudahKirim || disentuh[k] ? semuaGalat[k] : undefined)
 
   const ubah = <K extends keyof Teks>(k: K, v: Teks[K]) => setT((s) => ({ ...s, [k]: v }))
