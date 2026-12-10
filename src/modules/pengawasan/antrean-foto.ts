@@ -124,6 +124,15 @@ export async function buangDariAntrean(id: string): Promise<void> {
 
 const simpanItem = (x: ItemAntrean) => dalamStore('readwrite', (s) => s.put(x))
 
+/** Kembalikan item gagal ke antrean untuk dikirim lagi. */
+export async function cobaLagi(id: string): Promise<void> {
+  const x = (await daftarAntrean()).find((i) => i.id === id)
+  if (!x) return
+  await simpanItem({ ...x, status: 'menunggu', pesan: null })
+  umumkan()
+  umumkan(EVENT_TAMBAH)
+}
+
 export function barisDariItem(x: ItemAntrean): BarisFoto {
   return {
     id: x.id,

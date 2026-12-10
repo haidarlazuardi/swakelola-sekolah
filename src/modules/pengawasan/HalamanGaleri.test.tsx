@@ -13,7 +13,7 @@ import type { Foto } from '../../lib/db-types'
 
 vi.mock('./api-foto', () => ({ useFoto: vi.fn(), useUrlTanda: vi.fn(), ubahTag: vi.fn(), hapusFoto: vi.fn() }))
 vi.mock('./antrean-foto', () => ({
-  daftarAntrean: vi.fn(), tambahKeAntrean: vi.fn(), buangDariAntrean: vi.fn(), EVENT_BERUBAH: 'antrean-foto-berubah',
+  daftarAntrean: vi.fn(), tambahKeAntrean: vi.fn(), buangDariAntrean: vi.fn(), cobaLagi: vi.fn(), EVENT_BERUBAH: 'antrean-foto-berubah',
 }))
 vi.mock('./kompres', () => ({ siapkanBanyak: vi.fn() }))
 vi.mock('../ahsp-rab/api-rab', () => ({
@@ -153,6 +153,7 @@ test('detail foto: ubah keterangan, lalu hapus dengan konfirmasi', async () => {
 test('foto antrean gagal bisa dibuang', async () => {
   siapkan({ antre: [{ ...ANTRE, status: 'gagal', pesan: 'Foto ditolak: tidak berhak' }] })
   ;(antrean.buangDariAntrean as Mock).mockResolvedValue(undefined)
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
   tampil()
   expect(await screen.findByText('Foto ditolak: tidak berhak')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Buang' }))
@@ -164,4 +165,12 @@ test('kosong', async () => {
   ;(api.useFoto as Mock).mockReturnValue({ data: [], isLoading: false })
   tampil()
   expect(screen.getByText('Belum ada foto untuk proyek ini.')).toBeInTheDocument()
+})
+
+test('foto antrean gagal bisa dicoba lagi', async () => {
+  siapkan({ antre: [{ ...ANTRE, status: 'gagal', pesan: 'Data foto ditolak' }] })
+  ;(antrean.cobaLagi as Mock).mockResolvedValue(undefined)
+  tampil()
+  await userEvent.click(await screen.findByRole('button', { name: 'Coba lagi' }))
+  expect(antrean.cobaLagi).toHaveBeenCalledWith('q1')
 })

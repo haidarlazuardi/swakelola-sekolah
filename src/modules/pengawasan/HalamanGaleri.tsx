@@ -7,7 +7,7 @@ import { useRab } from '../ahsp-rab/api-rab'
 import { useAnggotaKantor } from '../tim/api'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
-import { buangDariAntrean, daftarAntrean, EVENT_BERUBAH, type ItemAntrean } from './antrean-foto'
+import { buangDariAntrean, cobaLagi, daftarAntrean, EVENT_BERUBAH, type ItemAntrean } from './antrean-foto'
 import { hapusFoto, ubahTag, useFoto, useUrlTanda } from './api-foto'
 import { DetailFoto } from './DetailFoto'
 import { LABEL_TAHAP, saringFoto, URUTAN_TAHAP, type FilterGaleri } from './foto-core'
@@ -133,7 +133,11 @@ export function HalamanGaleri() {
                 <div className="space-y-1">
                   <span className="badge warn">Gagal</span>
                   <p className="field-error">{a.pesan}</p>
-                  <button type="button" className="btn btn-sm" onClick={() => void buangDariAntrean(a.id)}>Buang</button>
+                  <div className="flex gap-1">
+                    <button type="button" className="btn btn-sm" onClick={() => void cobaLagi(a.id)}>Coba lagi</button>
+                    <button type="button" className="btn btn-sm btn-ghost"
+                      onClick={() => { if (window.confirm('Buang foto ini dari antrean? Foto belum terkirim dan akan hilang.')) void buangDariAntrean(a.id) }}>Buang</button>
+                  </div>
                 </div>
               )}
             </li>

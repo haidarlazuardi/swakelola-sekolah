@@ -137,3 +137,11 @@ test('jenisGalat: jaringan vs ditolak server', () => {
   expect(m.jenisGalat({ code: '42501', message: 'permission denied' }, true)).toBe('izin')
   expect(m.jenisGalat({ code: '23514', message: 'violates check constraint' }, true)).toBe('izin')
 })
+
+test('cobaLagi mengembalikan item gagal ke menunggu lalu terkirim', async () => {
+  const id = await m.tambahKeAntrean('p', foto(), tag, 'kamera', 'u1')
+  await m.kirimAntrean(apiPalsu({ gagalDi: () => new m.GalatIzin('ditolak') }).api, 'u1')
+  await m.cobaLagi(id)
+  expect((await m.daftarAntrean())[0]).toMatchObject({ status: 'menunggu', pesan: null })
+  expect((await m.kirimAntrean(apiPalsu().api, 'u1')).terkirim).toBe(1)
+})
