@@ -149,3 +149,24 @@ export interface RabKomponen {
   harga: number | null
   sumber: 'pustaka' | 'beku'
 }
+
+export type TahapFoto = 'nol' | 'progres' | 'lima_puluh' | 'seratus'
+export type SumberFoto = 'kamera' | 'galeri'
+export interface Foto {
+  id: string
+  proyek_id: string
+  menu_id: string | null
+  rab_item_id: string | null
+  tahap: TahapFoto
+  arah: number | null
+  keterangan: string
+  diambil_pada: string | null
+  lat: Numerik | null
+  lng: Numerik | null
+  sumber: SumberFoto
+  path: string
+  path_thumb: string
+  ukuran_byte: number
+  dibuat_oleh: string
+  dibuat_pada: string
+}
