@@ -127,7 +127,7 @@ function TabSumberDaya(p: { sd: SumberDaya[]; harga: Map<string, bigint>; boleh:
                   <td className="p-2 text-center">{s.satuan}</td>
                   <td className="p-2 num">
                     {p.boleh && siapDaerah ? (
-                      <input aria-label={`Harga ${s.kode}`} className="input num w-36" inputMode="numeric"
+                      <input key={`${s.id}|${p.daerah}|${p.tahun}|${h ?? ''}`} aria-label={`Harga ${s.kode}`} className="input num w-36" inputMode="numeric"
                         defaultValue={h === undefined ? '' : h.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
                         placeholder="Belum ada"
                         onBlur={(e) => { if (e.target.value.trim() && e.target.value !== e.target.defaultValue) void ubahHarga(s, e.target.value) }} />

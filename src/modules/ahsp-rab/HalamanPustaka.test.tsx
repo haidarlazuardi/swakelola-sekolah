@@ -117,3 +117,24 @@ test('tanpa hak kelola, tombol tambah dan impor tidak tampil', () => {
   expect(screen.queryByLabelText('Pilih file Excel sumber daya')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Tambah/ })).not.toBeInTheDocument()
 })
+
+test('ganti daerah: kolom harga ikut daerah baru dan harga lama tidak tersimpan ke daerah baru', async () => {
+  siapkan()
+  ;(api.useHargaDasar as Mock).mockImplementation((daerah: string) => ({
+    data: daerah === 'Wonogiri' ? [{ sumber_daya_id: 'b', daerah, tahun: 2026, harga: 750 }] : [],
+    isLoading: false,
+  }))
+  ;(api.simpanHargaDasar as Mock).mockResolvedValue(undefined)
+  tampil()
+  const harga = screen.getByLabelText('Harga M.BATA')
+  await userEvent.clear(harga)
+  await userEvent.type(harga, '800')
+  const daerah = screen.getByLabelText('Daerah harga')
+  await userEvent.clear(daerah)
+  await userEvent.type(daerah, 'Jakarta')
+  expect(api.simpanHargaDasar).toHaveBeenCalledWith('b', 'Wonogiri', 2026, 800n)
+  expect(screen.getByLabelText('Harga M.BATA')).toHaveValue('')
+  await userEvent.click(screen.getByLabelText('Harga M.BATA'))
+  await userEvent.tab()
+  expect(api.simpanHargaDasar).not.toHaveBeenCalledWith('b', 'Jakarta', expect.anything(), expect.anything())
+})
