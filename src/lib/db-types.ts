@@ -170,3 +170,18 @@ export interface Foto {
   dibuat_oleh: string
   dibuat_pada: string
 }
+
+/** Jejak perubahan (diisi trigger di database, hanya bisa dibaca). */
+export interface Riwayat {
+  id: number
+  kantor_id: string | null
+  proyek_id: string | null
+  tabel: string
+  baris_id: string
+  aksi: 'tambah' | 'ubah' | 'hapus'
+  oleh: string | null
+  jabatan_saat_input: string[]
+  data_lama: Record<string, unknown> | null
+  data_baru: Record<string, unknown> | null
+  pada: string
+}
