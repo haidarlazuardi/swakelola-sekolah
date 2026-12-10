@@ -30,7 +30,8 @@ create table storage.objects (
   name text not null,
   owner uuid,
   owner_id text default (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub'),
-  metadata jsonb
+  metadata jsonb,
+  created_at timestamptz default now()
 );
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$

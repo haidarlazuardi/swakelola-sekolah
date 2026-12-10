@@ -138,3 +138,26 @@ describe('storage milik sendiri', () => {
     expect(await db.sebagai(tl, `delete from storage.objects where name = $1 returning id`, [`${pA}/f.webp`])).toHaveLength(1)
   })
 })
+
+describe('berkas yatim', () => {
+  test('berkas_yatim hanya mengembalikan objek tanpa baris foto yang berumur lebih dari 1 hari; bukan TL ditolak', async () => {
+    const id = randomUUID()
+    await sisip(pengawasA, pA, { id })
+    await db.admin(`insert into storage.objects (bucket_id, name, created_at) values
+      ('foto', $1, now() - interval '2 days'), ('foto', $2, now() - interval '2 days'), ('foto', $3, now())`,
+      [`${pA}/${id}.webp`, `${pA}/yatim.webp`, `${pA}/baru-diunggah.webp`])
+    const r = await db.sebagai(tl, 'select name from berkas_yatim()')
+    expect(r.map((x) => x.name)).toEqual([`${pA}/yatim.webp`])
+    await expect(db.sebagai(pengawasA, 'select * from berkas_yatim()')).rejects.toThrow(/Hanya Team Leader/)
+  })
+
+  test('TL boleh menghapus berkas milik proyek yang sudah dihapus', async () => {
+    await db.admin(`insert into storage.objects (bucket_id, name, owner_id) values ('foto', $1, $2)`, [`${pB}/x.webp`, pengawasB])
+    await db.admin('delete from proyek where id = $1', [pB])
+    expect(await db.sebagai(tl, `delete from storage.objects where name = $1 returning id`, [`${pB}/x.webp`])).toHaveLength(1)
+  })
+
+  test('pemakaian_storage tidak bisa dipanggil anon', async () => {
+    await expect(db.sebagai(null, 'select pemakaian_storage()')).rejects.toThrow(/permission denied/)
+  })
+})
