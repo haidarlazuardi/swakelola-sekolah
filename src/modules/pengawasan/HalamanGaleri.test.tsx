@@ -73,7 +73,7 @@ test('menampilkan thumbnail foto server dan foto antrean bertanda "Menunggu diki
   const gambar = screen.getAllByRole('img')
   expect(gambar.map((g) => g.getAttribute('src'))).toEqual(expect.arrayContaining(['https://cdn/p1/f1-t.webp', 'https://cdn/p1/f2-t.webp']))
   expect(await screen.findByText('Menunggu dikirim')).toBeInTheDocument()
-  expect(screen.getAllByRole('img').some((g) => g.getAttribute('src') === 'blob:lokal')).toBe(true)
+  await waitFor(() => expect(screen.getAllByRole('img').some((g) => g.getAttribute('src') === 'blob:lokal')).toBe(true))
 })
 
 test('filter tahap 50% dan menu Umum', async () => {
