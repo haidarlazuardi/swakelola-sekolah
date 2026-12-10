@@ -36,6 +36,15 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
 4. Cek di dashboard Supabase › Authentication › Sign In / Providers: **Allow new users to sign up** harus mati. Akun hanya dibuat Team Leader lewat menu Anggota.
 5. Masuk sebagai Team Leader → menu **Anggota** untuk menambah anggota → buat proyek → centang jabatan di **Tim proyek**.
 
+## Tes database di Postgres asli
+
+Biasanya tes database memakai PGlite (Postgres di memori, satu koneksi). Untuk menguji di Postgres asli,
+termasuk uji dua koneksi bersamaan di `tests/db/bersamaan.test.ts`, isi `PG_URL` dengan akun superuser:
+
+```bash
+PG_URL="postgres://postgres@localhost:5432/postgres" npm run test:pg
+```
+
 ## Backup (paket Free tidak punya backup otomatis)
 
 Seminggu sekali, simpan di luar repo (repo ini jangan pernah berisi data):
