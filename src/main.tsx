@@ -1,17 +1,18 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
 import { SesiProvider } from './auth/useSesi'
+import { buatQueryClient, pasangSimpanOffline } from './lib/simpan-offline'
 import { bacaTema, pasangTema } from './layout/tema'
 import './styles/app.css'
 
 pasangTema(bacaTema())
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-})
+const queryClient = buatQueryClient()
+// Proyek, jabatan, dan menu RAB tetap tersedia saat aplikasi dibuka tanpa sinyal (foto bisa diambil offline).
+pasangSimpanOffline(queryClient, window.localStorage)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
