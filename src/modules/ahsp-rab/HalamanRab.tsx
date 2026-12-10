@@ -9,7 +9,7 @@ import { useJabatan } from '../tim/useJabatan'
 import { hitungRab } from './ahsp-core'
 import { formatDes, keTeksDb, parseDes } from './desimal'
 import { useAhsp, useDaerahTahun, type AhspLengkap } from './api-pustaka'
-import { hapusItem, hapusMenu, pindahUrutan, simpanItem, simpanMenu, simpanPengaturan, useRab, type DataRab } from './api-rab'
+import { bukaKembaliRab, hapusItem, hapusMenu, pindahUrutan, sahkanRab, simpanItem, simpanMenu, simpanPengaturan, useRab, type DataRab } from './api-rab'
 import { PilihAhsp } from './PilihAhsp'
 import { keBarisRab } from './rab-data'
 
@@ -76,7 +76,7 @@ export function HalamanRab() {
       {!data.pengaturan ? (
         <Pengaturan proyekId={proyekId} boleh={bolehUbah} onSimpan={(d, t) => jalankan(() => simpanPengaturan(proyekId, d, t))} />
       ) : (
-        <IsiRab data={data} ahsp={ahsp} bolehUbah={bolehUbah} jalankan={jalankan} />
+        <IsiRab data={data} ahsp={ahsp} bolehUbah={bolehUbah} bolehSahkan={hak && draf} bolehBuka={!draf && !!pengguna?.team_leader} jalankan={jalankan} />
       )}
     </section>
   )
@@ -110,7 +110,14 @@ function Pengaturan({ boleh, onSimpan }: { proyekId: string; boleh: boolean; onS
   )
 }
 
-function IsiRab({ data, ahsp, bolehUbah, jalankan }: { data: DataRab; ahsp: AhspLengkap[]; bolehUbah: boolean; jalankan: (f: () => Promise<void>) => Promise<void> }) {
+function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan }: {
+  data: DataRab
+  ahsp: AhspLengkap[]
+  bolehUbah: boolean
+  bolehSahkan: boolean
+  bolehBuka: boolean
+  jalankan: (f: () => Promise<void>) => Promise<void>
+}) {
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [galatVol, setGalatVol] = useState<Record<string, string>>({})
   const [tambah, setTambah] = useState<{ menu: string; jenis: 'ahsp' | 'lumpsum' } | null>(null)
@@ -147,6 +154,25 @@ function IsiRab({ data, ahsp, bolehUbah, jalankan }: { data: DataRab; ahsp: Ahsp
         <span className="font-semibold">Total RAB</span>
         <span className="num text-lg font-semibold ml-auto" data-testid="total-rab">{formatRupiah(Number(hasil.total))}</span>
         {!hasil.lengkap && <span className="badge warn">Belum lengkap</span>}
+        {bolehSahkan && (
+          <div className="w-full flex flex-wrap items-center gap-2 justify-end">
+            {!hasil.lengkap && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum bisa disahkan: masih ada harga dasar yang belum ada.</p>}
+            {data.item.length === 0 && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum bisa disahkan: RAB masih kosong.</p>}
+            <button type="button" className="btn btn-primary" disabled={!hasil.lengkap || data.item.length === 0}
+              onClick={() => {
+                const pesan = `Sahkan RAB senilai ${formatRupiah(Number(hasil.total))}? Setelah disahkan, RAB dikunci: koefisien dan harga dibekukan, perubahan hanya lewat CCO atau dibuka kembali oleh Team Leader.`
+                if (window.confirm(pesan)) void jalankan(() => sahkanRab(data.proyek.id))
+              }}>Sahkan RAB</button>
+          </div>
+        )}
+        {bolehBuka && (
+          <div className="w-full flex justify-end">
+            <button type="button" className="btn"
+              onClick={() => {
+                if (window.confirm('Buka kembali RAB? Status kembali ke Draf dan harga akan mengikuti pustaka terbaru.')) void jalankan(() => bukaKembaliRab(data.proyek.id))
+              }}>Buka kembali RAB</button>
+          </div>
+        )}
       </div>
 
       {[...data.menu].sort((a, b) => a.urutan - b.urutan).map((m) => {
