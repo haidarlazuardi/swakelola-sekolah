@@ -1,7 +1,6 @@
 -- Fondasi: kantor, pengguna, proyek, pejabat sekolah, penugasan jabatan per proyek + RLS.
 -- Spec: docs/superpowers/specs/2026-12-10-revit-sekolah-design.md §6–7
 
-create extension if not exists pgcrypto;
 create schema if not exists app;
 
 -- ---------- Tabel ----------
