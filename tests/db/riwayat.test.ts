@@ -36,10 +36,10 @@ test('ubah volume tercatat hanya kolom volume, dengan pengguna dan jabatan saat 
   expect([...(r.jabatan_saat_input as string[])].sort()).toEqual(['pengawas', 'perencana'])
 })
 
-test('tambah tercatat dengan data baru lengkap', async () => {
+test('tambah tercatat tanpa menyalin baris (isinya ada di baris hidup)', async () => {
   const r = (await riwayat('rab_item'))[0]
   expect(r.aksi).toBe('tambah')
-  expect((r.data_baru as Record<string, unknown>).uraian).toBe('Papan')
+  expect(r.data_baru).toBeNull()
   expect(r.data_lama).toBeNull()
 })
 

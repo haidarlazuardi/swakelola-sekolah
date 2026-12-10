@@ -143,8 +143,8 @@ describe('berkas yatim', () => {
   test('berkas_yatim hanya mengembalikan objek tanpa baris foto yang berumur lebih dari 1 hari; bukan TL ditolak', async () => {
     const id = randomUUID()
     await sisip(pengawasA, pA, { id })
-    await db.admin(`insert into storage.objects (bucket_id, name, created_at) values
-      ('foto', $1, now() - interval '2 days'), ('foto', $2, now() - interval '2 days'), ('foto', $3, now())`,
+    await db.admin(`insert into storage.objects (bucket_id, name, created_at, updated_at) values
+      ('foto', $1, now() - interval '2 days', now() - interval '2 days'), ('foto', $2, now() - interval '2 days', now() - interval '2 days'), ('foto', $3, now(), now())`,
       [`${pA}/${id}.webp`, `${pA}/yatim.webp`, `${pA}/baru-diunggah.webp`])
     const r = await db.sebagai(tl, 'select name from berkas_yatim()')
     expect(r.map((x) => x.name)).toEqual([`${pA}/yatim.webp`])
