@@ -14,6 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <span className="font-semibold">Revitalisasi Sekolah</span>
         <nav className="flex gap-2" aria-label="Menu utama">
           <NavLink to="/" end className={kelasMenu}>Proyek</NavLink>
+          <NavLink to="/pustaka" className={kelasMenu}>Pustaka AHSP</NavLink>
           {pengguna?.team_leader && <NavLink to="/anggota" className={kelasMenu}>Anggota</NavLink>}
         </nav>
         <div className="ml-auto flex items-center gap-2">
