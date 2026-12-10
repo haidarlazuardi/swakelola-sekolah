@@ -102,3 +102,15 @@ test('konfirmasi Sahkan memakai total terbaru dari server, bukan cache', async (
   await userEvent.click(screen.getByRole('button', { name: 'Sahkan RAB' }))
   await waitFor(() => expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('Rp 1.258.850')))
 })
+
+test('bila RAB terbaru gagal dimuat, tidak mengesahkan dengan angka lama', async () => {
+  siapkan()
+  ;(api.useRab as Mock).mockReturnValue({
+    data: dataRabContoh({}), isLoading: false,
+    refetch: vi.fn().mockResolvedValue({ data: undefined, error: new Error('Failed to fetch') }),
+  })
+  tampil()
+  await userEvent.click(screen.getByRole('button', { name: 'Sahkan RAB' }))
+  expect(await screen.findByText('Tidak bisa memuat RAB terbaru. Periksa sinyal lalu coba lagi.')).toBeInTheDocument()
+  expect(window.confirm).not.toHaveBeenCalled()
+})

@@ -229,3 +229,16 @@ test('foto cadangan JPEG memakai ekstensi .jpg', async () => {
   await m.kirimAntrean(a.api, 'u1')
   expect(a.baris[0]).toMatchObject({ path: `p/${id}.jpg`, path_thumb: `p/${id}-t.jpg` })
 })
+
+test('upgrade terhalang tab lama: pesan jelas, bukan menggantung', async () => {
+  await hapusDb()
+  const lama = await new Promise<IDBDatabase>((ok) => {
+    const r = indexedDB.open('revit-sekolah', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('antrean-foto', { keyPath: 'id' })
+    r.onsuccess = () => ok(r.result)
+  })
+  vi.resetModules()
+  const m2: Modul = await import('./antrean-foto')
+  await expect(m2.daftarAntrean()).rejects.toThrow('Tutup tab aplikasi ini yang lain, lalu coba lagi')
+  lama.close()
+})

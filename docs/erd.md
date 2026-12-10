@@ -1,6 +1,6 @@
 # ERD — Revitalisasi Sekolah
 
-Keadaan skema setelah tahap 1, 3, 4a dan perapian (migrasi s.d. `20261213000004`). Diagram ditulis tangan dari migrasi; bila migrasi berubah, perbarui dokumen ini.
+Keadaan skema setelah tahap 1, 3, 4a dan perapian (migrasi s.d. `20261213000005`). Diagram ditulis tangan dari migrasi; bila migrasi berubah, perbarui dokumen ini.
 
 ```mermaid
 erDiagram
@@ -16,7 +16,7 @@ erDiagram
   rab_menu ||--o{ rab_item : "baris"
   ahsp ||--o{ rab_item : "dipakai (null = lumpsum)"
   rab_item ||--o{ rab_item_komponen : "salinan beku saat disahkan"
-  ahsp ||--|{ ahsp_komponen : "koefisien"
+  ahsp ||--o{ ahsp_komponen : "koefisien (min. 1 dicek saat impor & pengesahan)"
   sumber_daya ||--o{ ahsp_komponen : "dipakai"
   sumber_daya ||--o{ harga_dasar : "harga per daerah & tahun"
   proyek ||--o{ foto : "galeri"
@@ -115,16 +115,18 @@ erDiagram
   }
   riwayat {
     bigint id PK
-    uuid kantor_id "tanpa FK"
+    uuid kantor_id "tanpa FK, boleh null (perubahan oleh service role)"
     uuid proyek_id "tanpa FK"
     text tabel
     text baris_id
     text aksi "tambah | ubah | hapus"
     text_arr jabatan_saat_input
-    jsonb data_lama "kolom berubah saja"
-    jsonb data_baru
+    jsonb data_lama "ubah: kolom berubah; hapus: baris lengkap"
+    jsonb data_baru "ubah saja: kolom berubah"
   }
 ```
+
+Kolom `dibuat_oleh` di `proyek`, `penugasan`, `sumber_daya`, `ahsp`, `rab_menu`, `rab_item`, `foto` semuanya FK ke `pengguna` (garis tidak digambar supaya diagram terbaca).
 
 View `v_rab_komponen` (security invoker): komponen setiap baris RAB — dari pustaka selama RAB `draf`, dari `rab_item_komponen` setelah `disahkan`.
 Storage: bucket privat `foto`, objek `<proyek_id>/<foto_id>.webp|.jpg` dan `-t` (thumbnail).
@@ -137,17 +139,19 @@ Storage: bucket privat `foto`, objek `<proyek_id>/<foto_id>.webp|.jpg` dan `-t` 
 
 **Salinan beku.** Saat RAB disahkan, koefisien dan harga disalin ke `rab_item_komponen` (tanpa FK ke `sumber_daya`, supaya pustaka boleh berubah atau dihapus tanpa mengubah RAB yang sudah jadi dasar PKS). Trigger `jaga_rab_draf` menolak tulis ke `rab_menu`, `rab_item`, `rab_pengaturan` selama RAB `disahkan`, untuk semua peran; `sahkan_rab` mengunci baris proyek (`for update`) dan trigger menunggu (`for share`), jadi baris yang ditulis bersamaan dengan pengesahan ditolak.
 
-**Riwayat (spec §6).** Satu tabel `riwayat` diisi trigger untuk 11 tabel isian; `jabatan_saat_input` dicatat di sini (bukan kolom di tiap tabel) beserta `team_leader` bila berlaku. Update hanya menyimpan kolom yang berubah. Tanpa FK supaya riwayat bertahan setelah proyek dihapus. Klien hanya bisa membaca.
+**Riwayat (spec §6).** Satu tabel `riwayat` diisi trigger untuk 11 tabel isian ditambah `pengguna`; `jabatan_saat_input` dicatat di sini (bukan kolom di tiap tabel): jabatan di proyek itu, atau `perencana` untuk perubahan pustaka, ditambah `team_leader` bila berlaku. Hemat ruang: tambah hanya mencatat siapa/kapan (isinya ada di baris hidup), ubah menyimpan kolom yang berubah saja, update tanpa perubahan tidak dicatat, dan impor ulang AHSP hanya menulis komponen yang berubah. Tanpa FK supaya riwayat bertahan setelah proyek dihapus. Klien hanya bisa membaca.
 
-**Pencatat.** `dibuat_oleh` default `auth.uid()`, `dibuat_pada` default `now()`; trigger `jaga_pencatat` mengembalikan keduanya bila klien mencoba mengubahnya.
+**Pencatat.** Di `proyek`, `penugasan`, `sumber_daya`, `ahsp`, `rab_menu`, `rab_item`: trigger `jaga_pencatat` mengisi `dibuat_oleh` = pengguna yang masuk dan `dibuat_pada` = sekarang saat insert (tidak bisa dipalsukan), dan menolak perubahannya saat update. `foto` menjaga lewat RLS dan grant kolom. Tabel tanpa kolom pencatat (`pejabat_proyek`, `harga_dasar`, `ahsp_komponen`, `rab_pengaturan`) dilacak lewat `riwayat`.
 
-**Hak akses (RLS) berbasis himpunan.** Fungsi `app.proyek_terlihat()`, `proyek_tl()`, `proyek_anggota()`, `proyek_berjabatan(j)`, `proyek_ubah_rab()`, `proyek_unggah_foto()` mengembalikan himpunan id proyek dan dipakai sebagai `proyek_id in (select app.…())`, sehingga dihitung sekali per kueri, bukan sekali per baris (RAB 1.000 baris = 1 kali cek, bukan 1.000). `auth.uid()` dan `app.kantor_saya()` selalu dibungkus `(select …)`. Pengecualian: kebijakan select `proyek` memakai syarat kolom untuk TL, karena baris yang baru disisipkan belum ada di himpunan pada perintah yang sama (`insert … returning`).
+**Hak akses (RLS) berbasis himpunan.** Kebijakan tulis dipisah per perintah (insert/update/delete), bukan `for all`, supaya baca tidak ikut mengevaluasi syarat tulis. Fungsi `app.proyek_terlihat()`, `proyek_tl()`, `proyek_anggota()`, `proyek_berjabatan(j)`, `proyek_ubah_rab()`, `proyek_unggah_foto()` mengembalikan himpunan id proyek dan dipakai sebagai `proyek_id in (select app.…())`, sehingga dihitung sekali per kueri, bukan sekali per baris (RAB 1.000 baris = 1 kali cek, bukan 1.000). `auth.uid()` dan `app.kantor_saya()` selalu dibungkus `(select …)`. Pengecualian: kebijakan select `proyek` memakai syarat kolom untuk TL, karena baris yang baru disisipkan belum ada di himpunan pada perintah yang sama (`insert … returning`).
 
 **Indeks.** Setiap FK punya indeks yang diawali kolom FK (dijaga tes `tests/db/skema.test.ts`). Tambahan untuk pola baca: `harga_dasar (daerah, tahun)`, `rab_menu (proyek_id, urutan)`, `rab_item (proyek_id, urutan)`, `foto (proyek_id, dibuat_pada desc)`, `riwayat (proyek_id, pada desc)`.
 
 **Data rapi.** `daerah` tanpa spasi tepi dan tidak kosong; tahun 2000–2100; `jenjang`, `kategori`, `tahap`, `arah`, `jenis` dibatasi `check`.
 
-**Storage.** Unggah/lihat mengikuti jabatan proyek; timpa dan hapus hanya oleh pengunggah (`owner_id`) atau TL. `berkas_yatim()` mencari berkas tanpa baris foto yang berumur > 1 hari (melindungi antrean yang sedang dikirim), dan TL membersihkannya otomatis maksimal sekali sehari per HP.
+**Storage.** Unggah/lihat mengikuti jabatan proyek; timpa dan hapus hanya oleh pengunggah (`owner_id`) atau TL. Berkas proyek yang sudah dihapus hanya terlihat dan terhapus oleh TL kantor pemiliknya (dibuktikan dari riwayat hapus proyek). `berkas_yatim()` mencari berkas tanpa baris foto yang unggahan terakhirnya (`updated_at`) > 1 hari (melindungi antrean yang sedang dikirim ulang), dan TL membersihkannya otomatis maksimal sekali sehari per HP.
+
+**Pengesahan dan kunci.** `sahkan_rab`/`buka_kembali_rab` memakai `for update` pada baris proyek; trigger penjaga memakai `for key share` (cukup untuk menunggu pengesahan, dan tidak bentrok dengan perubahan data proyek oleh TL).
 
 ## Belum ada (tahap berikutnya, lihat spec §6)
 

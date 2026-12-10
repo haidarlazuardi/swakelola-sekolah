@@ -91,8 +91,13 @@ function bukaDb(): Promise<IDBDatabase> {
         }
       }
     }
-    r.onsuccess = () => ok(r.result)
+    r.onsuccess = () => {
+      // Versi baru dibuka di tab lain: lepaskan koneksi supaya tab itu bisa memperbarui antrean.
+      r.result.onversionchange = () => r.result.close()
+      ok(r.result)
+    }
     r.onerror = () => gagal(r.error)
+    r.onblocked = () => gagal(new Error('Tutup tab aplikasi ini yang lain, lalu coba lagi'))
   })
 }
 

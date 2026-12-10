@@ -47,6 +47,11 @@ npx supabase db dump -f ~/backup-revit/$(date +%F)-skema.sql
 
 Foto di Storage tidak ikut `db dump`; unduh dari dashboard Supabase › Storage › `foto` bila perlu.
 
+**Ukuran riwayat.** Tabel `riwayat` mencatat setiap perubahan (hanya kolom yang berubah). Perkiraan kasar ±300 byte per baris:
+satu proyek dengan ±1.000 perubahan RAB dan foto ≈ 0,3 MB, jadi 100 proyek ≈ 30 MB dari batas 500 MB paket Free.
+Cek ukurannya di dashboard › Database › Tables. Bila perlu dipangkas (simpan backup dulu), jalankan sebagai admin di SQL Editor:
+`delete from riwayat where pada < now() - interval '3 years';`
+
 ## Struktur
 
 - `src/modules/proyek` — data sekolah, pejabat, form proyek

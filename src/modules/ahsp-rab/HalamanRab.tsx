@@ -108,7 +108,11 @@ export function HalamanRab() {
         <Pengaturan proyekId={proyekId} boleh={bolehUbah} onSimpan={(d, t) => jalankan(() => simpanPengaturan(proyekId, d, t))} />
       ) : (
         <IsiRab data={data} ahsp={ahsp} bolehUbah={bolehUbah} bolehSahkan={hak && draf} bolehBuka={!draf && !!pengguna?.team_leader} jalankan={jalankan}
-          ambilTerbaru={async () => (await q.refetch()).data ?? data} />
+          ambilTerbaru={async () => {
+            const r = await q.refetch()
+            if (r.error || !r.data) throw new Error('Tidak bisa memuat RAB terbaru. Periksa sinyal lalu coba lagi.')
+            return r.data
+          }} />
       )}
     </section>
   )
@@ -206,7 +210,12 @@ function IsiRab({ data, ahsp, bolehUbah, bolehSahkan, bolehBuka, jalankan, ambil
             {data.item.length === 0 && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum bisa disahkan: RAB masih kosong.</p>}
             <button type="button" className="btn btn-primary" disabled={!hasil.lengkap || data.item.length === 0}
               onClick={() => void (async () => {
-                const baru = await ambilTerbaru()
+                let baru: DataRab
+                try {
+                  baru = await ambilTerbaru()
+                } catch (e) {
+                  return void jalankan(async () => { throw e })
+                }
                 const h = hitungRab(keBarisRab(baru.item, baru.komponen))
                 if (!h.lengkap) {
                   return void jalankan(async () => { throw new Error('Pustaka berubah: masih ada harga dasar yang belum ada. Periksa RAB lagi.') })
