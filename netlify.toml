@@ -1,0 +1,7 @@
+# Build di Netlify (uji coba). Variabel VITE_SUPABASE_* diatur di dashboard Netlify, bukan di sini.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
