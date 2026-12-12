@@ -62,6 +62,7 @@ export function HalamanProyek() {
         <Link to={`/proyek/${proyek.id}/jadwal`} className="btn btn-sm">Jadwal &amp; kurva S</Link>
         <Link to={`/proyek/${proyek.id}/mc0`} className="btn btn-sm">MC 0%</Link>
         <Link to={`/proyek/${proyek.id}/harian`} className="btn btn-sm">Laporan harian</Link>
+        <Link to={`/proyek/${proyek.id}/cco`} className="btn btn-sm">CCO</Link>
         <Link to={`/proyek/${proyek.id}/keuangan`} className="btn btn-sm">Keuangan</Link>
         <Link to={`/proyek/${proyek.id}/galeri`} className="btn btn-sm">Galeri foto</Link>
         <Link to={`/proyek/${proyek.id}/laporan`} className="btn btn-sm">Cetak laporan</Link>
