@@ -27,6 +27,10 @@
   .ttd-nama { font-weight: 700; text-decoration: underline; }
 
   .dok-judul { text-align: center; font-weight: 700; font-size: 13pt; margin: 4mm 0; }
+  .dok-subjudul { font-weight: 700; margin: 4mm 0 2mm; break-after: avoid; }
+  .dok-identitas { border-collapse: collapse; margin-bottom: 3mm; font-size: 10pt; }
+  .dok-identitas td { padding: 0.4mm 1.5mm; vertical-align: top; }
+  .dok-identitas td:first-child { white-space: nowrap; padding-left: 0; }
   .dok-draf { text-align: center; font-weight: 700; letter-spacing: 4px; border: 1px solid var(--ink-line); width: 30mm; margin: 0 auto 4mm; }
   .dok-tabel { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
   .dok-tabel th, .dok-tabel td { border: 1px solid var(--ink-line); padding: 1mm 1.5mm; vertical-align: top; }

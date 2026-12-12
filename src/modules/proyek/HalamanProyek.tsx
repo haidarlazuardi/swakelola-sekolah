@@ -55,9 +55,16 @@ export function HalamanProyek() {
             NPSN {proyek.npsn} · {proyek.jenjang} · <span className="num">{formatRupiah(Number(proyek.nilai_bantuan))}</span>
           </p>
         </div>
-        <Link to={`/proyek/${proyek.id}/galeri`} className="btn ml-auto">Galeri foto</Link>
-        <Link to={`/proyek/${proyek.id}/cetak/papan-nama`} className="btn">Cetak papan nama</Link>
+        <Link to={`/proyek/${proyek.id}/cetak/papan-nama`} className="btn ml-auto">Cetak papan nama</Link>
       </div>
+      <nav aria-label="Modul proyek" className="flex flex-wrap gap-2">
+        <Link to={`/proyek/${proyek.id}/rab`} className="btn btn-sm">RAB</Link>
+        <Link to={`/proyek/${proyek.id}/jadwal`} className="btn btn-sm">Jadwal &amp; kurva S</Link>
+        <Link to={`/proyek/${proyek.id}/mc0`} className="btn btn-sm">MC 0%</Link>
+        <Link to={`/proyek/${proyek.id}/harian`} className="btn btn-sm">Laporan harian</Link>
+        <Link to={`/proyek/${proyek.id}/galeri`} className="btn btn-sm">Galeri foto</Link>
+        <Link to={`/proyek/${proyek.id}/laporan`} className="btn btn-sm">Cetak laporan</Link>
+      </nav>
       <RingkasanRab proyekId={proyek.id} />
       <PanelPenugasan proyekId={proyek.id} bisaUbah={bisa(hak, 'atur_penugasan')} />
       <FormProyek key={proyek.diubah_pada} awal={keProyekInput(proyek, pejabat)} bisaUbah={bisa(hak, 'ubah_proyek')} onSimpan={simpan} />

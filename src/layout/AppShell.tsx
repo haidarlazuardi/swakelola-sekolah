@@ -5,6 +5,7 @@ import { TemaToggle } from './TemaToggle'
 import { ChipAntrean } from '../modules/pengawasan/ChipAntrean'
 import { gantiModeDemo, useJabatanSaya, type ModeDemo } from '../modules/tim/api'
 import { labelPeran } from '../modules/tim/akses-core'
+import { useAntreanHarian } from '../modules/pengawasan/HalamanHarian'
 
 const kelasMenu = ({ isActive }: { isActive: boolean }) =>
   `seg-btn${isActive ? ' is-active' : ''}`
@@ -12,6 +13,7 @@ const kelasMenu = ({ isActive }: { isActive: boolean }) =>
 export function AppShell({ children }: { children: ReactNode }) {
   const { pengguna, keluar, muatUlang } = useSesi()
   const jabatan = useJabatanSaya()
+  const antreHarian = useAntreanHarian()
   const [ganti, setGanti] = useState(false)
   const modeSekarang: ModeDemo = pengguna?.team_leader ? 'team_leader' : (jabatan[0] ?? 'perencana')
   async function pilihMode(m: ModeDemo) {
@@ -34,6 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ChipAntrean />
+          {antreHarian > 0 && <span className="badge warn" role="status">{antreHarian} laporan harian menunggu sinyal</span>}
           {pengguna?.demo && (
             <select aria-label="Mode demo" className="input" style={{ width: 'auto' }} disabled={ganti} value={modeSekarang}
               onChange={(e) => void pilihMode(e.target.value as ModeDemo)}>
