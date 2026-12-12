@@ -1,17 +1,28 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useSesi } from '../auth/useSesi'
 import { TemaToggle } from './TemaToggle'
 import { ChipAntrean } from '../modules/pengawasan/ChipAntrean'
-import { useJabatanSaya } from '../modules/tim/api'
+import { gantiModeDemo, useJabatanSaya, type ModeDemo } from '../modules/tim/api'
 import { labelPeran } from '../modules/tim/akses-core'
 
 const kelasMenu = ({ isActive }: { isActive: boolean }) =>
   `seg-btn${isActive ? ' is-active' : ''}`
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { pengguna, keluar } = useSesi()
+  const { pengguna, keluar, muatUlang } = useSesi()
   const jabatan = useJabatanSaya()
+  const [ganti, setGanti] = useState(false)
+  const modeSekarang: ModeDemo = pengguna?.team_leader ? 'team_leader' : (jabatan[0] ?? 'perencana')
+  async function pilihMode(m: ModeDemo) {
+    setGanti(true)
+    try {
+      await gantiModeDemo(m)
+      await muatUlang()
+    } finally {
+      setGanti(false)
+    }
+  }
   return (
     <div className="min-h-screen">
       <header className="flex flex-wrap items-center gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
@@ -23,6 +34,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ChipAntrean />
+          {pengguna?.demo && (
+            <select aria-label="Mode demo" className="input" style={{ width: 'auto' }} disabled={ganti} value={modeSekarang}
+              onChange={(e) => void pilihMode(e.target.value as ModeDemo)}>
+              <option value="team_leader">Mode: Team Leader</option>
+              <option value="perencana">Mode: Perencana</option>
+              <option value="pengawas">Mode: Pengawas</option>
+              <option value="admin">Mode: Admin</option>
+            </select>
+          )}
           {pengguna && (
             <span className="flex flex-col items-end leading-tight">
               <span className="text-sm">{pengguna.nama}</span>

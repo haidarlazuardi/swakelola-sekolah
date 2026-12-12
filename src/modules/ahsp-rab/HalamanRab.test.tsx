@@ -12,11 +12,21 @@ vi.mock('./api-rab', () => ({
   useRab: vi.fn(), simpanPengaturan: vi.fn(), simpanMenu: vi.fn(), hapusMenu: vi.fn(),
   simpanItem: vi.fn(), hapusItem: vi.fn(), pindahUrutan: vi.fn(), sahkanRab: vi.fn(), bukaKembaliRab: vi.fn(),
 }))
-const pustakaAhsp = vi.hoisted(() => ({ q: { data: [{ id: 'a1', kantor_id: 'k1', kode: 'A.1', uraian: 'Pasangan bata', satuan: 'm2', komponen: [] }], isLoading: false } as { data: unknown; isLoading: boolean } }))
+const AHSP_UJI = [
+  { id: 'a1', kantor_id: 'k1', pustaka_id: 'pJabar', kode: 'A.1', uraian: 'Pasangan bata', satuan: 'm2', komponen: [] },
+  { id: 'a2', kantor_id: 'k1', pustaka_id: 'pDki', kode: 'A.2', uraian: 'Pasangan bata DKI', satuan: 'm2', komponen: [] },
+  { id: 'a3', kantor_id: 'k1', pustaka_id: 'pCustom', kode: 'C.1', uraian: 'Pasangan bata ekspos', satuan: 'm2', komponen: [] },
+]
+const pustakaAhsp = vi.hoisted(() => ({ q: { data: null, isLoading: false } as { data: unknown; isLoading: boolean } }))
 const pustakaDt = vi.hoisted(() => ({ q: { data: [{ daerah: 'Wonogiri', tahun: 2026 }] } as { data: unknown } }))
 vi.mock('./api-pustaka', () => ({
   useAhsp: () => pustakaAhsp.q,
   useDaerahTahun: () => pustakaDt.q,
+  usePustaka: () => ({ data: [
+    { id: 'pDki', kantor_id: 'k1', nama: 'HSPK DKI', jenis: 'acuan', dibuat_pada: '' },
+    { id: 'pJabar', kantor_id: 'k1', nama: 'SE Jawa Barat', jenis: 'acuan', dibuat_pada: '' },
+    { id: 'pCustom', kantor_id: 'k1', nama: 'Custom', jenis: 'custom', dibuat_pada: '' },
+  ] }),
 }))
 vi.mock('../tim/useJabatan', () => ({ useJabatan: vi.fn() }))
 vi.mock('../../auth/useSesi', () => ({ useSesi: vi.fn() }))
@@ -30,7 +40,7 @@ const BATA: [string, string, string, number | null][] = [
 function dataRab(o: { volume?: string; tanpaHarga?: string; pengaturan?: boolean; status?: 'draf' | 'disahkan' } = {}) {
   return {
     proyek: { id: 'p1', nama_sekolah: 'SDN 1 Merdeka', status_rab: o.status ?? 'draf' },
-    pengaturan: o.pengaturan === false ? null : { proyek_id: 'p1', daerah: 'Wonogiri', tahun: 2026 },
+    pengaturan: o.pengaturan === false ? null : { proyek_id: 'p1', daerah: 'Wonogiri', tahun: 2026, pustaka_id: 'pJabar' },
     menu: [{ id: 'm1', proyek_id: 'p1', urutan: 1, kategori: 'rehabilitasi', nama: 'Ruang Kelas', jumlah: 2, satuan: 'Ruang', dibuat_oleh: null }],
     item: [{ id: 'i1', proyek_id: 'p1', menu_id: 'm1', urutan: 1, ahsp_id: 'a1', uraian: 'Pasangan bata', satuan: 'm2', volume: o.volume ?? '12.5', harga_manual: null, dibuat_oleh: null }],
     komponen: BATA.map(([kode, jenis, koef, harga]) => ({
@@ -60,6 +70,7 @@ function tampil() {
 beforeEach(() => {
   vi.clearAllMocks()
   pustakaDt.q = { data: [{ daerah: 'Wonogiri', tahun: 2026 }] }
+  pustakaAhsp.q = { data: AHSP_UJI, isLoading: false }
 })
 
 test('menampilkan menu, baris, harga satuan, jumlah, subtotal menu, dan total', () => {
@@ -184,7 +195,7 @@ test('daerah/tahun harga bisa diubah selama draf (mis. membetulkan salah ketik)'
   await userEvent.clear(daerah)
   await userEvent.type(daerah, 'Kab. Wonogiri')
   await userEvent.click(screen.getByRole('button', { name: 'Simpan' }))
-  await waitFor(() => expect(api.simpanPengaturan).toHaveBeenCalledWith('p1', 'Kab. Wonogiri', 2026))
+  await waitFor(() => expect(api.simpanPengaturan).toHaveBeenCalledWith('p1', 'Kab. Wonogiri', 2026, 'pJabar'))
   expect(screen.getByText('Pasangan bata')).toBeInTheDocument()
 })
 
@@ -212,5 +223,30 @@ test('impor RAB menunggu pustaka AHSP termuat supaya kode tidak dianggap tak dik
   tampil()
   expect(screen.getByText('Memuat pustaka AHSP…')).toBeInTheDocument()
   expect(screen.queryByLabelText('Pilih file Excel RAB')).not.toBeInTheDocument()
-  pustakaAhsp.q = { data: [{ id: 'a1', kantor_id: 'k1', kode: 'A.1', uraian: 'Pasangan bata', satuan: 'm2', komponen: [] }], isLoading: false }
+  pustakaAhsp.q = { data: AHSP_UJI, isLoading: false }
+})
+
+test('pencarian AHSP hanya dari pustaka acuan proyek dan pustaka Custom', async () => {
+  siapkan()
+  tampil()
+  await userEvent.click(screen.getByRole('button', { name: 'Tambah baris AHSP di Ruang Kelas' }))
+  await userEvent.type(screen.getByLabelText('Cari AHSP'), 'bata')
+  expect(screen.getByRole('button', { name: /A\.1 Pasangan bata/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /C\.1 Pasangan bata ekspos/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /A\.2/ })).not.toBeInTheDocument()
+})
+
+test('pengaturan RAB baru memilih pustaka acuan', async () => {
+  siapkan({ pengaturan: false })
+  ;(api.simpanPengaturan as Mock).mockResolvedValue(undefined)
+  tampil()
+  await userEvent.selectOptions(screen.getByLabelText('Pustaka acuan'), 'pDki')
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan' }))
+  await waitFor(() => expect(api.simpanPengaturan).toHaveBeenCalledWith('p1', 'Wonogiri', 2026, 'pDki'))
+})
+
+test('nama pustaka acuan tampil di kepala RAB', () => {
+  siapkan()
+  tampil()
+  expect(screen.getByText(/Pustaka SE Jawa Barat/)).toBeInTheDocument()
 })
