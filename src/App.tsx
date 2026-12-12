@@ -18,6 +18,11 @@ import { HalamanHarian } from './modules/pengawasan/HalamanHarian'
 import { HalamanJadwal } from './modules/pengawasan/HalamanJadwal'
 import { HalamanMc0 } from './modules/pengawasan/HalamanMc0'
 import { HalamanLaporan } from './modules/pengawasan/HalamanLaporan'
+import { HalamanKeuangan } from './modules/keuangan/HalamanKeuangan'
+import {
+  HalamanCetakAktual, HalamanCetakAnggaran, HalamanCetakBuku, HalamanCetakBukti, HalamanCetakDanaMasuk, HalamanCetakKeuanganHub,
+  HalamanCetakMaterial, HalamanCetakTransport, HalamanCetakUpah,
+} from './modules/dokumen/CetakKeuangan'
 
 function BelumAda({ judul }: { judul: string }) {
   return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{judul}</p>
@@ -54,6 +59,16 @@ export default function App() {
                 <Route path="/proyek/:id/cetak/kurva-s" element={<HalamanCetakKurvaS />} />
                 <Route path="/proyek/:id/cetak/mc0" element={<HalamanCetakMc0 />} />
                 <Route path="/proyek/:id/cetak/pendahuluan" element={<HalamanCetakPendahuluan />} />
+                <Route path="/proyek/:id/keuangan" element={<HalamanKeuangan />} />
+                <Route path="/proyek/:id/keuangan/cetak" element={<HalamanCetakKeuanganHub />} />
+                <Route path="/proyek/:id/keuangan/cetak/buku/:jenis/:bulan" element={<HalamanCetakBuku />} />
+                <Route path="/proyek/:id/keuangan/cetak/bukti/:trxId" element={<HalamanCetakBukti />} />
+                <Route path="/proyek/:id/keuangan/cetak/dana-masuk/:trxId" element={<HalamanCetakDanaMasuk />} />
+                <Route path="/proyek/:id/keuangan/cetak/transport/:transportId" element={<HalamanCetakTransport />} />
+                <Route path="/proyek/:id/keuangan/cetak/upah/:bulan" element={<HalamanCetakUpah />} />
+                <Route path="/proyek/:id/keuangan/cetak/material" element={<HalamanCetakMaterial />} />
+                <Route path="/proyek/:id/keuangan/cetak/anggaran" element={<HalamanCetakAnggaran />} />
+                <Route path="/proyek/:id/keuangan/cetak/aktual" element={<HalamanCetakAktual />} />
                 <Route path="*" element={<BelumAda judul="Halaman tidak ditemukan." />} />
               </Routes>
             </AppShell>
