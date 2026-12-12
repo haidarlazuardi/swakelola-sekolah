@@ -1,4 +1,4 @@
-import { LABEL_PERAN, proyekInputKosong, tanggalSelesai, validasiProyek, type ProyekInput } from './proyek-core'
+import { durasiDariTanggal, LABEL_PERAN, proyekInputKosong, tanggalSelesai, validasiProyek, type ProyekInput } from './proyek-core'
 
 const valid = (o: Partial<ProyekInput> = {}): ProyekInput => {
   const i = proyekInputKosong()
@@ -45,6 +45,18 @@ test('kepala sekolah wajib', () => {
 test('tanggal selesai = mulai + durasi - 1 hari kalender', () => {
   expect(tanggalSelesai('2026-08-03', 120)).toBe('2026-11-30')
   expect(tanggalSelesai('2026-12-31', 1)).toBe('2026-12-31')
+})
+
+test('durasi = selisih tanggal mulai dan selesai, hari mulai dihitung hari ke-1', () => {
+  expect(durasiDariTanggal('2026-08-03', '2026-11-30')).toBe(120)
+  expect(durasiDariTanggal('2026-12-31', '2026-12-31')).toBe(1)
+  expect(durasiDariTanggal('2027-02-27', '2027-03-01')).toBe(3)
+})
+
+test('durasi kosong bila tanggal belum lengkap atau selesai sebelum mulai', () => {
+  expect(durasiDariTanggal('', '2026-11-30')).toBeNull()
+  expect(durasiDariTanggal('2026-08-03', '')).toBeNull()
+  expect(durasiDariTanggal('2026-08-03', '2026-08-02')).toBeNull()
 })
 
 test('label peran pejabat', () => {

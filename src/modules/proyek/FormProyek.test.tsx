@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { FormProyek } from './FormProyek'
-import type { ProyekInput } from './proyek-core'
+import { proyekInputKosong, type ProyekInput } from './proyek-core'
 
 async function isiMinimal(u: ReturnType<typeof userEvent.setup>) {
   await u.type(screen.getByLabelText(/Nama sekolah/), 'SD Negeri 1 Merdeka')
@@ -54,12 +54,41 @@ test('nilai bantuan yang tidak terbaca memberi galat dan tidak menyimpan', async
   expect(onSimpan).not.toHaveBeenCalled()
 })
 
-test('tanggal selesai dihitung dari mulai + durasi', async () => {
+test('durasi dihitung otomatis dari tanggal mulai dan selesai, tidak bisa diketik', async () => {
   const u = userEvent.setup()
-  render(<FormProyek bisaUbah onSimpan={vi.fn()} />)
+  const onSimpan = vi.fn<(i: ProyekInput) => Promise<void>>().mockResolvedValue()
+  render(<FormProyek bisaUbah onSimpan={onSimpan} />)
+  await isiMinimal(u)
+  await u.type(screen.getByLabelText(/Nilai bantuan/), '1.000.000')
   await u.type(screen.getByLabelText(/Tanggal mulai/), '2026-08-03')
-  await u.type(screen.getByLabelText(/Durasi/), '120')
-  expect(screen.getByText('Selesai: 30 November 2026')).toBeInTheDocument()
+  await u.type(screen.getByLabelText(/Tanggal selesai/), '2026-11-30')
+  const durasi = screen.getByLabelText(/Durasi/)
+  expect(durasi).toHaveValue('120')
+  expect(durasi).toHaveAttribute('readonly')
+  await u.click(screen.getByRole('button', { name: 'Simpan' }))
+  await waitFor(() => expect(onSimpan).toHaveBeenCalled())
+  expect(onSimpan.mock.calls[0][0].durasi_hari).toBe(120)
+  expect(onSimpan.mock.calls[0][0]).not.toHaveProperty('tanggal_selesai')
+})
+
+test('tanggal selesai terisi dari durasi tersimpan', () => {
+  const awal = { ...proyekInputKosong(), tanggal_mulai: '2026-08-03', durasi_hari: 120 }
+  render(<FormProyek awal={awal} bisaUbah onSimpan={vi.fn()} />)
+  expect(screen.getByLabelText(/Tanggal selesai/)).toHaveValue('2026-11-30')
+  expect(screen.getByLabelText(/Durasi/)).toHaveValue('120')
+})
+
+test('tanggal selesai sebelum tanggal mulai ditolak', async () => {
+  const u = userEvent.setup()
+  const onSimpan = vi.fn()
+  render(<FormProyek bisaUbah onSimpan={onSimpan} />)
+  await isiMinimal(u)
+  await u.type(screen.getByLabelText(/Nilai bantuan/), '1.000.000')
+  await u.type(screen.getByLabelText(/Tanggal mulai/), '2026-08-03')
+  await u.type(screen.getByLabelText(/Tanggal selesai/), '2026-08-01')
+  await u.click(screen.getByRole('button', { name: 'Simpan' }))
+  expect(screen.getByText('Tanggal selesai tidak boleh sebelum tanggal mulai')).toBeInTheDocument()
+  expect(onSimpan).not.toHaveBeenCalled()
 })
 
 test('tombol Simpan dinonaktifkan selama menyimpan', async () => {

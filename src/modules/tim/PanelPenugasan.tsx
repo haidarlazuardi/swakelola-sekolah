@@ -93,7 +93,7 @@ export function PanelPenugasan({ proyekId, bisaUbah }: { proyekId: string; bisaU
         <TabelPenugasan anggota={anggota} penugasan={peta} bisaUbah={bisaUbah}
           setJabatan={async (id, j) => {
             await setJabatan(proyekId, id, j)
-            await qc.invalidateQueries({ queryKey: ['penugasan', proyekId] })
+            await qc.invalidateQueries({ queryKey: ['penugasan'] })
           }} />
       )}
     </section>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { JENJANG, PERAN_PEJABAT, type PeranPejabat } from '../../lib/db-types'
-import { formatTanggal, parseRupiah } from '../../lib/format'
-import { LABEL_PERAN, proyekInputKosong, tanggalSelesai, validasiProyek, type ProyekInput } from './proyek-core'
+import { parseRupiah } from '../../lib/format'
+import { durasiDariTanggal, LABEL_PERAN, proyekInputKosong, tanggalSelesai, validasiProyek, type ProyekInput } from './proyek-core'
 
 interface Props {
   awal?: ProyekInput
@@ -13,7 +13,8 @@ interface Props {
 type Teks = Omit<ProyekInput, 'tahun_anggaran' | 'nilai_bantuan' | 'durasi_hari'> & {
   tahun_anggaran: string
   nilai_bantuan: string
-  durasi_hari: string
+  /** Diisi pengguna; durasi_hari dihitung dari tanggal mulai s.d. tanggal ini. */
+  tanggal_selesai: string
 }
 
 const ribuan = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -25,19 +26,26 @@ function keTeks(i: ProyekInput): Teks {
     ...i,
     tahun_anggaran: String(i.tahun_anggaran),
     nilai_bantuan: i.nilai_bantuan ? ribuan(i.nilai_bantuan) : '',
-    durasi_hari: i.durasi_hari ? String(i.durasi_hari) : '',
+    tanggal_selesai: i.tanggal_mulai && i.durasi_hari ? tanggalSelesai(i.tanggal_mulai, i.durasi_hari) : '',
   }
 }
 
+function galatTanggalSelesai(t: Teks): string | null {
+  if (!t.tanggal_selesai) return null
+  if (!t.tanggal_mulai) return 'Isi tanggal mulai dulu'
+  return durasiDariTanggal(t.tanggal_mulai, t.tanggal_selesai) === null ? 'Tanggal selesai tidak boleh sebelum tanggal mulai' : null
+}
+
 function keInput(t: Teks): { input: ProyekInput; galatRupiah: string | null } {
+  const { tanggal_selesai, ...sisa } = t
   const kosong = t.nilai_bantuan.trim() === ''
   const nilai = kosong ? null : parseRupiah(t.nilai_bantuan)
   return {
     input: {
-      ...t,
+      ...sisa,
       tahun_anggaran: Number(t.tahun_anggaran),
       nilai_bantuan: nilai ?? 0,
-      durasi_hari: t.durasi_hari.trim() === '' ? null : Number(t.durasi_hari),
+      durasi_hari: durasiDariTanggal(t.tanggal_mulai, tanggal_selesai),
     },
     galatRupiah: kosong ? PESAN_NILAI_WAJIB : nilai === null ? PESAN_RUPIAH : null,
   }
@@ -74,7 +82,12 @@ export function FormProyek({ awal, bisaUbah, onSimpan, onBatal }: Props) {
   }, [berubah])
 
   const { input, galatRupiah } = keInput(t)
-  const semuaGalat: Record<string, string> = { ...validasiProyek(input), ...(galatRupiah ? { nilai_bantuan: galatRupiah } : {}) }
+  const galatSelesai = galatTanggalSelesai(t)
+  const semuaGalat: Record<string, string> = {
+    ...validasiProyek(input),
+    ...(galatRupiah ? { nilai_bantuan: galatRupiah } : {}),
+    ...(galatSelesai ? { tanggal_selesai: galatSelesai } : {}),
+  }
   const galat = (k: string) => (sudahKirim || disentuh[k] ? semuaGalat[k] : undefined)
 
   const ubah = <K extends keyof Teks>(k: K, v: Teks[K]) => setT((s) => ({ ...s, [k]: v }))
@@ -113,11 +126,6 @@ export function FormProyek({ awal, bisaUbah, onSimpan, onBatal }: Props) {
     if (berubah && !window.confirm('Perubahan belum disimpan. Tutup form?')) return
     onBatal?.()
   }
-
-  const selesai =
-    /^\d{4}-\d{2}-\d{2}$/.test(t.tanggal_mulai) && input.durasi_hari && input.durasi_hari > 0
-      ? formatTanggal(tanggalSelesai(t.tanggal_mulai, input.durasi_hari))
-      : null
 
   return (
     <form onSubmit={kirim} className="space-y-4" noValidate>
@@ -171,9 +179,12 @@ export function FormProyek({ awal, bisaUbah, onSimpan, onBatal }: Props) {
           <Field id="tanggal_mulai" label="Tanggal mulai">
             <input {...atribut('tanggal_mulai')} type="date" value={t.tanggal_mulai} onChange={(e) => ubah('tanggal_mulai', e.target.value)} />
           </Field>
-          <Field id="durasi_hari" label="Durasi (hari kalender)" galat={galat('durasi_hari')}
-            catatan={selesai && <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>Selesai: {selesai}</p>}>
-            <input {...atribut('durasi_hari')} inputMode="numeric" value={t.durasi_hari} onChange={(e) => ubah('durasi_hari', e.target.value)} />
+          <Field id="tanggal_selesai" label="Tanggal selesai" galat={galat('tanggal_selesai')}>
+            <input {...atribut('tanggal_selesai')} type="date" value={t.tanggal_selesai} onChange={(e) => ubah('tanggal_selesai', e.target.value)} />
+          </Field>
+          <Field id="durasi_hari" label="Durasi (hari kalender)"
+            catatan={<p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>Dihitung otomatis dari tanggal mulai s.d. selesai.</p>}>
+            <input id="durasi_hari" className="input num" readOnly value={input.durasi_hari ?? ''} />
           </Field>
         </div>
       </section>
