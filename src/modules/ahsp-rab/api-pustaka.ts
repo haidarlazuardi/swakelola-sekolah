@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ambilSemua } from '../../lib/ambil-semua'
 import { supabase } from '../../lib/supabase'
-import type { Ahsp, AhspKomponen, HargaDasar, SumberDaya } from '../../lib/db-types'
+import type { Ahsp, AhspKomponen, HargaDasar, Pustaka, SumberDaya } from '../../lib/db-types'
 import { keTeksDb } from './desimal'
 import type { AhspImpor, SumberDayaImpor } from './excel-core'
 
@@ -37,20 +37,36 @@ export async function simpanHargaDasar(sumberDayaId: string, daerah: string, tah
   if (!cek<unknown[]>(r).length) throw new Error('Tidak tersimpan: Anda tidak berhak mengelola pustaka')
 }
 
-/** Simpan satu AHSP beserta komponennya (dalam satu transaksi lewat impor_ahsp). */
-export async function simpanAhsp(a: { kode: string; uraian: string; satuan: string; komponen: { kode_sumber_daya: string; koefisien: string }[] }) {
-  cek(await supabase.rpc('impor_ahsp', { p: [a] }))
+/** Simpan satu AHSP beserta komponennya (satu transaksi lewat impor_ahsp). Komponen dirujuk dengan id sumber daya. */
+export async function simpanAhsp(
+  a: { kode: string; uraian: string; satuan: string; komponen: { sumber_daya_id: string; koefisien: string }[] },
+  pustakaId: string,
+) {
+  cek(await supabase.rpc('impor_ahsp', { p: [a], p_pustaka: pustakaId }))
 }
 
-export async function imporSumberDaya(data: SumberDayaImpor[], daerah: string, tahun: number) {
-  cek(await supabase.rpc('impor_sumber_daya', { p: data.map((d) => ({ ...d, harga: Number(d.harga) })), p_daerah: daerah, p_tahun: tahun }))
+export async function imporSumberDaya(data: SumberDayaImpor[], daerah: string, tahun: number, pustakaId: string) {
+  cek(await supabase.rpc('impor_sumber_daya', { p: data.map((d) => ({ ...d, harga: Number(d.harga) })), p_daerah: daerah, p_tahun: tahun, p_pustaka: pustakaId }))
 }
 
-export async function imporAhsp(data: AhspImpor[]) {
+export async function imporAhsp(data: AhspImpor[], pustakaId: string) {
   cek(await supabase.rpc('impor_ahsp', {
     p: data.map((a) => ({ ...a, komponen: a.komponen.map((k) => ({ kode_sumber_daya: k.kode_sumber_daya, koefisien: keTeksDb(k.koefisien) })) })),
+    p_pustaka: pustakaId,
   }))
 }
+
+export async function daftarPustaka(): Promise<Pustaka[]> {
+  const r = await supabase.from('pustaka').select('*').order('jenis').order('nama')
+  return cek<Pustaka[]>(r)
+}
+
+export async function buatPustaka(kantorId: string, nama: string): Promise<Pustaka> {
+  const r = await supabase.from('pustaka').insert({ kantor_id: kantorId, nama, jenis: 'acuan' }).select('*').single()
+  return cek<Pustaka>(r)
+}
+
+export const usePustaka = () => useQuery({ queryKey: ['pustaka'], queryFn: daftarPustaka })
 
 export const useSumberDaya = () => useQuery({ queryKey: ['sumber_daya'], queryFn: daftarSumberDaya })
 export const useHargaDasar = (daerah: string, tahun: number) =>

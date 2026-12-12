@@ -22,6 +22,8 @@ export interface Pengguna {
   email: string
   team_leader: boolean
   aktif: boolean
+  /** Akun demo boleh berganti mode peran (lihat demo_ganti_mode). */
+  demo?: boolean
   dibuat_pada: string
 }
 
@@ -72,9 +74,19 @@ export const KATEGORI_MENU: readonly KategoriMenu[] = ['persiapan', 'bangun_baru
 /** PostgREST mengirim numeric sebagai number; ubah ke Des sebelum dihitung. */
 export type Numerik = string | number
 
+export interface Pustaka {
+  id: string
+  kantor_id: string
+  nama: string
+  /** acuan = AHSP resmi per sumber/daerah (mis. SE 30/2025 Jawa Barat); custom = pekerjaan di luar acuan. */
+  jenis: 'acuan' | 'custom'
+  dibuat_pada: string
+}
+
 export interface SumberDaya {
   id: string
   kantor_id: string
+  pustaka_id: string
   kode: string
   nama: string
   jenis: JenisSumberDaya
@@ -93,6 +105,7 @@ export interface HargaDasar {
 export interface Ahsp {
   id: string
   kantor_id: string
+  pustaka_id: string
   kode: string
   uraian: string
   satuan: string
@@ -110,6 +123,8 @@ export interface RabPengaturan {
   proyek_id: string
   daerah: string
   tahun: number
+  /** Pustaka acuan proyek; AHSP pustaka Custom selalu boleh dipakai. */
+  pustaka_id: string | null
 }
 
 export interface RabMenu {

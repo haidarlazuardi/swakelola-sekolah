@@ -38,15 +38,15 @@ test('berkas yang baru saja ditimpa ulang (kirim ulang antrean) tidak dianggap y
 })
 
 test('impor ulang pustaka AHSP yang sama tidak menambah riwayat komponen; perubahan tercatat seperlunya', async () => {
-  await db.sebagai(tlA, `select impor_sumber_daya('[{"kode":"M.01","nama":"Semen","jenis":"bahan","satuan":"kg","harga":1300},{"kode":"L.01","nama":"Pekerja","jenis":"upah","satuan":"OH","harga":105000}]'::jsonb, 'Bogor', 2026)`)
+  await db.sebagai(tlA, `select impor_sumber_daya('[{"kode":"M.01","nama":"Semen","jenis":"bahan","satuan":"kg","harga":1300},{"kode":"L.01","nama":"Pekerja","jenis":"upah","satuan":"OH","harga":105000}]'::jsonb, 'Bogor', 2026, (select id from pustaka where jenis = 'custom'))`)
   const data = (koef: string, pakaiL: boolean) => JSON.stringify([{ kode: 'A.1', uraian: 'Bata', satuan: 'm2', komponen: [
     { kode_sumber_daya: 'M.01', koefisien: koef }, ...(pakaiL ? [{ kode_sumber_daya: 'L.01', koefisien: '0.3' }] : []),
   ] }])
-  await db.sebagai(tlA, 'select impor_ahsp($1::jsonb)', [data('11.5', true)])
+  await db.sebagai(tlA, `select impor_ahsp($1::jsonb, (select id from pustaka where jenis = 'custom'))`, [data('11.5', true)])
   const awal = await n(`select count(*) as n from riwayat where tabel in ('ahsp', 'ahsp_komponen')`)
-  await db.sebagai(tlA, 'select impor_ahsp($1::jsonb)', [data('11.5', true)])
+  await db.sebagai(tlA, `select impor_ahsp($1::jsonb, (select id from pustaka where jenis = 'custom'))`, [data('11.5', true)])
   expect(await n(`select count(*) as n from riwayat where tabel in ('ahsp', 'ahsp_komponen')`)).toBe(awal)
-  await db.sebagai(tlA, 'select impor_ahsp($1::jsonb)', [data('12', false)])
+  await db.sebagai(tlA, `select impor_ahsp($1::jsonb, (select id from pustaka where jenis = 'custom'))`, [data('12', false)])
   const r = await db.admin(`select aksi from riwayat where tabel = 'ahsp_komponen' order by id desc limit 2`)
   expect(r.map((x) => x.aksi).sort()).toEqual(['hapus', 'ubah'])
   expect(await n(`select count(*) as n from ahsp_komponen`)).toBe(1)

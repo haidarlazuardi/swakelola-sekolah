@@ -10,6 +10,8 @@ export interface Sesi {
   /** Pesan untuk halaman masuk, mis. akun belum aktif. */
   pesan: string | null
   keluar(): Promise<void>
+  /** Muat ulang profil pengguna (mis. setelah akun demo berganti mode) dan segarkan semua data. */
+  muatUlang(): Promise<void>
 }
 
 type Keadaan = Pick<Sesi, 'status' | 'pengguna' | 'pesan'>
@@ -58,6 +60,8 @@ export function SesiProvider({ children }: { children: ReactNode }) {
   const terakhir = useRef<Keadaan>(keadaan)
   const uidTerakhir = useRef<string | null | undefined>(undefined)
 
+  const terapkanRef = useRef<(s: Session | null) => Promise<void>>(async () => {})
+
   useEffect(() => {
     let hidup = true
     const terapkan = async (session: Session | null) => {
@@ -70,6 +74,7 @@ export function SesiProvider({ children }: { children: ReactNode }) {
       terakhir.current = k
       setKeadaan(k)
     }
+    terapkanRef.current = terapkan
     supabase.auth.getSession().then(({ data }) => terapkan(data.session))
     const { data: langganan } = supabase.auth.onAuthStateChange((_e, session) => {
       // Hindari panggilan Supabase langsung di dalam callback (anjuran supabase-js)
@@ -85,6 +90,11 @@ export function SesiProvider({ children }: { children: ReactNode }) {
     ...keadaan,
     keluar: async () => {
       await supabase.auth.signOut()
+    },
+    muatUlang: async () => {
+      const { data } = await supabase.auth.getSession()
+      await terapkanRef.current(data.session)
+      await queryClient.invalidateQueries()
     },
   }
   return createElement(SesiContext.Provider, { value: sesi }, children)

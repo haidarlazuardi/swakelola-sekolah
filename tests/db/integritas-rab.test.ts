@@ -53,7 +53,7 @@ test('sahkan menolak baris dengan AHSP tanpa komponen', async () => {
 
 test('impor_ahsp menolak AHSP tanpa komponen', async () => {
   const tl = await db.buatPengguna({ kantor, nama: 'TL', teamLeader: true })
-  await expect(db.sebagai(tl, `select impor_ahsp('[{"kode":"B.1","uraian":"B","satuan":"m2","komponen":[]}]'::jsonb)`))
+  await expect(db.sebagai(tl, `select impor_ahsp('[{"kode":"B.1","uraian":"B","satuan":"m2","komponen":[]}]'::jsonb, (select id from pustaka where jenis = 'custom'))`))
     .rejects.toThrow(/AHSP B\.1 tidak punya komponen/)
 })
 

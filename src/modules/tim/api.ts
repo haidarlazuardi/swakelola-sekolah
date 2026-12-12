@@ -68,3 +68,11 @@ export function useJabatanSaya(): Jabatan[] {
   })
   return q.data ?? []
 }
+
+export type ModeDemo = 'team_leader' | 'perencana' | 'pengawas' | 'admin'
+
+/** Hanya untuk akun demo: hak sungguhan diganti di database (lihat demo_ganti_mode). */
+export async function gantiModeDemo(mode: ModeDemo): Promise<void> {
+  const { error } = await supabase.rpc('demo_ganti_mode', { p_mode: mode })
+  if (error) throw new Error(error.message)
+}

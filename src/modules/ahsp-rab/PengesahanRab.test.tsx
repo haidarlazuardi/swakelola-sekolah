@@ -13,7 +13,7 @@ vi.mock('./api-rab', () => ({
   useRab: vi.fn(), simpanPengaturan: vi.fn(), simpanMenu: vi.fn(), hapusMenu: vi.fn(),
   simpanItem: vi.fn(), hapusItem: vi.fn(), pindahUrutan: vi.fn(), sahkanRab: vi.fn(), bukaKembaliRab: vi.fn(),
 }))
-vi.mock('./api-pustaka', () => ({ useAhsp: () => ({ data: [] }), useDaerahTahun: () => ({ data: [] }) }))
+vi.mock('./api-pustaka', () => ({ useAhsp: () => ({ data: [] }), useDaerahTahun: () => ({ data: [] }), usePustaka: () => ({ data: [] }) }))
 vi.mock('../tim/useJabatan', () => ({ useJabatan: vi.fn() }))
 vi.mock('../../auth/useSesi', () => ({ useSesi: vi.fn() }))
 

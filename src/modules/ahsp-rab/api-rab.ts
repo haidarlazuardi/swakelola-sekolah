@@ -40,8 +40,8 @@ export async function ambilRab(proyekId: string): Promise<DataRab> {
   }
 }
 
-export async function simpanPengaturan(proyekId: string, daerah: string, tahun: number) {
-  const r = await supabase.from('rab_pengaturan').upsert({ proyek_id: proyekId, daerah, tahun }).select('proyek_id')
+export async function simpanPengaturan(proyekId: string, daerah: string, tahun: number, pustakaId: string | null) {
+  const r = await supabase.from('rab_pengaturan').upsert({ proyek_id: proyekId, daerah, tahun, pustaka_id: pustakaId }).select('proyek_id')
   wajibBaris(cek(r))
 }
 

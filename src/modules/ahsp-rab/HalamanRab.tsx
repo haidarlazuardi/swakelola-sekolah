@@ -8,7 +8,7 @@ import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
 import { hitungRab } from './ahsp-core'
 import { bulatkan, formatDes, keTeksDb, parseDesKetik } from './desimal'
-import { useAhsp, useDaerahTahun, type AhspLengkap } from './api-pustaka'
+import { useAhsp, useDaerahTahun, usePustaka, type AhspLengkap } from './api-pustaka'
 import { bukaKembaliRab, imporRab, hapusItem, hapusMenu, pindahUrutan, sahkanRab, simpanItem, simpanMenu, simpanPengaturan, useRab, type DataRab } from './api-rab'
 import { PilihAhsp } from './PilihAhsp'
 import { PanelImpor } from './PanelImpor'
@@ -45,7 +45,7 @@ export function HalamanRab() {
   const { pengguna } = useSesi()
   const jabatan = useJabatan(proyekId)
   const qAhsp = useAhsp()
-  const ahsp = qAhsp.data ?? []
+  const daftarPustaka = usePustaka().data ?? []
   const [galat, setGalat] = useState<string | null>(null)
   const [ubahHarga, setUbahHarga] = useState(false)
 
@@ -56,6 +56,11 @@ export function HalamanRab() {
   const hak = bisa({ teamLeader: !!pengguna?.team_leader, jabatan }, 'kelola_rab') || !!pengguna?.team_leader
   const bolehUbah = hak && draf
   const segarkan = () => qc.invalidateQueries({ queryKey: ['rab', proyekId] })
+  // AHSP yang boleh dipakai proyek: pustaka acuannya + pustaka Custom (RAB lama tanpa acuan: semua)
+  const acuan = data.pengaturan?.pustaka_id ?? null
+  const custom = new Set(daftarPustaka.filter((x) => x.jenis === 'custom').map((x) => x.id))
+  const ahsp = (qAhsp.data ?? []).filter((a) => !acuan || a.pustaka_id === acuan || custom.has(a.pustaka_id))
+  const namaAcuan = daftarPustaka.find((x) => x.id === acuan)?.nama
   const jalankan = async (f: () => Promise<void>) => {
     setGalat(null)
     try {
@@ -74,6 +79,7 @@ export function HalamanRab() {
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             <span className={`badge ${draf ? 'warn' : 'ok'}`}>{draf ? 'Draf' : 'Disahkan'}</span>
             {data.pengaturan && <> · Harga {data.pengaturan.daerah} {data.pengaturan.tahun}</>}
+            {namaAcuan && <> · Pustaka {namaAcuan}</>}
             {bolehUbah && data.pengaturan && !ubahHarga && (
               <button type="button" className="btn btn-sm btn-ghost ml-1" aria-label="Ubah daerah harga" onClick={() => setUbahHarga(true)}>Ubah</button>
             )}
@@ -102,10 +108,10 @@ export function HalamanRab() {
       )}
       {bolehUbah && data.pengaturan && ubahHarga && (
         <Pengaturan proyekId={proyekId} boleh awal={data.pengaturan} onBatal={() => setUbahHarga(false)}
-          onSimpan={(d, t) => { setUbahHarga(false); void jalankan(() => simpanPengaturan(proyekId, d, t)) }} />
+          onSimpan={(d, t, pk) => { setUbahHarga(false); void jalankan(() => simpanPengaturan(proyekId, d, t, pk)) }} />
       )}
       {!data.pengaturan ? (
-        <Pengaturan proyekId={proyekId} boleh={bolehUbah} onSimpan={(d, t) => jalankan(() => simpanPengaturan(proyekId, d, t))} />
+        <Pengaturan proyekId={proyekId} boleh={bolehUbah} onSimpan={(d, t, pk) => jalankan(() => simpanPengaturan(proyekId, d, t, pk))} />
       ) : (
         <IsiRab data={data} ahsp={ahsp} bolehUbah={bolehUbah} bolehSahkan={hak && draf} bolehBuka={!draf && !!pengguna?.team_leader} jalankan={jalankan}
           ambilTerbaru={async () => {
@@ -121,12 +127,15 @@ export function HalamanRab() {
 function Pengaturan({ boleh, awal, onSimpan, onBatal }: {
   proyekId: string
   boleh: boolean
-  awal?: { daerah: string; tahun: number }
-  onSimpan: (daerah: string, tahun: number) => void
+  awal?: { daerah: string; tahun: number; pustaka_id: string | null }
+  onSimpan: (daerah: string, tahun: number, pustakaId: string | null) => void
   onBatal?: () => void
 }) {
   const qDt = useDaerahTahun()
   const dt = qDt.data ?? []
+  const acuan = (usePustaka().data ?? []).filter((x) => x.jenis === 'acuan')
+  const [pustakaId, setPustakaId] = useState(awal?.pustaka_id ?? '')
+  const pustakaTerpilih = pustakaId || acuan[0]?.id || ''
   const [daerah, setDaerah] = useState(awal?.daerah ?? dt[0]?.daerah ?? '')
   const [tahun, setTahun] = useState(String(awal?.tahun ?? dt[0]?.tahun ?? new Date().getFullYear()))
   const [disentuh, setDisentuh] = useState(false)
@@ -159,12 +168,20 @@ function Pengaturan({ boleh, awal, onSimpan, onBatal }: {
             <input id="rab-daerah" className="input" list="rab-daerah-list" value={daerah} onChange={(e) => { setDisentuh(true); setDaerah(e.target.value) }} />
             <datalist id="rab-daerah-list">{[...new Set(dt.map((d) => d.daerah))].map((d) => <option key={d} value={d} />)}</datalist>
           </div>
+          {acuan.length > 0 && (
+            <div>
+              <label className="label" htmlFor="rab-pustaka">Pustaka acuan</label>
+              <select id="rab-pustaka" className="input" value={pustakaTerpilih} onChange={(e) => setPustakaId(e.target.value)}>
+                {acuan.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}
+              </select>
+            </div>
+          )}
           <div>
             <label className="label" htmlFor="rab-tahun">Tahun</label>
             <input id="rab-tahun" className="input num w-24" inputMode="numeric" value={tahun} onChange={(e) => { setDisentuh(true); setTahun(e.target.value) }} />
           </div>
           <button type="button" className="btn btn-primary" disabled={!daerah.trim() || !/^\d{4}$/.test(tahun)}
-            onClick={() => onSimpan(daerah.trim(), Number(tahun))}>Simpan</button>
+            onClick={() => onSimpan(daerah.trim(), Number(tahun), pustakaTerpilih || null)}>Simpan</button>
           {onBatal && <button type="button" className="btn" onClick={onBatal}>Batal</button>}
         </div>
       ) : (

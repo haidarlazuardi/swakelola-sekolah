@@ -34,14 +34,14 @@ async function waktu(f: () => Promise<unknown>): Promise<number> {
 }
 
 test.skipIf(!adaPg)('impor sebesar SE 30/2025 selesai cepat dan lengkap', async () => {
-  const tSd = await waktu(() => db.sebagai(perencana, `select impor_sumber_daya($1, 'Bogor', 2025)`, [JSON.stringify(SD)]))
-  const tAhsp = await waktu(() => db.sebagai(perencana, 'select impor_ahsp($1::jsonb)', [JSON.stringify(AHSP)]))
+  const tSd = await waktu(() => db.sebagai(perencana, `select impor_sumber_daya($1, 'Bogor', 2025, (select id from pustaka where jenis = 'custom'))`, [JSON.stringify(SD)]))
+  const tAhsp = await waktu(() => db.sebagai(perencana, `select impor_ahsp($1::jsonb, (select id from pustaka where jenis = 'custom'))`, [JSON.stringify(AHSP)]))
   const [n] = await db.admin(`select (select count(*) from sumber_daya)::int sd, (select count(*) from harga_dasar)::int hd,
     (select count(*) from ahsp)::int ahsp, (select count(*) from ahsp_komponen)::int komponen`)
   expect(n).toEqual({ sd: N_SD, hd: N_SD, ahsp: N_AHSP, komponen: N_AHSP * 6 })
   expect(tSd).toBeLessThan(1500)
   expect(tAhsp).toBeLessThan(3000)
   // impor ulang file yang sama juga cepat
-  const tUlang = await waktu(() => db.sebagai(perencana, 'select impor_ahsp($1::jsonb)', [JSON.stringify(AHSP)]))
+  const tUlang = await waktu(() => db.sebagai(perencana, `select impor_ahsp($1::jsonb, (select id from pustaka where jenis = 'custom'))`, [JSON.stringify(AHSP)]))
   expect(tUlang).toBeLessThan(3000)
 }, 120_000)
