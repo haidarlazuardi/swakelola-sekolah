@@ -1,4 +1,4 @@
-import { ringkasProgres } from './ringkas'
+import { formatPersen, ringkasProgres } from './ringkas'
 
 const item = (id: string, volume: string, harga: number) => ({
   id, proyek_id: 'p', menu_id: 'm', urutan: 1, ahsp_id: null, uraian: id, satuan: 'm2', volume, harga_manual: harga, dibuat_oleh: null,
@@ -21,4 +21,10 @@ test('ringkasan: bobot dari harga, progres dari kegiatan harian, deviasi terhada
   expect(r.rencana).toEqual([60, 100])
   expect(r.mingguSekarang).toBe(1)
   expect(r.deviasi).toBe(-30)
+})
+
+test('persen nol negatif tampil 0%', () => {
+  expect(formatPersen(-0)).toBe('0%')
+  expect(formatPersen(-0.001)).toBe('0%')
+  expect(formatPersen(12.345)).toBe('12,35%')
 })

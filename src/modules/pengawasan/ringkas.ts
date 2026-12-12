@@ -69,7 +69,7 @@ export function ringkasProgres(
   const rencanaSekarang = mingguSekarang > 0 ? rencana[mingguSekarang - 1] : 0
   return {
     item, total: hasil.total, nMinggu, rencana, realisasi, mingguSekarang, progresFisik, rencanaSekarang,
-    deviasi: Math.round((progresFisik - rencanaSekarang) * 100) / 100,
+    deviasi: Math.round((progresFisik - rencanaSekarang) * 100) / 100 || 0,
   }
 }
 
@@ -78,4 +78,5 @@ export const hariIniIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export const formatPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
+/** -0 dan sisa pembulatan kecil ditampilkan sebagai 0%. */
+export const formatPersen = (n: number) => `${(Math.abs(n) < 0.005 ? 0 : n).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
