@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSesi } from '../../auth/useSesi'
@@ -125,24 +125,43 @@ function Pengaturan({ boleh, awal, onSimpan, onBatal }: {
   onSimpan: (daerah: string, tahun: number) => void
   onBatal?: () => void
 }) {
-  const dt = useDaerahTahun().data ?? []
+  const qDt = useDaerahTahun()
+  const dt = qDt.data ?? []
   const [daerah, setDaerah] = useState(awal?.daerah ?? dt[0]?.daerah ?? '')
   const [tahun, setTahun] = useState(String(awal?.tahun ?? dt[0]?.tahun ?? new Date().getFullYear()))
+  const [disentuh, setDisentuh] = useState(false)
+  const pertama = qDt.data?.[0]
+  useEffect(() => {
+    // Daftar daerah sering datang setelah form tampil: isi pilihan pertama selama pengguna belum mengetik
+    if (awal || disentuh || !pertama) return
+    setDaerah(pertama.daerah)
+    setTahun(String(pertama.tahun))
+  }, [awal, disentuh, pertama])
   return (
     <div className="card space-y-3">
       <p className="text-sm">
         {awal ? 'Ganti daerah atau tahun harga. Harga semua baris dihitung ulang dari pustaka.' : 'Pilih daerah dan tahun harga untuk RAB ini.'}
       </p>
+      {!awal && boleh && (
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          Setelah disimpan, RAB bisa diisi manual atau diimpor dari Excel.
+        </p>
+      )}
+      {!awal && boleh && qDt.data && qDt.data.length === 0 && (
+        <p className="text-sm" role="status">
+          Belum ada harga dasar di pustaka. Impor sumber daya dulu di <Link to="/pustaka" className="underline" style={{ color: 'var(--accent-primary)' }}>Pustaka AHSP</Link> agar harga RAB terisi.
+        </p>
+      )}
       {boleh ? (
         <div className="flex flex-wrap gap-2 items-end">
           <div>
             <label className="label" htmlFor="rab-daerah">Daerah harga</label>
-            <input id="rab-daerah" className="input" list="rab-daerah-list" value={daerah} onChange={(e) => setDaerah(e.target.value)} />
+            <input id="rab-daerah" className="input" list="rab-daerah-list" value={daerah} onChange={(e) => { setDisentuh(true); setDaerah(e.target.value) }} />
             <datalist id="rab-daerah-list">{[...new Set(dt.map((d) => d.daerah))].map((d) => <option key={d} value={d} />)}</datalist>
           </div>
           <div>
             <label className="label" htmlFor="rab-tahun">Tahun</label>
-            <input id="rab-tahun" className="input num w-24" inputMode="numeric" value={tahun} onChange={(e) => setTahun(e.target.value)} />
+            <input id="rab-tahun" className="input num w-24" inputMode="numeric" value={tahun} onChange={(e) => { setDisentuh(true); setTahun(e.target.value) }} />
           </div>
           <button type="button" className="btn btn-primary" disabled={!daerah.trim() || !/^\d{4}$/.test(tahun)}
             onClick={() => onSimpan(daerah.trim(), Number(tahun))}>Simpan</button>

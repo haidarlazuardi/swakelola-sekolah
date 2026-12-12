@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useSesi } from '../../auth/useSesi'
 import { supabase } from '../../lib/supabase'
 import type { Jabatan, Pengguna, Penugasan } from '../../lib/db-types'
 
@@ -52,3 +53,18 @@ export async function setAktif(penggunaId: string, aktif: boolean): Promise<void
 export const useAnggotaKantor = () => useQuery({ queryKey: ['anggota'], queryFn: daftarAnggotaKantor })
 export const usePenugasan = (proyekId: string) =>
   useQuery({ queryKey: ['penugasan', proyekId], queryFn: () => daftarPenugasan(proyekId) })
+
+/** Semua jabatan pengguna yang login, di proyek mana pun (untuk label peran di header). */
+export function useJabatanSaya(): Jabatan[] {
+  const { pengguna } = useSesi()
+  const q = useQuery({
+    queryKey: ['penugasan', 'saya', pengguna?.id],
+    enabled: !!pengguna,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('penugasan').select('jabatan').eq('pengguna_id', pengguna!.id)
+      if (error) throw new Error(error.message)
+      return (data as { jabatan: Jabatan }[]).map((r) => r.jabatan)
+    },
+  })
+  return q.data ?? []
+}

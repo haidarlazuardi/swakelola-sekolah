@@ -13,9 +13,10 @@ vi.mock('./api-rab', () => ({
   simpanItem: vi.fn(), hapusItem: vi.fn(), pindahUrutan: vi.fn(), sahkanRab: vi.fn(), bukaKembaliRab: vi.fn(),
 }))
 const pustakaAhsp = vi.hoisted(() => ({ q: { data: [{ id: 'a1', kantor_id: 'k1', kode: 'A.1', uraian: 'Pasangan bata', satuan: 'm2', komponen: [] }], isLoading: false } as { data: unknown; isLoading: boolean } }))
+const pustakaDt = vi.hoisted(() => ({ q: { data: [{ daerah: 'Wonogiri', tahun: 2026 }] } as { data: unknown } }))
 vi.mock('./api-pustaka', () => ({
   useAhsp: () => pustakaAhsp.q,
-  useDaerahTahun: () => ({ data: [{ daerah: 'Wonogiri', tahun: 2026 }] }),
+  useDaerahTahun: () => pustakaDt.q,
 }))
 vi.mock('../tim/useJabatan', () => ({ useJabatan: vi.fn() }))
 vi.mock('../../auth/useSesi', () => ({ useSesi: vi.fn() }))
@@ -56,7 +57,10 @@ function tampil() {
   )
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  pustakaDt.q = { data: [{ daerah: 'Wonogiri', tahun: 2026 }] }
+})
 
 test('menampilkan menu, baris, harga satuan, jumlah, subtotal menu, dan total', () => {
   siapkan()
@@ -103,6 +107,42 @@ test('tanpa pengaturan daerah/tahun, editor meminta memilihnya dulu', () => {
   tampil()
   expect(screen.getByText('Pilih daerah dan tahun harga untuk RAB ini.')).toBeInTheDocument()
   expect(screen.queryByTestId('total-rab')).not.toBeInTheDocument()
+})
+
+test('sebelum daerah dipilih, dijelaskan bahwa impor Excel tersedia sesudahnya', () => {
+  siapkan({ pengaturan: false })
+  tampil()
+  expect(screen.getByText(/bisa diisi manual atau diimpor dari Excel/)).toBeInTheDocument()
+})
+
+test('daerah harga terisi otomatis begitu daftar daerah selesai dimuat', () => {
+  siapkan({ pengaturan: false })
+  pustakaDt.q = { data: undefined }
+  const { rerender } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/proyek/p1/rab']}>
+        <Routes><Route path="/proyek/:id/rab" element={<HalamanRab />} /></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  expect(screen.getByLabelText('Daerah harga')).toHaveValue('')
+  pustakaDt.q = { data: [{ daerah: 'Wonogiri', tahun: 2025 }] }
+  rerender(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/proyek/p1/rab']}>
+        <Routes><Route path="/proyek/:id/rab" element={<HalamanRab />} /></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  expect(screen.getByLabelText('Daerah harga')).toHaveValue('Wonogiri')
+  expect(screen.getByLabelText('Tahun')).toHaveValue('2025')
+})
+
+test('pustaka tanpa harga dasar: arahkan ke Pustaka AHSP untuk impor sumber daya', () => {
+  siapkan({ pengaturan: false })
+  pustakaDt.q = { data: [] }
+  tampil()
+  expect(screen.getByRole('link', { name: 'Pustaka AHSP' })).toHaveAttribute('href', '/pustaka')
 })
 
 test('tanpa hak kelola_rab, editor hanya-baca', () => {

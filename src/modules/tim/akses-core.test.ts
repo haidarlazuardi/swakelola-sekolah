@@ -1,3 +1,4 @@
+import { labelPeran } from './akses-core'
 import { bisa } from './akses-core'
 
 test('perencana+pengawas: bisa kelola_rab dan isi_harian, tidak bisa kelola_keuangan', () => {
@@ -29,4 +30,11 @@ test('unggah_foto: pengawas dan Team Leader, bukan admin', () => {
   expect(bisa({ teamLeader: false, jabatan: ['pengawas'] }, 'unggah_foto')).toBe(true)
   expect(bisa({ teamLeader: false, jabatan: ['admin'] }, 'unggah_foto')).toBe(false)
   expect(bisa({ teamLeader: true, jabatan: [] }, 'unggah_foto')).toBe(true)
+})
+
+test('label peran di header: Team Leader dulu, lalu jabatan unik berurutan tetap', () => {
+  expect(labelPeran({ teamLeader: true, jabatan: [] })).toBe('Team Leader')
+  expect(labelPeran({ teamLeader: false, jabatan: ['pengawas', 'perencana', 'pengawas'] })).toBe('Perencana · Pengawas')
+  expect(labelPeran({ teamLeader: true, jabatan: ['admin'] })).toBe('Team Leader · Admin')
+  expect(labelPeran({ teamLeader: false, jabatan: [] })).toBe('Belum ditugaskan')
 })

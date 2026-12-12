@@ -3,12 +3,15 @@ import { NavLink } from 'react-router-dom'
 import { useSesi } from '../auth/useSesi'
 import { TemaToggle } from './TemaToggle'
 import { ChipAntrean } from '../modules/pengawasan/ChipAntrean'
+import { useJabatanSaya } from '../modules/tim/api'
+import { labelPeran } from '../modules/tim/akses-core'
 
 const kelasMenu = ({ isActive }: { isActive: boolean }) =>
   `seg-btn${isActive ? ' is-active' : ''}`
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { pengguna, keluar } = useSesi()
+  const jabatan = useJabatanSaya()
   return (
     <div className="min-h-screen">
       <header className="flex flex-wrap items-center gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
@@ -20,7 +23,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ChipAntrean />
-          <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>{pengguna?.nama}</span>
+          {pengguna && (
+            <span className="flex flex-col items-end leading-tight">
+              <span className="text-sm">{pengguna.nama}</span>
+              <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{labelPeran({ teamLeader: pengguna.team_leader, jabatan })}</span>
+            </span>
+          )}
           <TemaToggle />
           <button type="button" className="btn btn-sm" onClick={() => void keluar()}>Keluar</button>
         </div>
