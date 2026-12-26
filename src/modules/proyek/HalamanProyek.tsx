@@ -28,7 +28,7 @@ export function HalamanProyekBaru() {
     <section className="space-y-4">
       <h1 className="text-xl font-semibold">Proyek baru</h1>
       <InfoTimBawaan orang={orang} />
-      <FormProyekBaru onSimpan={simpan} onBatal={() => nav('/')} />
+      <FormProyekBaru onSimpan={simpan} onBatal={() => nav('/proyek')} />
     </section>
   )
 }

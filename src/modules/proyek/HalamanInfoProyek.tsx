@@ -121,7 +121,7 @@ function PanelArsip({ proyek, segarkan }: { proyek: Proyek; segarkan: () => Prom
   const ubah = async () => {
     if (!arsip && !await tanya(`Arsipkan ${proyek.nama_sekolah}? Proyek hilang dari daftar dan hitungan portofolio. Semua isinya tetap tersimpan dan bisa dikembalikan kapan saja.`)) return
     setGalat(null)
-    try { await arsipkanProyek(proyek.id, !arsip); await segarkan(); if (!arsip) navigate('/') } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal menyimpan') }
+    try { await arsipkanProyek(proyek.id, !arsip); await segarkan(); if (!arsip) navigate('/proyek') } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal menyimpan') }
   }
   return (
     <section className="card space-y-2" aria-label="Arsip proyek">

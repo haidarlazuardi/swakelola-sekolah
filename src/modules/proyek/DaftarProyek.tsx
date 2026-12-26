@@ -1,6 +1,6 @@
-// Daftar proyek ala RumpakaSupervisor "Daftar Proyek Pengawasan": satu kartu besar berisi judul, pekerjaan yang menunggu,
-// pencarian & kartu proyek, lalu angka portofolio.
-import { useRef, useState, type ReactNode } from 'react'
+// Semua proyek, ala RumpakaSupervisor "Daftar Proyek Pengawasan": judul, pencarian & kartu proyek, angka portofolio, dan arsip.
+// Gambaran global untuk Team Leader ada di Beranda.
+import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
@@ -10,7 +10,6 @@ import { useSesi } from '../../auth/useSesi'
 import { formatRupiah } from '../../lib/format'
 import { useRingkasanSemua } from '../dashboard/RingkasanProyek'
 import { useTimSemua } from '../kendali/api-kendali'
-import { KendaliBeranda } from '../kendali/KendaliBeranda'
 import { KartuStorage } from '../pengawasan/KartuStorage'
 import { namaPendekSekolah } from './proyek-core'
 import { GrafikBatang } from '../../lib/GrafikBatang'
@@ -54,11 +53,7 @@ export function DaftarProyek() {
   const diawasi = tl ? [] : semua.filter((p) => penugasan.get(p.id)?.includes('pengawas'))
   const [cari, setCari] = useState('')
   const [saring, setSaring] = useState('semua')
-  const lipat = { keputusan: useLipat('beranda-keputusan'), uang: useLipat('beranda-uang'), masalah: useLipat('beranda-masalah') }
   const lipatGrafik = useLipat('beranda-grafik'), kartuRingkas = useLipat('beranda-kartu')
-  const bagian = [...(tl ? Object.values(lipat) : []), lipatGrafik, kartuRingkas]
-  const serbaRingkas = bagian.every((l) => l.lipat)
-  const daftar = useRef<HTMLDivElement>(null)
 
   const tim = useTimSemua(semua, tl)
   const persiapan = (id: string) => ((ringkas.get(id)?.ring.progresFisik ?? 0) >= 100 ? [] : tim?.get(id)?.tanda ?? [])
@@ -83,19 +78,13 @@ export function DaftarProyek() {
           <h1 className="text-xl font-semibold">Daftar proyek revitalisasi</h1>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Klik kartu proyek untuk membuka ruang kerja{bolehBuat ? ', atau tambah proyek baru' : ''}.</p>
         </div>
-        {semua.length > 0 && <button type="button" className="btn" onClick={() => bagian.forEach((l) => l.atur(!serbaRingkas))}>{serbaRingkas ? 'Buka semua' : 'Ringkas semua'}</button>}
         {bolehBuat && <Link to="/proyek/baru" className="btn btn-primary"><Plus aria-hidden="true" /> Proyek baru</Link>}
       </div>
-
-      {tl && semua.length > 0 && (
-        <KendaliBeranda proyek={semua} tim={tim} tanda={tanda} memuat={memuat || !tim} lipat={lipat}
-          onSemua={() => { setSaring('perhatian'); setCari(''); daftar.current?.scrollIntoView({ block: 'start' }) }} />
-      )}
 
       {diawasi.length > 0 && <SekolahSaya proyek={diawasi} ringkas={ringkas} hariIni={hariIniIso()} memuat={memuat} />}
 
       {semua.length > 0 && (
-        <div ref={daftar} className="grid gap-3 sm:grid-cols-[1fr_220px]">
+        <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
           <input aria-label="Cari proyek" className="input" placeholder="Cari nama sekolah, NPSN, atau kabupaten" value={cari} onChange={(e) => setCari(e.target.value)} />
           <select aria-label="Saring proyek" className="input" value={saring} onChange={(e) => setSaring(e.target.value)}>
             <option value="semua">Semua proyek</option>
@@ -122,15 +111,16 @@ export function DaftarProyek() {
         <div className="kisi-uang">
           <Angka judul="Total paket proyek"><p className="num font-semibold text-left angka-sedang">{semua.length} proyek</p></Angka>
           <Angka judul="Total nilai kontrak"><p className="num font-semibold text-left angka-sedang">{formatRupiah(semua.reduce((s, p) => s + Number(p.nilai_bantuan), 0))}</p></Angka>
-          <Angka judul="Rata-rata realisasi fisik">{memuat ? <Menunggu />
+          {/* Team Leader melihatnya di Beranda */}
+          {!tl && <><Angka judul="Rata-rata realisasi fisik">{memuat ? <Menunggu />
             : siap.length === 0 ? <p className="text-sm">Tidak bisa dimuat</p>
             : <><p className="num font-semibold text-left angka-sedang" style={{ color: 'var(--accent-primary)' }}>{formatPersen(rata)}</p>{siap.length < semua.length && <p className="form-ket">dari {siap.length} proyek yang berhasil dimuat</p>}</>}</Angka>
           <Angka judul="Status portofolio">
             {memuat ? <Menunggu /> : <span className={`badge ${perhatian || siap.length < semua.length ? 'warn' : 'ok'}`}>{perhatian ? `${perhatian} perlu perhatian` : siap.length < semua.length ? `${semua.length - siap.length} tidak bisa dimuat` : 'Semua terpantau'}</span>}
-          </Angka>
+          </Angka></>}
         </div>
       )}
-      {!memuat && siap.length > 0 && (() => {
+      {!tl && !memuat && siap.length > 0 && (() => {
         const ada = semua.filter((p) => ringkas.has(p.id))
         return (
           <div className={lipatGrafik.kelas}>

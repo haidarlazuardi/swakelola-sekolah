@@ -44,10 +44,11 @@ const giliran = antrePelan(4)
 const opsiRingkasan = (p: Proyek) => ({ queryKey: ['ringkasan', p.id], queryFn: () => giliran(() => ambilRingkasan(p)), staleTime: 60_000, refetchOnWindowFocus: false })
 export const useRingkasanProyek = (p: Proyek) => useQuery(opsiRingkasan(p))
 
-function Batang({ persen, warna }: { persen: number; warna: string }) {
+export function Batang({ persen, warna, batas = 0 }: { persen: number; warna: string; /** Garis tegak penanda rencana. */ batas?: number }) {
   return (
-    <div style={{ height: 6, background: 'var(--bg-hover)', borderRadius: 3 }} aria-hidden="true">
+    <div style={{ position: 'relative', height: 6, background: 'var(--bg-hover)', borderRadius: 3 }} aria-hidden="true">
       <div style={{ width: `${Math.max(0, Math.min(100, persen))}%`, height: 6, borderRadius: 3, background: warna }} />
+      {batas > 0 && <div style={{ position: 'absolute', top: -4, bottom: -4, left: `calc(${Math.min(100, batas)}% - 1px)`, width: 2, background: 'var(--text-primary)' }} />}
     </div>
   )
 }

@@ -899,6 +899,28 @@ body:has(.bar-simpan) { --naik-bilah: 72px; }
   .kartu-proyek.is-sebelum::before, .kartu-proyek.is-sesudah::before { top: 0; bottom: 0; width: 4px; }
   .kartu-proyek.is-sebelum::before { left: -10px; } .kartu-proyek.is-sesudah::before { right: -10px; }
 }
+/* Beranda: yang perlu ditindaklanjuti dan realisasi tiap peran per sekolah */
+.tindak-baris { display: flex; align-items: center; gap: 12px; padding: 10px var(--space-4); }
+.tindak-baris + .tindak-baris, .realisasi-baris { border-top: 1px solid var(--border-subtle); }
+.tindak-baris > .badge { min-width: 92px; }
+.tindak-isi { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.realisasi-baris { display: grid; grid-template-columns: minmax(0, 1.1fr) repeat(3, minmax(0, 1fr)) 92px; align-items: center; gap: 8px 16px; padding: 12px var(--space-4); }
+.realisasi-kepala { border-top: 0; padding-block: 8px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.realisasi-kepala > :last-child, .realisasi-selisih { text-align: right; }
+.realisasi-kepala + ul > :first-child { border-top: 1px solid var(--border-subtle); }
+.realisasi-nama { overflow-wrap: anywhere; }
+.realisasi-nama:hover { text-decoration: underline; }
+.realisasi-sel { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.realisasi-sel > .num { width: 58px; white-space: nowrap; }
+.realisasi-label { display: none; width: 72px; font-size: 12px; color: var(--text-secondary); }
+@media (max-width: 899.98px) {
+  .tindak-baris { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .tindak-baris > .badge { grid-column: 1 / -1; justify-self: start; min-width: 0; }
+  .realisasi-kepala { display: none; }
+  .realisasi-baris { grid-template-columns: minmax(0, 1fr) auto; }
+  .realisasi-sel { grid-column: 1 / -1; order: 1; }
+  .realisasi-label { display: block; }
+}
 .ket-sentuh { display: none; }
 @media (hover: none) { .ket-sentuh { display: inline; } .ket-tetikus { display: none; } }
 /* Sejajar dengan dock di area isi */

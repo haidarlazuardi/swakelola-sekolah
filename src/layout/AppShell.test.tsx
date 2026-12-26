@@ -207,7 +207,7 @@ test('saklar panduan langkah berikutnya di sidebar: nyala bawaan, bisa dimatikan
 test('breadcrumb di halaman proyek memudahkan kembali ke halaman induk', () => {
   tampil('/proyek/p1/rab/backup')
   const jejak = screen.getByRole('navigation', { name: 'Breadcrumb' })
-  expect(within(jejak).getByRole('link', { name: 'Semua proyek' })).toHaveAttribute('href', '/')
+  expect(within(jejak).getByRole('link', { name: 'Semua proyek' })).toHaveAttribute('href', '/proyek')
   expect(within(jejak).getByRole('link', { name: 'SD Negeri Bantarjati 5' })).toHaveAttribute('href', '/proyek/p1')
   expect(within(jejak).getByRole('link', { name: 'RAB' })).toHaveAttribute('href', '/proyek/p1/rab')
   expect(within(jejak).getByText('Backup volume rencana')).toHaveAttribute('aria-current', 'page')

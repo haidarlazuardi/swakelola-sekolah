@@ -2,26 +2,21 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GalatMuat } from '../../layout/GalatMuat'
-import { JudulLipat, type Lipat } from '../../layout/KartuLipat'
 import type { Proyek } from '../../lib/db-types'
 import { formatTanggal } from '../../lib/format'
 import { DialogPeriksaCco } from '../cco/DialogPeriksaCco'
 import { useAnggotaKantor } from '../tim/api'
 import { useKeputusan } from './api-kendali'
 
-export function PerluKeputusan({ proyek, satu = false, l }: { proyek: Proyek[]; /** Di dalam satu proyek: nama sekolah tidak diulang, dan panel hilang bila kosong. */ satu?: boolean; /** Diisi bila panelnya bisa dibuka-tutup. */ l?: Lipat }) {
+export function PerluKeputusan({ proyek, satu = false }: { proyek: Proyek[]; /** Di dalam satu proyek: nama sekolah tidak diulang, dan panel hilang bila kosong. */ satu?: boolean }) {
   const { daftar, gagal } = useKeputusan(proyek, true)
   const nama = new Map((useAnggotaKantor().data ?? []).map((a) => [a.id, a.nama]))
   const [cco, setCco] = useState<{ id: string; proyekId: string } | null>(null)
   const dialog = cco && <DialogPeriksaCco proyekId={cco.proyekId} ccoId={cco.id} onTutup={() => setCco(null)} />
   if (satu && !daftar?.length && !gagal) return dialog
   return (
-    <section className={l?.kelas ?? 'card panel'} aria-label="Perlu keputusan">
-      <div className="panel-kepala">
-        <div className="mr-auto min-w-0">{l ? <JudulLipat judul="Perlu keputusan" l={l} /> : <h2 className="font-semibold">Perlu keputusan</h2>}</div>
-        {gagal && l?.lipat ? <span className="badge bad">Tidak bisa dimuat</span> : !!daftar?.length && <span className="badge warn">{daftar.length} menunggu</span>}
-      </div>
-      <div id={l?.idIsi} hidden={l?.lipat}>
+    <section className="card panel" aria-label="Perlu keputusan">
+      <div className="panel-kepala"><h2 className="font-semibold mr-auto">Perlu keputusan</h2>{!!daftar?.length && <span className="badge warn">{daftar.length} menunggu</span>}</div>
       {gagal ? <div className="panel-isi"><GalatMuat teks="Daftar keputusan tidak bisa dimuat." /></div>
         : !daftar ? <div className="panel-isi animate-pulse h-16" aria-label="Memuat daftar keputusan" />
         : !daftar.length ? <p className="panel-isi text-sm" style={{ color: 'var(--text-secondary)' }}>Tidak ada yang menunggu keputusan.</p> : (
@@ -42,7 +37,6 @@ export function PerluKeputusan({ proyek, satu = false, l }: { proyek: Proyek[]; 
           })}
         </ul>
       )}
-      </div>
       {dialog}
     </section>
   )
