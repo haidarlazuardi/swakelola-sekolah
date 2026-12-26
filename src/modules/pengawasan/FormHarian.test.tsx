@@ -50,7 +50,7 @@ test('tenaga pakai tombol +/−; realisasi volume ↔ persen dua arah dan tombol
   expect(screen.getByLabelText('Tukang')).toHaveValue('3')
   expect(screen.getByLabelText('Pekerja')).toHaveValue('5')
   await userEvent.type(screen.getByLabelText('Volume Pasangan bata'), '12,5')
-  expect(screen.getByLabelText('Persen Pasangan bata')).toHaveValue('12.5')
+  expect(screen.getByLabelText('Persen Pasangan bata')).toHaveValue('12,5')
   await userEvent.type(screen.getByLabelText('Persen Plester dinding'), '50')
   expect(screen.getByLabelText('Volume Plester dinding')).toHaveValue('25')
   await userEvent.click(screen.getByRole('button', { name: 'Isi sisa Plester dinding' }))

@@ -19,8 +19,9 @@ test('baris realisasi: s/d kemarin dari laporan lain sebelum tanggal ini, sisa d
 
 test('volume ↔ persen dua arah terhadap volume kontrak', () => {
   expect(volumeDariPersen('25', 100)).toBe('25')
-  expect(volumeDariPersen('12,5', 37.5)).toBe('4.6875')
-  expect(persenDariVolume('4.6875', 37.5)).toBe('12.5')
+  expect(volumeDariPersen('12,5', 37.5)).toBe('4,6875')
+  expect(persenDariVolume('4,6875', 37.5)).toBe('12,5')
+  expect(persenDariVolume('4.6875', 37.5)).toBe('12,5')
   expect(persenDariVolume('', 37.5)).toBe('')
   expect(volumeDariPersen('abc', 10)).toBe('')
 })

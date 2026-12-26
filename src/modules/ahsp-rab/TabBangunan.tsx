@@ -84,13 +84,15 @@ export function TabBangunan({ lembar, aktif, bolehUbah = false, kategoriBaru = t
   return (
     <div className="deret-tab" onKeyDown={panah}>
       <div className="tab-bangunan">
-        <div role="tablist" aria-label="Bangunan" className="flex">
+        {/* Tombol menu "⋮" duduk di antara tab, padahal tablist hanya boleh berisi tab: kepemilikannya ditulis lewat aria-owns */}
+        {bangunan.length > 0 && <div role="tablist" aria-label="Bangunan" aria-owns={bangunan.map((b) => `tab-${b.id}`).join(' ')} />}
+        <div className="flex">
           {bangunan.map((b, i) => {
             const buka = aktif === b.id
             const n = kurang.get(b.id) ?? 0
             return (
               <span key={b.id} role="presentation" className={`tab-berisi${buka ? ' is-active' : ''}`} onContextMenu={(e) => { if (bolehUbah) { e.preventDefault(); setMenu({ id: b.id, jangkar: e.currentTarget, titik: e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined }) } }}>
-                <button ref={buka ? tabAktif : undefined} type="button" role="tab" aria-selected={buka} className={`tab-garis${buka ? ' is-active' : ''}`} title={LABEL_KATEGORI[b.kategori]} onClick={() => onPilih(b.id)}>
+                <button id={`tab-${b.id}`} ref={buka ? tabAktif : undefined} type="button" role="tab" aria-selected={buka} className={`tab-garis${buka ? ' is-active' : ''}`} title={LABEL_KATEGORI[b.kategori]} onClick={() => onPilih(b.id)}>
                   <span className="tab-huruf">{hurufMenu(i)}</span> {b.nama}
                   {n > 0 && <span className="tab-titik" title={`${n} ${ketKurang}`}><span className="sr-only">, {n} {ketKurang}</span></span>}
                 </button>

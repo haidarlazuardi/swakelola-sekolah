@@ -11,6 +11,7 @@ import { usePengawasan } from './api-pengawasan'
 import { daftarMingguHarian, statusIsiMinggu, urutMinggu, type MingguHarian } from './harian-core'
 import { jumlahMinggu } from './progres-core'
 import { formatPersen, hariIniIso, ringkasProgres, volumeKontrak } from './ringkas'
+import { MintaTanggalMulai } from '../proyek/MintaTanggalMulai'
 
 const LABEL = { berjalan: 'Berjalan', terisi: 'Terisi', kosong: 'Kosong', akan: 'Akan datang' } as const
 const KELAS = { berjalan: 'info', terisi: 'ok', kosong: 'warn', akan: '' } as const
@@ -31,7 +32,7 @@ export function DaftarMinggu({ proyekId, boleh, aktif, sempit = false }: {
   const [akanBuka, setAkanBuka] = useState(false)
   const p = qP.data?.proyek
   if (!p || !qG.data) return null
-  if (!p.tanggal_mulai) return <p className="list-row text-sm" role="status">Isi tanggal mulai proyek supaya daftar minggu bisa dibuat.</p>
+  if (!p.tanggal_mulai) return <MintaTanggalMulai proyekId={proyekId} supaya="daftar minggu bisa dibuat" />
   const ring = qR.data?.komponen ? ringkasProgres(qR.data, qG.data, p, hariIniIso(), qC.data ? volumeKontrak(qC.data.cco, qC.data.item) : undefined) : null
   const minggu = daftarMingguHarian({
     mulai: p.tanggal_mulai, nMinggu: jumlahMinggu(p.durasi_hari ?? 120), hariIni: hariIniIso(),

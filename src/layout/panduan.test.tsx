@@ -12,7 +12,7 @@ const tampil = () => render(<MemoryRouter><ToastProvider><Pemicu /></ToastProvid
 beforeEach(() => localStorage.clear())
 
 test('setiap langkah berikutnya punya teks, label tombol, dan tujuan di proyek itu', () => {
-  expect(Object.keys(LANGKAH_BERIKUT)).toEqual(['rab-disahkan', 'harian-tersimpan', 'foto-eksisting', 'transaksi-tersimpan', 'backup-realisasi'])
+  expect(Object.keys(LANGKAH_BERIKUT)).toEqual(['rab-disahkan', 'foto-eksisting', 'transaksi-tersimpan', 'backup-realisasi'])
   expect(LANGKAH_BERIKUT['rab-disahkan'].ke('p1')).toBe('/proyek/p1/jadwal')
   expect(LANGKAH_BERIKUT['foto-eksisting'].ke('p1')).toBe('/proyek/p1/dokumen')
   expect(LANGKAH_BERIKUT['transaksi-tersimpan'].ke('p1', 't9')).toBe('/proyek/p1/keuangan/cetak/kuitansi/t9')

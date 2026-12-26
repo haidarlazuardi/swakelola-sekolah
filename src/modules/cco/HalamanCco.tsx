@@ -104,11 +104,11 @@ export function HalamanCco() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-lg font-semibold mr-auto">CCO / adendum</h1>
+        {boleh && !ubah && <button type="button" className="btn btn-primary" onClick={() => setBuka('baru')}>CCO baru</button>}
       </div>
       <p className="form-ket">Digunakan untuk: mengubah volume yang berbeda dari kontrak. Kontrak baru berubah setelah disetujui Team Leader.</p>
       {aktif && <p><span className="badge ok">Volume &amp; bobot CCO aktif</span></p>}
       {galat && <p className="field-error" role="alert">{galat}</p>}
-      {boleh && !ubah && <button type="button" className="btn btn-primary" onClick={() => setBuka('baru')}>CCO baru</button>}
       {ubah && (
         <FormCco key={`${ubah === 'baru' ? 'baru' : ubah.id}-${versi}`} proyekId={proyekId} fotoAwal={ubah === 'baru' ? [] : fotoPer(ubah.id)} fotoSiap={!!qF.data}
           tanggalLaporan={new Set((harian ?? []).map((h) => h.tanggal))} awal={ubah === 'baru' ? null : ubah} nomorBaru={nomorCco(qC.data.cco)}
@@ -222,7 +222,8 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
   const isian = JSON.stringify([nomor, tanggal, alasan, fotoUbah, vol, baru.map(({ kunci: _, ...b }) => b)])
   const [isianAwal] = useState(isian)
   const kotor = isian !== isianAwal
-  usePenjagaKeluar(kotor)
+  // Usulan yang sudah diajukan tetap usulan; selain itu disimpan sebagai draf
+  usePenjagaKeluar(kotor, { simpan: () => simpan(awal?.status === 'usulan' ? 'usulan' : 'draf') })
 
   const bangunan = daftarBangunan(lembar)
   const dibuka = bangunan.find((b) => b.id === tab) ?? bangunan[0]
@@ -248,17 +249,18 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
     if (kurang) { onTab(bangunanBaru(kurang)); return kurang.uraian.trim() ? `Lengkapi satuan dan volume "${kurang.uraian.trim()}"` : 'Tulis uraian pekerjaan baru' }
     return !draf && !rab.some(berubah) && !isiBaru.length ? 'Belum ada volume yang berubah' : null
   }
-  async function simpan(status: 'draf' | 'usulan') {
+  async function simpan(status: 'draf' | 'usulan'): Promise<boolean> {
     const salah = periksa(status === 'draf') ?? (!tanggal ? 'Isi tanggal CCO' : status === 'usulan' && !alasan.trim() ? 'Tulis alasan perubahan' : null)
     setGalat(salah)
-    if (salah) return
+    if (salah) return false
     setProses(true)
-    await onSimpan({ id: awal?.id, proyek_id: proyekId, nomor: nomor.trim(), tanggal, alasan: alasan.trim(), status, ...(fotoUbah ? { foto: fotoUbah } : {}) }, [
+    const id = await onSimpan({ id: awal?.id, proyek_id: proyekId, nomor: nomor.trim(), tanggal, alasan: alasan.trim(), status, ...(fotoUbah ? { foto: fotoUbah } : {}) }, [
       ...rab.filter((r) => Math.abs(volCco(r) - r.volume) > 1e-9).map((r) => ({ rab_item_id: r.id, uraian: r.uraian, satuan: r.satuan, volume_semula: r.volume, volume_menjadi: volCco(r), harga_satuan: r.harga })),
       ...isiBaru.map((b) => ({ rab_item_id: null, uraian: b.uraian.trim(), satuan: b.satuan.trim(), volume_semula: 0, volume_menjadi: keVol(b.volume) || 0, harga_satuan: hargaBaru(b), menu_id: bangunanBaru(b) || null })),
     ])
     setProses(false)
     setAjukan(false)
+    return id !== null
   }
   const bukaAjukan = () => { const s = periksa(false); setGalat(s); if (!s) setAjukan(true) }
 

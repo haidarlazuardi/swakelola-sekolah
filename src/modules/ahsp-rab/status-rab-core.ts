@@ -16,6 +16,9 @@ export function belumSiapDicek(o: { jumlahItem: number; tanpaAnalisa: number; ha
   return o.hargaLengkap ? null : 'Masih ada harga dasar yang belum diisi'
 }
 
+/** Banyaknya pekerjaan yang volumenya masih 0. Tidak menahan pengiriman, tapi selalu disebut sebelum RAB dikirim atau dikunci. */
+export const tanpaVolume = (item: { volume: number | string }[]): number => item.filter((i) => Number(i.volume) === 0).length
+
 export interface HakRab { ubah: boolean; minta: boolean; tarik: boolean; kembalikan: boolean; kunci: boolean; buka: boolean }
 
 export function hakRab(o: { tahap: TahapRab; jabatan: Jabatan[]; teamLeader: boolean; lapanganMulai: boolean }): HakRab {

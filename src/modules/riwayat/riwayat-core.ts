@@ -1,4 +1,6 @@
 // Riwayat perubahan (audit trail): label, ringkasan isi, dan aturan "Urungkan" (logika murni).
+import { formatTanggal } from '../../lib/format'
+
 export interface Riwayat {
   id: number
   proyek_id: string | null
@@ -111,6 +113,38 @@ export const MODUL_RIWAYAT: { id: string; label: string; tabel: string[] }[] = [
 
 /** Kolom isian yang diubah (dipakai untuk membaca nilai sekarang sebelum urungkan). */
 export const kolomIsian = (r: Riwayat) => Object.keys(isian(r.data_lama))
+
+type Isi = Record<string, unknown>
+const teksIsi = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+const tgl = (v: unknown) => (teksIsi(v) ? formatTanggal(String(v).slice(0, 10)) : undefined)
+const satuKolom = (kolom: string) => ({ kolom, nama: (d: Isi) => teksIsi(d[kolom]) })
+/** Entri "tambah" tidak menyimpan isinya: namanya dibaca dari data yang sekarang, lewat kolom ini. */
+export const SUMBER_NAMA: Record<string, { kolom: string; nama: (d: Isi) => string | undefined }> = {
+  transaksi: satuKolom('uraian'), pengeluaran_aktual: satuKolom('uraian'), cco_item: satuKolom('uraian'), transport: satuKolom('kegiatan'),
+  ...Object.fromEntries(['berkas_proyek', 'material_mutasi', 'pekerja', 'pelaksana', 'foto_grup', 'harian_alat', 'harian_material', 'transport_penerima', 'pbj_item', 'pbj_penyedia', 'pejabat_proyek'].map((t) => [t, satuKolom('nama')])),
+  foto: { kolom: 'keterangan,diambil_pada', nama: (d) => teksIsi(d.keterangan) ?? tgl(d.diambil_pada) },
+  laporan_harian: { kolom: 'tanggal', nama: (d) => tgl(d.tanggal) },
+  bayar_upah: { kolom: 'dari,sampai', nama: (d) => [tgl(d.dari), tgl(d.sampai)].filter(Boolean).join(' sampai ') || undefined },
+  cco: { kolom: 'nomor', nama: (d) => (d.nomor ? `Nomor ${d.nomor}` : undefined) },
+  jadwal_revisi: { kolom: 'nomor', nama: (d) => (d.nomor ? `Nomor ${d.nomor}` : undefined) },
+}
+export const kunciNama = (r: Pick<Riwayat, 'tabel' | 'baris_id'>) => `${r.tabel}:${r.baris_id}`
+
+/** Nama yang sudah ikut tersimpan di entri riwayatnya. */
+export function namaDariIsi(r: Riwayat): string | undefined {
+  const d = r.data_lama ?? r.data_baru ?? {}
+  return teksIsi(d.uraian) ?? teksIsi(d.nama) ?? teksIsi(d.nama_sekolah) ?? teksIsi(d.judul)
+}
+
+/** Baris yang namanya perlu dicari, per tabel dan tanpa pengulangan. */
+export function perluNama(rs: Riwayat[]): Map<string, string[]> {
+  const per = new Map<string, Set<string>>()
+  for (const r of rs) {
+    if (r.aksi === 'hapus' || !SUMBER_NAMA[r.tabel] || namaDariIsi(r)) continue
+    per.set(r.tabel, (per.get(r.tabel) ?? new Set()).add(r.baris_id))
+  }
+  return new Map([...per].map(([t, ids]) => [t, [...ids]]))
+}
 
 /** Entri "ubah" yang hanya menyentuh kolom sistem (mis. perapian data) tidak ditampilkan. */
 export const tampilkanRiwayat = (r: Riwayat) => r.aksi !== 'ubah' || ringkasPerubahan(r).length > 0

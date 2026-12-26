@@ -19,6 +19,8 @@ export function GridJadwal(p: {
   jadwal: JadwalBaru[]
   nMinggu: number
   mode: 'klik' | 'angka' | 'baca'
+  /** Kelonggaran item (minggu penuh, 0 = kritis); diisi = jalur kritis ditandai. */
+  longgar?: Map<string, number>
   onUbah: (j: JadwalBaru) => void
   /** Item yang semua minggunya dimatikan (jadwalnya dihapus). */
   onHapus?: (itemId: string) => void
@@ -68,6 +70,7 @@ export function GridJadwal(p: {
             <th scope="col" className="p-2 text-right">Bobot (%)</th>
             <th scope="col" className="p-2 text-center">Mulai</th>
             <th scope="col" className="p-2 text-center">Selesai</th>
+            {p.longgar && <th scope="col" className="p-2 text-center">Longgar</th>}
             {minggu.map((m) => <th key={m} scope="col" className="p-1 text-center num tengah" style={{ minWidth: 56 }}>M{m}</th>)}
           </tr>
         </thead>
@@ -81,7 +84,7 @@ export function GridJadwal(p: {
                 <tr className="baris-ruang" aria-label={mn.nama}>
                   <th scope="row" className="p-2 text-left font-semibold">{mn.nama}</th>
                   <td className="p-2 num font-semibold">{dua(bobotMenu)}</td>
-                  <td /><td />
+                  <td /><td />{p.longgar && <td />}
                   {minggu.map((m) => {
                     const v = isi.reduce((s, i) => s + i.bobot * (porsi.get(i.id)?.get(m) ?? 0), 0)
                     return <td key={m} className="p-1 num text-xs">{v > 0 ? tiga(v) : ''}</td>
@@ -90,6 +93,8 @@ export function GridJadwal(p: {
                 {isi.map((i) => {
                   const j = per.get(i.id)
                   const pm = porsi.get(i.id)
+                  const longgar = p.longgar?.get(i.id)
+                  const kritis = longgar === 0 ? ' is-kritis' : ''
                   return (
                     <tr key={i.id} aria-label={i.uraian}>
                       <td className="p-2">
@@ -109,13 +114,14 @@ export function GridJadwal(p: {
                       <td className="p-2 num">{dua(i.bobot)}</td>
                       <td className="p-2 num text-center">{j ? Math.min(...j.minggu) : '—'}</td>
                       <td className="p-2 num text-center">{j ? Math.max(...j.minggu) : '—'}</td>
+                      {p.longgar && <td className="p-2 text-center">{longgar === undefined ? '—' : longgar === 0 ? <span className="badge bad">Kritis</span> : <span className="num">{longgar} minggu</span>}</td>}
                       {minggu.map((m) => {
                         const nyala = !!pm?.has(m)
                         const nilai = nyala ? tiga(i.bobot * pm!.get(m)!) : ''
                         if (p.mode === 'klik') {
                           return (
                             <td key={m} className="p-0">
-                              <button type="button" className={`sel-minggu${nyala ? ' is-on' : ''}`} aria-pressed={nyala}
+                              <button type="button" className={`sel-minggu${nyala ? ` is-on${kritis}` : ''}`} aria-pressed={nyala}
                                 aria-label={`${i.uraian} minggu ${m}`} onClick={() => klik(i, m)}>{nilai}</button>
                             </td>
                           )
@@ -123,14 +129,14 @@ export function GridJadwal(p: {
                         if (p.mode === 'angka' && nyala) {
                           return (
                             <td key={m} className="p-0">
-                              <input className="sel-minggu-isian num" inputMode="decimal" aria-label={`Bobot ${i.uraian} minggu ${m}`}
+                              <input className={`sel-minggu-isian num${kritis}`} inputMode="decimal" aria-label={`Bobot ${i.uraian} minggu ${m}`}
                                 value={nilaiKetik(i, m)}
                                 onChange={(e) => { const v = e.target.value.replace(/[^\d.,]/g, ''); setKetik((k) => ({ ...k, [i.id]: { ...k[i.id], [m]: v } })) }}
                                 onBlur={() => terapkan(i)} onKeyDown={(e) => { if (e.key === 'Enter') terapkan(i) }} />
                             </td>
                           )
                         }
-                        return <td key={m} className={`p-1 num text-xs text-center${nyala ? ' sel-minggu-baca' : ''}`}>{nilai}</td>
+                        return <td key={m} className={`p-1 num text-xs text-center${nyala ? ` sel-minggu-baca${kritis}` : ''}`}>{nilai}</td>
                       })}
                     </tr>
                   )
@@ -141,11 +147,11 @@ export function GridJadwal(p: {
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row" className="p-2 text-left" colSpan={4}>Rencana mingguan (%)</th>
+            <th scope="row" className="p-2 text-left" colSpan={p.longgar ? 5 : 4}>Rencana mingguan (%)</th>
             {mingguan.map((v, i) => <td key={i} className="p-1 num text-xs text-center">{dua(v)}</td>)}
           </tr>
           <tr>
-            <th scope="row" className="p-2 text-left" colSpan={4}>Rencana kumulatif (%)</th>
+            <th scope="row" className="p-2 text-left" colSpan={p.longgar ? 5 : 4}>Rencana kumulatif (%)</th>
             {kumulatif.map((v, i) => <td key={i} className="p-1 num text-xs text-center font-semibold">{dua(v)}</td>)}
           </tr>
         </tfoot>

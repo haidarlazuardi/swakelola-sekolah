@@ -15,7 +15,9 @@ import { JudulDok } from './TeksUbah'
 
 const dua = (n: number) => n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const angka = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 })
-const LEBAR = [4.5, 14.5, 17, 9.5, 10.5, 6.4, 6.4, 6.4, 6.4, 6.4, 6.4, 9.5, 9.5, 23, 5, 5, 5, 5, 5, 5, 5.8, 6.5, 10.6, 11.6]
+const LEBAR = [4, 15.5, 19.5, 10, 11.6, 6.3, 6.3, 6.3, 6.3, 6.3, 6.3, 9.5, 12.5, 24.5, 5.7, 5.7, 5.7, 5.7, 5.7, 5.7, 6.4, 7.2, 11.4, 12]
+// Kolom pertama tiap kelompok (tahap 2, tahap 1, perhitungan, total, bobot) dibatasi garis tebal
+const AWAL_KELOMPOK = [5, 13, 14, 21, 22]
 const HURUF_KELAS = ['Tdk Rusak', 'Sangat Ringan', 'Ringan', 'Sedang', 'Berat', 'Sangat Berat', 'Komponen Tdk Sesuai / Tdk Ada']
 const besar = (t: string) => t.replace(/\b[a-z]/g, (h) => h.toUpperCase())
 
@@ -48,7 +50,6 @@ function Lembar({ f, banyakLantai, proyek, pejabat }: { f: FormKerusakan; banyak
     'NUP (No Urut Perolehan)': ['Tanggal Survei', formatTanggal(f.tanggal_survei)], 'Kabupaten/Kota': ['Provinsi', proyek.provinsi ?? ''],
     'Luas Bangunan': ['Jumlah Lantai', idn.jumlah_lantai ? String(idn.jumlah_lantai) : ''],
   }
-  const warna = { 'Rusak berat': 'berat', 'Rusak sedang': 'sedang', 'Rusak ringan': 'ringan', 'Tidak ada kerusakan': 'ringan' } as const
   const bahaya = h.keselamatan === 'membahayakan' || h.keselamatan === 'tidak-membahayakan' ? besar(TEKS_KESELAMATAN[h.keselamatan]) : 'Cek Kerusakan Komponen Lain'
   return (
     <div className="fk">
@@ -61,7 +62,7 @@ function Lembar({ f, banyakLantai, proyek, pejabat }: { f: FormKerusakan; banyak
         ))}</tbody>
       </table>
       <table className="fk-tabel" aria-label="Penilaian kerusakan">
-        <colgroup>{LEBAR.map((w, i) => <col key={i} style={{ width: `${(w / LEBAR.reduce((a, b) => a + b, 0)) * 100}%` }} />)}</colgroup>
+        <colgroup>{LEBAR.map((w, i) => <col key={i} className={AWAL_KELOMPOK.includes(i) ? 'fk-batas-kolom' : undefined} style={{ width: `${(w / LEBAR.reduce((a, b) => a + b, 0)) * 100}%` }} />)}</colgroup>
         <thead>
           <tr>
             <th rowSpan={4}>NO</th><th rowSpan={4}>SISTEM</th><th rowSpan={4}>KOMPONEN</th><th rowSpan={4}>SATUAN</th><th rowSpan={4}>VOLUME SELURUH KOMPONEN</th>
@@ -71,7 +72,7 @@ function Lembar({ f, banyakLantai, proyek, pejabat }: { f: FormKerusakan; banyak
           </tr>
           <tr><th rowSpan={2} className="fk-kecil">{HURUF_KELAS[0]}</th><th colSpan={5}>Rusak, dengan Tingkat Kerusakan:</th><th rowSpan={2} className="fk-kecil">{HURUF_KELAS[6]}</th><th rowSpan={3}>Keterangan</th>
             {KELAS_FORM.map((x, n) => <th key={x.label} rowSpan={2}>{n + 1}</th>)}<th rowSpan={3}>TOTAL</th></tr>
-          <tr>{HURUF_KELAS.slice(1, 6).map((x) => <th key={x} className="fk-kecil">{x}</th>)}</tr>
+          <tr className="fk-kelas">{HURUF_KELAS.slice(1, 6).map((x) => <th key={x} className="fk-kecil">{x}</th>)}</tr>
           <tr>{KELAS_FORM.map((x, n) => <th key={x.label}>{n + 1}</th>)}{KELAS_FORM.map((x) => <th key={x.label} className="fk-kecil" style={{ fontWeight: 400 }}>{dua(x.faktor)}</th>)}</tr>
           <tr className="fk-nomor">{LEBAR.map((_, n) => <th key={n}>{n === 12 ? '' : `(${n < 12 ? n + 1 : n})`}</th>)}</tr>
         </thead>
@@ -81,35 +82,38 @@ function Lembar({ f, banyakLantai, proyek, pejabat }: { f: FormKerusakan; banyak
             const awal = r === 0 || h.komponen[r - 1].def.sistem !== d.sistem
             const banyak = KOMPONEN_FORM.filter((x) => x.sistem === d.sistem).length
             const pct = d.satuan === '%'
+            const kosong = k.periksa === 'kosong' || k.periksa === 'volume-kosong'
             return (
-              <tr key={d.kode}>
-                {awal && <><td rowSpan={banyak}>{['Struktur', 'Arsitektur', 'Utilitas'].indexOf(d.sistem) + 1}</td><td rowSpan={banyak} className="kiri">{d.sistem.toUpperCase()}</td></>}
+              <tr key={d.kode} className={awal ? 'fk-awal' : undefined}>
+                {awal && <><td rowSpan={banyak}>{['Struktur', 'Arsitektur', 'Utilitas'].indexOf(d.sistem) + 1}</td><td rowSpan={banyak}>{d.sistem.toUpperCase()}</td></>}
                 <td className="kiri">{d.nama}</td><td>{d.satuan}</td>
-                <td className={d.pilihan || pct ? undefined : 'fk-isi'}>{d.pilihan ? '' : pct ? '100%' : k.isian.volume ? angka(k.isian.volume) : ''}</td>
-                {d.pilihan ? <td colSpan={8} className="fk-isi">{d.pilihan[k.isian.pilihan ?? -1] ?? ''}</td> : <>
-                  {KELAS_FORM.map((x, n) => <td key={x.label} className="fk-isi">{k.bagian[n] ? pct ? persen(k.bagian[n]) : angka(k.isian.kelas![n]) : ''}</td>)}
-                  <td>{teksPeriksa(k)}</td>
+                <td>{d.pilihan ? '' : pct ? '100%' : k.isian.volume ? angka(k.isian.volume) : ''}</td>
+                {d.pilihan ? <td colSpan={8} className="fk-kalimat">{d.pilihan[k.isian.pilihan ?? -1] ?? ''}</td> : <>
+                  {KELAS_FORM.map((x, n) => <td key={x.label}>{k.bagian[n] ? pct ? persen(k.bagian[n]) : angka(k.isian.kelas![n]) : ''}</td>)}
+                  <td>{kosong ? 'Belum diisi' : teksPeriksa(k)}</td>
                 </>}
                 <td>{k.keselamatan ? TEKS_KESELAMATAN[k.keselamatan] : ''}</td>
-                {d.pilihan ? <td colSpan={7} className="fk-hitung" /> : KELAS_FORM.map((x, n) => <td key={x.label} className="fk-hitung fk-kecil">{dua(k.bagian[n] * x.faktor * (pct ? 100 : 1))}</td>)}
-                <td className="fk-hitung"><strong>{persen(k.tingkat, 0, 0)}</strong></td><td className="fk-hitung">{persen(d.bobot / 100, 2)}</td><td className="fk-hitung">{persen(k.sumbangan, 2)}</td>
+                {d.pilihan ? <td colSpan={7} /> : KELAS_FORM.map((x, n) => <td key={x.label} className="fk-kecil">{k.bagian[n] && x.faktor ? dua(k.bagian[n] * x.faktor * (pct ? 100 : 1)) : '-'}</td>)}
+                <td className="fk-hitung"><strong>{kosong ? '-' : persen(k.tingkat, 0, 0)}</strong></td><td>{persen(d.bobot / 100, 2)}</td><td className="fk-hitung">{kosong ? '-' : persen(k.sumbangan, 2)}</td>
               </tr>
             )
           })}
         </tbody>
-        <tfoot><tr><td colSpan={5} /><td colSpan={7} /><td /><td style={{ background: 'var(--kertas-sorot)' }}>{bahaya}</td>
+        <tfoot><tr><td colSpan={13} /><td className="fk-bahaya">{bahaya}</td>
           <td colSpan={9} style={{ textAlign: 'right' }}>TOTAL NILAI KERUSAKAN<br />MASSA BANGUNAN / RUANGAN =</td><td className="fk-hitung">{persen(h.total, 2)}</td></tr></tfoot>
       </table>
       <div className="fk-kesimpulan"><span className="fk-hitung">KESIMPULAN TINGKAT KERUSAKAN<br />MASSA BANGUNAN / RUANGAN =</span>
-        <span style={h.kesimpulan ? { background: `var(--kertas-${warna[h.kesimpulan]})` } : undefined}>{h.kesimpulan ? besar(h.kesimpulan) : 'Belum Lengkap'}</span></div>
+        <span>{h.kesimpulan ? besar(h.kesimpulan) : 'Belum Lengkap'}</span></div>
       <div className="fk-bawah">
         <div>
           <div className="fk-sketsa"><p>SKETSA DENAH BANGUNAN</p>{f.sketsa_path && <GambarBerkas path={f.sketsa_path} alt="Sketsa denah bangunan" />}</div>
-          <p style={{ marginTop: '2mm' }}>Note :<br />* : Dinas PU/Dinas yang menangani Bangunan Gedung</p>
+          <div className="fk-kaki">
+            <p>Note :<br />* : Dinas PU/Dinas yang menangani Bangunan Gedung</p>
+            <div className="fk-batas"><p style={{ textAlign: 'center', fontWeight: 700, textDecoration: 'underline' }}>Tingkat Kerusakan</p>
+              <dl><dt>Ringan</dt><dd>: ≤ 30%</dd><dt>Sedang</dt><dd>: &gt; 30% - 45%</dd><dt>Berat</dt><dd>: &gt; 45%</dd></dl></div>
+          </div>
         </div>
         <div>
-          <div className="fk-batas"><p style={{ textAlign: 'center', fontWeight: 700, textDecoration: 'underline' }}>Tingkat Kerusakan</p>
-            <dl><dt>Ringan</dt><dd>: ≤ 30%</dd><dt>Sedang</dt><dd>: &gt; 30% - 45%</dd><dt>Berat</dt><dd>: &gt; 45%</dd></dl></div>
           <BlokTandaTangan tumpuk pejabat={pejabat} kolom={[
             { pengantar: 'TIM SURVEI :', judul: 'Petugas Survey', nama: idn.petugas || undefined },
             { pengantar: 'MENYETUJUI', judul: 'Dinas PU Kab/Kota/Provinsi/Yayasan Bagi Sekolah Swasta*' },

@@ -14,11 +14,7 @@
     --kepala-tabel-garis: rgba(255, 255, 255, 0.28);
     --baris-ruang: #C5E2EB;
     --baris-judul: #E9F2F9;
-    --bg-grid-line: rgba(15, 23, 42, 0.055);
-    --bg-glow-top: rgba(220, 230, 248, 0.28);
-    --bg-glow-mid: rgba(108, 143, 216, 0.24);
-    --bg-glow-deep: rgba(30, 58, 138, 0.34);
-    --bg-glow-orb: rgba(59, 130, 246, 0.26);
+    --bg-gelombang: rgba(108, 143, 216, 0.24);
     --border-subtle: rgba(2, 69, 122, 0.24);
     --border-control: rgba(2, 69, 122, 0.60);
     --text-primary: #0F2338;
@@ -77,11 +73,7 @@
     --kepala-tabel-garis: rgba(240, 246, 250, 0.22);
     --baris-ruang: #1C4257;
     --baris-judul: #16293D;
-    --bg-grid-line: rgba(148, 163, 184, 0.07);
-    --bg-glow-top: rgba(30, 58, 138, 0.08);
-    --bg-glow-mid: rgba(30, 58, 138, 0.22);
-    --bg-glow-deep: rgba(59, 130, 246, 0.24);
-    --bg-glow-orb: rgba(59, 130, 246, 0.20);
+    --bg-gelombang: rgba(30, 58, 138, 0.22);
     --border-subtle: rgba(151, 202, 219, 0.28);
     --border-control: rgba(151, 202, 219, 0.50);
     --text-primary: #F0F6FA;
@@ -154,11 +146,7 @@
     --kepala-tabel-garis: rgba(253, 246, 227, 0.28);
     --baris-ruang: #E1E4BD;
     --baris-judul: #EAEDC8;
-    --bg-grid-line: rgba(60, 72, 65, 0.05);
-    --bg-glow-top: rgba(234, 237, 200, 0.28);
-    --bg-glow-mid: rgba(167, 192, 128, 0.22);
-    --bg-glow-deep: rgba(131, 192, 146, 0.30);
-    --bg-glow-orb: rgba(167, 192, 128, 0.26);
+    --bg-gelombang: rgba(167, 192, 128, 0.22);
     --border-subtle: rgba(60, 72, 65, 0.34);
     --border-control: rgba(60, 72, 65, 0.64);
     --text-primary: #2D353B;
@@ -220,11 +208,7 @@
     --kepala-tabel-garis: rgba(253, 246, 227, 0.24);
     --baris-ruang: #425047;
     --baris-judul: #343F44;
-    --bg-grid-line: rgba(211, 198, 170, 0.045);
-    --bg-glow-top: rgba(66, 80, 71, 0.10);
-    --bg-glow-mid: rgba(66, 80, 71, 0.30);
-    --bg-glow-deep: rgba(131, 192, 146, 0.16);
-    --bg-glow-orb: rgba(167, 192, 128, 0.12);
+    --bg-gelombang: rgba(66, 80, 71, 0.30);
     --border-subtle: rgba(211, 198, 170, 0.28);
     --border-control: rgba(211, 198, 170, 0.52);
     --text-primary: #E6E2CC;
@@ -275,11 +259,7 @@
     --kepala-tabel-garis: rgba(255, 255, 255, 0.28);
     --baris-ruang: #DAE8C0;
     --baris-judul: #EBF3DB;
-    --bg-grid-line: rgba(47, 75, 34, 0.055);
-    --bg-glow-top: rgba(226, 236, 205, 0.28);
-    --bg-glow-mid: rgba(160, 190, 105, 0.24);
-    --bg-glow-deep: rgba(76, 115, 40, 0.30);
-    --bg-glow-orb: rgba(140, 178, 80, 0.26);
+    --bg-gelombang: rgba(160, 190, 105, 0.24);
     --border-subtle: rgba(47, 75, 34, 0.34);
     --border-control: rgba(47, 75, 34, 0.62);
     --text-primary: #1B2A14;
@@ -341,11 +321,7 @@
     --kepala-tabel-garis: rgba(244, 248, 236, 0.22);
     --baris-ruang: #37502A;
     --baris-judul: #212F18;
-    --bg-grid-line: rgba(183, 208, 138, 0.06);
-    --bg-glow-top: rgba(76, 115, 40, 0.08);
-    --bg-glow-mid: rgba(76, 115, 40, 0.20);
-    --bg-glow-deep: rgba(110, 150, 60, 0.22);
-    --bg-glow-orb: rgba(140, 178, 80, 0.18);
+    --bg-gelombang: rgba(76, 115, 40, 0.20);
     --border-subtle: rgba(183, 208, 138, 0.28);
     --border-control: rgba(183, 208, 138, 0.50);
     --text-primary: #F3F7EA;
@@ -388,13 +364,10 @@
     --ink: #000000;
     --ink-line: #000000;
     --paper-shade: #F1F5F9;
-    /* Formulir penilaian kerusakan (dokumen cetak): warna sel mengikuti Excel */
-    --kertas-isian: #FFF2CC;
-    --kertas-hitung: #D9D9D9;
-    --kertas-sorot: #FFFF00;
-    --kertas-berat: #FFAFAF;
-    --kertas-sedang: #FFE699;
-    --kertas-ringan: #C6E0B4;
+    /* Formulir penilaian kerusakan (dokumen cetak): cream dinas untuk kepala tabel dan kolom hasil */
+    --kertas-kepala: #EBDDC0;
+    --kertas-hitung: #F8F2E4;
+    --kertas-garis: #57534E;
     /* Jadwal pelaksanaan klasik (dokumen cetak) */
     --jadwal-batang: #CBD5E1;
     --kurva-rencana: #1D4ED8;

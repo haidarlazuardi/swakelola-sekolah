@@ -33,4 +33,8 @@ test('cetak semua: urut lantai; form belum lengkap tidak diberi kesimpulan', () 
   tampil()
   expect(screen.getAllByText(/^Gedung B, Lantai/).map((x) => x.textContent)).toEqual(['Gedung B, Lantai 1', 'Gedung B, Lantai 2'])
   expect(screen.getByText('Belum Lengkap')).toBeInTheDocument()
+  // Komponen kosong dicetak strip, bukan 0% yang terbaca sebagai hasil penilaian
+  const kolom = within(screen.getAllByRole('table', { name: 'Penilaian kerusakan' })[1]).getByText('Kolom').closest('tr')!
+  expect(kolom).toHaveTextContent('Belum diisi')
+  expect(kolom.lastElementChild).toHaveTextContent(/^-$/)
 })

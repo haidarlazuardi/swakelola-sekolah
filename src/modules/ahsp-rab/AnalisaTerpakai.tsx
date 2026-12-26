@@ -1,8 +1,8 @@
-// Analisa yang dipakai di RAB satu proyek, dengan harga satuan yang sama persis dengan di RAB. Hanya baca: analisa
-// dipilih di RAB dan isinya diubah di kumpulan analisanya.
+// Analisa yang dipakai di RAB satu proyek, dengan harga satuan yang sama persis dengan di RAB. Selama RAB
+// masih draf, perencana bisa menambah dan mengubah analisa langsung dari sini (useKelolaAnalisa).
 import { Fragment, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { GalatMuat } from '../../layout/GalatMuat'
 import { aksiAda } from '../../layout/MenuAksi'
 import { usePilihBaris } from '../../layout/PilihBaris'
@@ -13,6 +13,7 @@ import type { AhspLengkap } from './api-pustaka'
 import { useRab } from './api-rab'
 import { tanpaAnalisa } from './lembar-core'
 import { TabelAnalisa } from './TabelAnalisa'
+import { useKelolaAnalisa } from './useKelolaAnalisa'
 
 export function AnalisaTerpakai({ proyekId, ahsp, pustaka }: { proyekId: string; ahsp: AhspLengkap[] | undefined; pustaka: Pustaka[] }) {
   const q = useRab(proyekId)
@@ -31,6 +32,7 @@ export function AnalisaTerpakai({ proyekId, ahsp, pustaka }: { proyekId: string;
       })
       .sort((a, b) => a.nomor - b.nomor)
   }, [q.data])
+  const kelola = useKelolaAnalisa(proyekId, q.data, setBuka)
   const navigate = useNavigate()
   const per = useMemo(() => new Map(ahsp?.map((a) => [a.id, a])), [ahsp])
   const custom = new Set(pustaka.filter((x) => x.jenis === 'custom').map((x) => x.id))
@@ -38,6 +40,7 @@ export function AnalisaTerpakai({ proyekId, ahsp, pustaka }: { proyekId: string;
   const pilihan = usePilihBaris({
     urut: isi.map((t) => t.ahsp_id), sebutan: 'analisa', label: (id) => per.get(id)?.uraian ?? dariId(id).uraian,
     aksi: (id) => aksiAda({ label: buka === id ? 'Tutup rincian' : 'Lihat rincian', jalankan: () => setBuka(buka === id ? null : id) },
+      kelola.boleh && per.has(id) && { label: 'Ubah analisa', jalankan: () => kelola.ubah(per.get(id)!, dariId(id).itemIds) },
       per.has(id) && { label: 'Buka kumpulan analisanya', jalankan: () => navigate(`/proyek/${proyekId}/analisa/${per.get(id)!.pustaka_id}`) }),
     salin: {
       kepala: ['Kode', 'Uraian', 'Sumber', 'Satuan', 'Dipakai di (pekerjaan)', 'Harga Satuan (Rp)'],
@@ -49,13 +52,23 @@ export function AnalisaTerpakai({ proyekId, ahsp, pustaka }: { proyekId: string;
 
   const belum = q.data.item.filter(tanpaAnalisa).length
   const keRab = <Link to={`/proyek/${proyekId}/rab`} className="btn btn-sm ml-auto">Buka RAB</Link>
+  const tombolTambah = kelola.boleh && <button type="button" className="btn btn-sm" onClick={kelola.tambah}><Plus aria-hidden strokeWidth={1.75} size={15} />Tambah analisa</button>
   if (!isi.length) {
-    return <div className="list-row flex flex-wrap items-center gap-2 text-sm"><span>Belum ada analisa yang dipakai. Pilih analisa di kolom Harga Satuan pada RAB.</span>{keRab}</div>
+    return (
+      <div className="space-y-2">
+        <div className="list-row flex flex-wrap items-center gap-2 text-sm"><span className="mr-auto">Belum ada analisa yang dipakai. Pilih analisa di kolom Harga Satuan pada RAB.</span>{tombolTambah}{keRab}</div>
+        {kelola.lapisan}
+      </div>
+    )
   }
   return (
     <div className="card panel">
       {pilihan.lapisan}
-      <div className="bilah-alat justify-end">{pilihan.tombol()}</div>
+      {kelola.lapisan}
+      <div className="bilah-alat justify-end">
+        {kelola.alasan && <span className="mr-auto" style={{ color: 'var(--text-secondary)' }}>{kelola.alasan}</span>}
+        {pilihan.tombol()}{tombolTambah}
+      </div>
       <div className="overflow-x-auto">
         <table className="tabel tabel-rupiah tabel-isian text-sm" style={{ width: '100%', minWidth: 860 }} aria-label="Analisa yang dipakai di RAB">
           <thead>
@@ -90,10 +103,11 @@ export function AnalisaTerpakai({ proyekId, ahsp, pustaka }: { proyekId: string;
                     <tr>
                       <td colSpan={6 + pilihan.kolom} className="kiri space-y-3">
                         <div className="flex flex-wrap items-start gap-2">
-                          <div className="mr-auto">
+                          <div className="w-full sm:w-auto sm:mr-auto">
                             <p className="font-semibold">Dipakai di pekerjaan</p>
                             <ul>{pekerjaan.map((x) => <li key={x.id}>{x.uraian} <span style={{ color: 'var(--text-secondary)' }}>({x.ruang})</span></li>)}</ul>
                           </div>
+                          {a && kelola.boleh && <button type="button" className="btn btn-sm" onClick={() => kelola.ubah(a, t.itemIds)}>Ubah analisa</button>}
                           {a && <Link to={`/proyek/${proyekId}/analisa/${a.pustaka_id}`} className="btn btn-sm">Buka kumpulan analisanya</Link>}
                         </div>
                         <TabelAnalisa a={t} judul={nama} satuan={satuan} tkdn={!!q.data.pengaturan?.tkdn_aktif} />

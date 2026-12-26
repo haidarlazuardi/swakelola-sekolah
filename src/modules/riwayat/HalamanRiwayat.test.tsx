@@ -7,7 +7,7 @@ import { ToastProvider } from '../../layout/Toast'
 import { HalamanRiwayat } from './HalamanRiwayat'
 import * as api from './api-riwayat'
 
-vi.mock('./api-riwayat', () => ({ useRiwayat: vi.fn(), urungkanRiwayat: vi.fn() }))
+vi.mock('./api-riwayat', () => ({ useRiwayat: vi.fn(), urungkanRiwayat: vi.fn(), useNamaBaris: () => ({ data: new Map([['foto:f1', 'Pondasi sisi kiri']]) }) }))
 vi.mock('../proyek/api', () => ({ useProyek: () => ({ data: { proyek: { id: 'p1', nama_sekolah: 'SDN 1 Merdeka' }, pejabat: [] } }) }))
 vi.mock('../tim/api', () => ({ useAnggotaKantor: () => ({ data: [{ id: 'u1', nama: 'Budi' }] }) }))
 vi.mock('../ahsp-rab/api-rab', () => ({ useRab: () => ({ data: { menu: [{ id: 'm1', nama: 'Ruang Kelas' }], item: [{ id: 'i1', uraian: 'Pasangan bata' }] } }) }))
@@ -32,6 +32,7 @@ test('daftar perubahan per hari: siapa, jabatan, modul & nama baris, nilai lama 
   expect(ubah).toHaveTextContent('Ubah')
   expect(ubah).toHaveTextContent('Item RAB · Pasangan bata')
   expect(ubah).toHaveTextContent('Volume: 10 → 12,5')
+  expect(daftar).toHaveTextContent('Foto · Pondasi sisi kiri')
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toHaveLength(2)
 })
 

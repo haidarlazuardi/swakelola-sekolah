@@ -44,7 +44,7 @@ export function DialogUang({ proyek, uang, lama, awal: mulai, onTutup, onSimpan 
   const kamera = useRef<HTMLInputElement>(null)
   const berkas = useRef<HTMLInputElement>(null)
   const kotor = bukti !== undefined || (Object.keys(awal) as (keyof FormUang)[]).some((k) => f[k] !== awal[k])
-  usePenjagaKeluar(kotor)
+  usePenjagaKeluar(kotor, { simpan: () => simpan(false) })
   useEffect(() => {
     if (!bukti?.type.startsWith('image/') || !URL.createObjectURL) { setGambar(null); return }
     const u = URL.createObjectURL(bukti)
@@ -63,20 +63,21 @@ export function DialogUang({ proyek, uang, lama, awal: mulai, onTutup, onSimpan 
   }
   const tutup = async () => { if (!proses && (!kotor || await tanya('Tutup tanpa menyimpan?', { ya: 'Tutup' }))) onTutup() }
 
-  async function simpan(lagi: boolean) {
+  async function simpan(lagi: boolean): Promise<boolean> {
     const h = periksaUang(f)
     setGalat(h.galat); setGagal(null)
     if (h.galat.tanggal) setRincian(true)
-    if (!h.isi) return
+    if (!h.isi) return false
     setProses(true)
     try {
       await simpanUang({ ...h.isi, ...(r ? { rencana_id: r.id } : {}) }, lama, bukti)
       ingatProyek(h.isi.proyek_id)
       await onSimpan()
-      if (!lagi) { onTutup(); return }
+      if (!lagi) { onTutup(); return true }
       const baru = { ...f, nominal: '', uraian: '', pihak: '' }
       setAwal(baru); setF(baru); setBukti(undefined); setTersimpan((n) => n + 1)
-    } catch (err) { setGagal(err instanceof Error ? err.message : 'Gagal menyimpan') } finally { setProses(false) }
+      return true
+    } catch (err) { setGagal(err instanceof Error ? err.message : 'Gagal menyimpan'); return false } finally { setProses(false) }
   }
   const namaBukti = bukti ? bukti.name : bukti === undefined ? lama?.bukti_nama : ''
   return (

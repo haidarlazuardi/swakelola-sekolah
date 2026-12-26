@@ -46,7 +46,7 @@ export function HalamanLogistik() {
   const [ubahId, setUbahId] = useState<string | null>(null)
   const [asli, setAsli] = useState('')
   const kotor = ubahId ? JSON.stringify(f) !== asli : !!(f.nama.trim() || f.volume.trim() || f.keterangan.trim())
-  usePenjagaKeluar(kotor)
+  usePenjagaKeluar(kotor, { simpan: () => catat() })
   const [pilih, setPilih] = useState('')
   const [galat, setGalat] = useState<string | null>(null)
   const [proses, setProses] = useState(false)
@@ -70,17 +70,18 @@ export function HalamanLogistik() {
     finally { setProses(false) }
   }
 
-  async function catat() {
+  async function catat(): Promise<boolean> {
     const v = bacaAngka(f.volume).nilai ?? NaN
-    if (!f.nama.trim() || !f.satuan.trim() || !(v > 0)) { setGalat('Isi material, satuan, dan volume lebih dari 0.'); return }
+    if (!f.nama.trim() || !f.satuan.trim() || !(v > 0)) { setGalat('Isi material, satuan, dan volume lebih dari 0.'); return false }
     const isi = {
       tanggal: f.tanggal, nama: f.nama.trim(), satuan: f.satuan.trim(), jenis: f.jenis, volume: v,
       keterangan: f.keterangan.trim(), nomor_bpb: f.jenis === 'masuk' ? bpb.trim() : '',
     }
     const ok = await jalankan(() => (ubahId ? ubahMaterial(ubahId, isi) : tambahMaterial({ proyek_id: proyekId, ...isi })))
-    if (!ok) return
+    if (!ok) return false
     if (ubahId) selesaiUbah()
     else setF({ ...f, nama: '', satuan: '', volume: '', bpb: '', keterangan: '' })
+    return true
   }
   const selesaiUbah = () => { setUbahId(null); setAsli(''); setF(kosong()); setGalat(null) }
   async function ubah(id: string) {

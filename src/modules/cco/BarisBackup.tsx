@@ -11,7 +11,7 @@ const fmt = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 3 
 const teksKoef = (n: number) => String(n).replace('.', ',')
 const IKON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
-export function BarisBackup({ nomor, uraian, satuan, baris, fokus, bolehUbah, proses, keterangan, pilihan, idBaris, onUbah, onKeterangan }: {
+export function BarisBackup({ nomor, uraian, satuan, baris, fokus, bolehUbah, proses, keterangan, pilihan, idBaris, onUbah, onKeterangan, onPilihAnalisa }: {
   nomor: string
   uraian: string
   satuan: string
@@ -27,6 +27,8 @@ export function BarisBackup({ nomor, uraian, satuan, baris, fokus, bolehUbah, pr
   idBaris: (n: number) => string
   onUbah: (baris: BarisHitung[]) => void
   onKeterangan: (teks: string) => void
+  /** Pekerjaan tanpa satuan: buka pilihan analisa di tombolnya. undefined = tidak bisa memilih. */
+  onPilihAnalisa?: (jangkar: HTMLElement) => void
 }) {
   // Baris yang baru ditambah langsung siap diketik.
   const [barisBaru, setBarisBaru] = useState<number | null>(null)
@@ -47,7 +49,7 @@ export function BarisBackup({ nomor, uraian, satuan, baris, fokus, bolehUbah, pr
       <tr key={n} {...pilihan.baris(idBaris(n))} aria-label={n === 0 ? uraian : `Baris ${n + 1} ${uraian}`}>
         {pilihan.kotak(idBaris(n))}
         {n === 0 && <td rowSpan={gabung}>{nomor}</td>}
-        {n === 0 && <td rowSpan={gabung} className="kiri" style={{ overflowWrap: 'anywhere' }}>{uraian}</td>}
+        {n === 0 && <td rowSpan={gabung} className="kiri kolom-uraian" style={{ overflowWrap: 'anywhere' }}>{uraian}</td>}
         <td className="p-0">
           {bolehUbah
             ? <input aria-label={`Nama baris ${nama}`} className="sel sel-isian" title={b.nama} maxLength={40} value={b.nama} disabled={proses} onChange={(e) => ubah(n, { nama: e.target.value })} />
@@ -97,7 +99,13 @@ export function BarisBackup({ nomor, uraian, satuan, baris, fokus, bolehUbah, pr
         </td>
         {n === 0 && (
           <>
-            <td rowSpan={gabung}>{s || <span className="sel-ket belum-diisi" title="Satuan mengikuti analisa yang dipilih di kolom Harga Satuan pada RAB">Pilih analisa</span>}</td>
+            {!s && onPilihAnalisa ? (
+              <td rowSpan={gabung} className="p-0">
+                <button type="button" className="sel sel-analisa" aria-label={`Pilih analisa ${uraian}`} aria-haspopup="dialog" title="Pilih analisa, satuannya ikut terisi" disabled={proses} onClick={(e) => onPilihAnalisa(e.currentTarget)}>
+                  <span className="sel-ket belum-diisi">Pilih analisa</span><ChevronDown {...IKON} />
+                </button>
+              </td>
+            ) : <td rowSpan={gabung}>{s || <span className="sel-ket belum-diisi" title="Satuan mengikuti analisa yang dipilih perencana">Pilih analisa</span>}</td>}
             <td rowSpan={gabung} data-testid="vol-backup" className="font-semibold">
               {total.salah ? <span className="belum-diisi">Periksa</span> : total.nilai === null ? <span className="belum-diisi">Belum diisi</span> : fmt(total.nilai)}
             </td>

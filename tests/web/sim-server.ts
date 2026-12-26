@@ -137,8 +137,10 @@ export const apiPustaka = {
   },
   simpanAhsp: async (a: { kode: string; uraian: string; satuan: string; overhead_persen?: number; komponen: (({ sumber_daya_id: string } | { kode_sumber_daya: string }) & { koefisien: string })[] }, pustakaId: string) => {
     await catat('simpanAhsp', a)
+    // Seperti impor_ahsp: analisa berkode sama diperbarui dengan id yang tetap
+    const lama = S.sim.ahsp.find((x) => x.pustaka_id === pustakaId && x.kode === a.kode)
     S.sim.ahsp = S.sim.ahsp.filter((x: { pustaka_id: string; kode: string }) => !(x.pustaka_id === pustakaId && x.kode === a.kode))
-    S.sim.ahsp.push({ id: id('a'), kantor_id: 'k1', pustaka_id: pustakaId, kode: a.kode, uraian: a.uraian, satuan: a.satuan, overhead_persen: a.overhead_persen ?? 0,
+    S.sim.ahsp.push({ id: lama?.id ?? id('a'), kantor_id: 'k1', pustaka_id: pustakaId, kode: a.kode, uraian: a.uraian, satuan: a.satuan, overhead_persen: a.overhead_persen ?? 0,
       komponen: a.komponen.map((k) => ({
         sumber_daya_id: 'sumber_daya_id' in k ? k.sumber_daya_id : (S.sim.sumberDaya.find((s) => s.pustaka_id === pustakaId && s.kode === k.kode_sumber_daya)!.id as string),
         koefisien: k.koefisien,

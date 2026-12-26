@@ -33,9 +33,9 @@ export function GrafikBatang({ judul, kategori, seri, format, ke, tinggi = 160, 
   }
   const W = 40
   return (
-    <figure aria-label={judul} className="space-y-2" style={{ margin: 0 }}>
+    <figure aria-label={judul} className="space-y-2 min-w-0" style={{ margin: 0 }}>
+      <p className="text-xs num text-left" style={{ color: 'var(--text-muted)' }} aria-hidden="true">{format(maks)}</p>
       <div className="flex items-end gap-1 overflow-x-auto pb-1" style={{ minHeight: tinggi + 36 }} onMouseLeave={() => setAktif(null)}>
-        <span className="text-xs self-start num" style={{ color: 'var(--text-muted)', minWidth: 'max-content' }} aria-hidden="true">{format(maks)}</span>
         {kategori.map((k, i) => {
           const label = `${k}: ${rincian(i).join(', ')}`
           const isi = (

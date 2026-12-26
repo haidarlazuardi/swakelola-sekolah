@@ -55,7 +55,7 @@ export function HalamanBackup() {
   const tanggalLaporan = useMemo(() => new Set((harian ?? []).map((h) => h.tanggal)), [harian])
   const segmenServer = (id: string) => (server.get(id) ?? []).map(keDraf)
   const kotor = Object.keys(draf).filter((k) => sidik(draf[k]) !== sidik(segmenServer(k)))
-  usePenjagaKeluar(kotor.length > 0)
+  usePenjagaKeluar(kotor.length > 0, { simpan: () => simpan() })
 
   if (qP.isLoading || qR.isLoading || qB.isLoading) return <div className="card animate-pulse h-40" aria-label="Memuat backup volume" />
   if (!qP.data || !qR.data) return <GalatMuat teks="Backup volume tidak bisa dimuat." />
@@ -85,12 +85,12 @@ export function HalamanBackup() {
   const buka = (id: string) => setSp({ item: id }, { replace: true })
   const keTab = (id: string | null) => { setCari(''); setSp(id ? { tab: id } : {}, { replace: true }) }
 
-  async function simpan() {
+  async function simpan(): Promise<boolean> {
     const salah = kotor.find((k) => draf[k].some(segmenSalah))
     if (salah) {
       buka(salah)
       setPesan({ ok: false, teks: `Ukuran "${items.find((i) => i.id === salah)?.uraian ?? ''}" belum benar. Periksa isian yang ditandai.` })
-      return
+      return false
     }
     setProses(true); setPesan(null)
     // Hanya draf yang benar-benar terkirim (objek yang sama) yang dibuang; isian baru selama menyimpan tetap.
@@ -106,10 +106,12 @@ export function HalamanBackup() {
       buang(kotor)
       setPesan({ ok: true, teks: `${ok} item tersimpan.` })
       panduan('backup-realisasi', proyekId)
+      return true
     } catch (e) {
       await qc.invalidateQueries({ queryKey: ['backup', proyekId] })
       buang(kotor.slice(0, ok))
       setPesan({ ok: false, teks: e instanceof Error ? e.message : 'Gagal menyimpan' })
+      return false
     } finally { setProses(false) }
   }
 

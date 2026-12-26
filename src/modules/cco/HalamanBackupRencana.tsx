@@ -1,6 +1,6 @@
 // Backup volume RAB (Perencana): kolom "Perhitungan" per item, diketik seperti rumus Excel (6,97 × 8,12 + 0,232 × 3,335),
 // bisa beberapa baris dan bisa memakai koefisien besi. Begitu disimpan, volume item RAB = jumlah semua barisnya. Tanpa foto.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { tanya } from '../../layout/Tanya'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -12,6 +12,7 @@ import { satuanTampil } from '../../lib/format'
 import { usePenjagaKeluar } from '../../lib/penjaga-keluar'
 import { useRab } from '../ahsp-rab/api-rab'
 import { daftarBangunan, isiBangunan, keLembar, susunTampilan } from '../ahsp-rab/lembar-core'
+import { PilihAnalisaItem } from '../ahsp-rab/PilihAnalisaItem'
 import { TabBangunan } from '../ahsp-rab/TabBangunan'
 import { useProyek } from '../proyek/api'
 import { bisa } from '../tim/akses-core'
@@ -42,8 +43,13 @@ export function HalamanBackupRencana() {
   const fokus = useLocation().hash.slice(1)
   const [proses, setProses] = useState(false)
   const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null)
+  /** Pekerjaan yang analisanya sedang dipilih, dan tombol tempat pilihannya menempel. */
+  const [analisa, setAnalisa] = useState<{ id: string; jangkar: HTMLElement; isian: HTMLElement | null } | null>(null)
+  const mintaFokus = useRef<HTMLElement | null>(null)
+  // Menunggu isian aktif lagi: selama menyimpan semuanya dimatikan
+  useEffect(() => { if (!proses && mintaFokus.current) { mintaFokus.current.focus(); mintaFokus.current = null } })
   const server = useMemo(() => segmenPerItem(qB.data ?? [], 'rencana'), [qB.data])
-  usePenjagaKeluar(Object.keys(draf).length + Object.keys(drafKet).length > 0)
+  usePenjagaKeluar(Object.keys(draf).length + Object.keys(drafKet).length > 0, { simpan: () => simpan() })
 
   if (qP.isLoading || qR.isLoading || qB.isLoading) return <div className="card animate-pulse h-40" aria-label="Memuat backup volume" />
   if (!qP.data || !qR.data) return <GalatMuat teks="Backup volume tidak bisa dimuat." />
@@ -60,13 +66,13 @@ export function HalamanBackupRencana() {
   const sudah = items.filter((i) => barisItem(i.id).some(barisTerisi)).length
   const keTab = (b: string | null) => setSp(b ? { tab: b } : {}, { replace: true })
 
-  async function simpan() {
+  async function simpan(): Promise<boolean> {
     const salah = barisKotor.find((k) => hitungSemuaBaris(draf[k]).salah)
     if (salah) {
       const it = items.find((i) => i.id === salah)
       if (it) keTab(it.menu_id)
       setPesan({ ok: false, teks: `Perhitungan "${it?.uraian ?? ''}" belum benar. Periksa isian yang ditandai.` })
-      return
+      return false
     }
     setProses(true); setPesan(null)
     const kirim = new Map(barisKotor.map((k) => [k, draf[k]]))
@@ -89,14 +95,23 @@ export function HalamanBackupRencana() {
       await qc.invalidateQueries({ queryKey: ['backup', proyekId] })
       await qc.invalidateQueries({ queryKey: ['rab', proyekId] })
       setPesan({ ok: true, teks: `${ok} item tersimpan.` })
+      return true
     } catch (e) {
       buang(kotor.slice(0, ok))
       await qc.invalidateQueries({ queryKey: ['backup', proyekId] })
       await qc.invalidateQueries({ queryKey: ['rab', proyekId] })
       setPesan({ ok: false, teks: e instanceof Error ? e.message : 'Gagal menyimpan' })
+      return false
     } finally { setProses(false) }
   }
 
+  const { pengaturan } = qR.data
+  const itemAnalisa = analisa && items.find((i) => i.id === analisa.id)
+  const tutupAnalisa = (terpilih: boolean) => {
+    // Setelah terpilih tombolnya hilang: lanjut mengetik di perhitungan pekerjaan yang sama
+    mintaFokus.current = (terpilih ? analisa?.isian : analisa?.jangkar) ?? null
+    setAnalisa(null)
+  }
   const lembar = keLembar(qR.data)
   const bangunan = daftarBangunan(lembar)
   const diminta = sp.get('tab') ?? items.find((i) => i.id === fokus)?.menu_id
@@ -133,7 +148,7 @@ export function HalamanBackupRencana() {
         <ul className="list-disc pl-5 pt-1 space-y-1">
           <li>Ketik perhitungan dengan angka, + − × : dan kurung, mis. <span className="num">6,97 × 8,12 + 0,232 × 3,335</span>.</li>
           <li>Tulisan abu-abu di kolom Perhitungan mengikuti satuannya: m³ = panjang × lebar × tinggi, m² = panjang × lebar, m¹ = panjang.</li>
-          <li>Satuan mengikuti analisa yang dipilih di kolom Harga Satuan pada RAB. Pekerjaan yang belum punya analisa belum punya satuan.</li>
+          <li>Satuan mengikuti analisanya. Kalau tertulis Pilih analisa, klik untuk memilihnya langsung di sini; harga di RAB ikut terisi.</li>
           <li>Tombol + menambah baris di bawahnya; semua baris dijumlahkan. Nama baris terisi otomatis dan bisa diganti, mis. L1 atau P1.</li>
           <li>Untuk besi, isi panjang total dalam meter, lalu pilih ukuran besi atau ketik koefisiennya. Hasilnya dalam kg.</li>
           <li>Volume di RAB selalu diambil dari halaman ini setelah disimpan. Angka dari impor atau tempelan Excel tampil sebagai perhitungan awal dan bisa diganti rumus.</li>
@@ -168,14 +183,14 @@ export function HalamanBackupRencana() {
               <thead>
                 <tr>
                   {t.kepala}<th style={{ width: 52 }}>No</th>
-                  <th className="kiri">Uraian pekerjaan</th>
-                  <th style={{ width: 84 }}>Nama</th>
-                  <th className="kiri" style={{ width: '22%' }}>Perhitungan</th>
-                  <th style={{ width: 104 }}>Koef. besi (kg/m)</th>
-                  <th style={{ width: 84 }}>Hasil</th>
-                  <th style={{ width: 70 }}>Satuan</th>
-                  <th style={{ width: 96 }}>Volume</th>
-                  {adaKet && <th className="kiri" style={{ width: '16%' }}>Keterangan</th>}
+                  <th className="kiri kolom-uraian">Uraian pekerjaan</th>
+                  <th style={{ width: 76 }}>Nama</th>
+                  <th className="kiri" style={{ width: '20%' }}>Perhitungan</th>
+                  <th style={{ width: 92 }}>Koef. besi (kg/m)</th>
+                  <th style={{ width: 76 }}>Hasil</th>
+                  <th style={{ width: 60 }}>Satuan</th>
+                  <th style={{ width: 84 }}>Volume</th>
+                  {adaKet && <th className="kiri" style={{ width: '12%' }}>Keterangan</th>}
                 </tr>
               </thead>
               <tbody>
@@ -188,7 +203,8 @@ export function HalamanBackupRencana() {
                   <BarisBackup key={b.id} nomor={nomor} uraian={b.uraian} satuan={b.satuan} baris={barisItem(b.id)} fokus={b.id === fokus} bolehUbah={boleh} proses={proses}
                     keterangan={adaKet ? drafKet[b.id] ?? ketServer(b.id) : undefined}
                     pilihan={t} idBaris={(n) => `${b.id}|${n}`}
-                    onUbah={(x) => { if (x.length < isiHitung(b.id).length) t.kosongkan(); setDraf({ ...draf, [b.id]: x }) }} onKeterangan={(t) => setDrafKet({ ...drafKet, [b.id]: t })} />
+                    onUbah={(x) => { if (x.length < isiHitung(b.id).length) t.kosongkan(); setDraf({ ...draf, [b.id]: x }) }} onKeterangan={(t) => setDrafKet({ ...drafKet, [b.id]: t })}
+                    onPilihAnalisa={boleh && pengaturan ? (jangkar) => { setPesan(null); setAnalisa({ id: b.id, jangkar, isian: jangkar.closest('tr')?.querySelector<HTMLElement>('input[aria-label^="Perhitungan"]') ?? null }) } : undefined} />
                 )))}
               </tbody>
             </table>
@@ -197,6 +213,10 @@ export function HalamanBackupRencana() {
           </PilihBaris>
         )}
       </div>
+      {analisa && itemAnalisa && pengaturan && (
+        <PilihAnalisaItem key={analisa.id} data={{ ...qR.data, pengaturan }} item={itemAnalisa} jangkar={analisa.jangkar} adaHitungan={terisi(analisa.id)}
+          onProses={setProses} onGalat={(teks) => setPesan({ ok: false, teks })} onTutup={tutupAnalisa} />
+      )}
     </section>
   )
 }

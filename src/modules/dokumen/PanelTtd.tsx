@@ -44,7 +44,7 @@ export function PanelTtd({ proyekId, sasaran, awal, draf, setDraf, sumber, boleh
   const [galat, setGalat] = useState<string | null>(null)
   const [tanya, setTanya] = useState<'semua' | 'tutup' | null>(null)
   const [master, setMaster] = useState(false)
-  usePenjagaKeluar(!!draf)
+  usePenjagaKeluar(!!draf, { simpan: () => simpan() })
   useEffect(() => {
     // Blok yang diatur digeser ke atas panel supaya perubahannya kelihatan
     sasaran.blok?.scrollIntoView?.({ block: 'start' })
@@ -73,17 +73,18 @@ export function PanelTtd({ proyekId, sasaran, awal, draf, setDraf, sumber, boleh
     else ubah(i, { ...isi, sumber: jenis as 'tulis' | 'perencana' | 'pengawas' })
   }
 
-  async function jalankan(kerja: () => Promise<void>, teks: string) {
+  async function jalankan(kerja: () => Promise<void>, teks: string): Promise<boolean> {
     setProses(true); setGalat(null)
     try {
       await kerja()
       await qc.invalidateQueries({ queryKey: ['atur-dokumen', proyekId] })
       toast.tampilkan({ teks })
       onTutup()
-    } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal menyimpan'); setProses(false) }
+      return true
+    } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal menyimpan'); setProses(false); return false }
   }
   const periksa = () => { if (kosong >= 0) setGalat(`Jabatan kolom ${kosong + 1} belum diisi.`); return kosong < 0 }
-  const simpan = () => { if (periksa()) void jalankan(() => simpanTtdDokumen(proyekId, [dokumen], s), 'Tanda tangan tersimpan') }
+  const simpan = async () => periksa() && jalankan(() => simpanTtdDokumen(proyekId, [dokumen], s), 'Tanda tangan tersimpan')
   const simpanSemua = () => void jalankan(async () => {
     // Dokumen ini tetap memakai susunannya sendiri; yang lain memakai orang yang sama tanpa rujukan ke kolom bawaan
     await simpanTtdDokumen(proyekId, lain, { ...s, kolom: lepasBawaan(s.kolom, bawaan, sumber) })

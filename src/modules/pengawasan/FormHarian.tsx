@@ -2,7 +2,7 @@
 // diterima dari Logistik, peralatan), 4 jam kerja & cuaca 4 waktu, 5 instruksi pengawas & rencana besok, tabel realisasi
 // volume/persen hari ini per item RAB, dokumentasi foto, lalu Simpan / Simpan & kirim WA.
 // Tanggal baru terisi otomatis dari laporan sebelumnya; isian yang belum terkirim disimpan sebagai draf di HP.
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { tanya } from '../../layout/Tanya'
 import { Link } from 'react-router-dom'
 import { GrupForm } from '../../layout/GrupForm'
@@ -13,7 +13,7 @@ import type { MaterialMutasi } from '../keuangan/api-keuangan'
 import { hapusHarian, LABEL_CUACA, simpanHarian, type Cuaca, type DataPengawasan, type HarianKirim } from './api-pengawasan'
 import { FotoTanggal } from './FotoTanggal'
 import {
-  barisRealisasi, bobotVolume, itemTerakhir, laporanSebelum, teksWaHarian, type ItemHarian,
+  barisRealisasi, bobotVolume, itemTerakhir, laporanSebelum, teksIsian, teksWaHarian, type ItemHarian,
 } from './harian-form-core'
 import { JENIS_TENAGA_HARIAN, LABEL_TENAGA_HARIAN, type JenisTenagaHarian } from './progres-core'
 import { RealisasiVolume } from './RealisasiVolume'
@@ -66,7 +66,7 @@ function isiTanggal(proyekId: string, tanggal: string, data: DataPengawasan, sal
           jam_kerja_malam: ada.jam_kerja_malam ?? '', rencana_besok: ada.rencana_besok ?? '', tenaga: tenagaDari(data, ada.id),
         },
         status: ada.kendala.trim() ? 'sebagian' : 'penuh',
-        vol: Object.fromEntries(data.kegiatan.filter((k) => k.laporan_id === ada.id).map((k) => [k.rab_item_id, String(num(k.volume))])),
+        vol: Object.fromEntries(data.kegiatan.filter((k) => k.laporan_id === ada.id).map((k) => [k.rab_item_id, teksIsian(num(k.volume))])),
         alat: alatDari(data, ada.id),
         material: data.material.filter((m) => m.laporan_id === ada.id).map((m) => ({ nama: m.nama, satuan: m.satuan, volume: String(num(m.volume)), keterangan: m.keterangan })),
       },
@@ -131,13 +131,15 @@ type TabHarian = 'progres' | 'detail' | 'foto' | 'riwayat'
 
 export type HasilHarian = 'terkirim' | 'antre' | 'dihapus'
 
-export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, salinDari, data, item, menu, logistik = [], pengunggah, riwayat, onGantiTanggal, onSelesai }: {
+export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, salinDari, keFoto = false, data, item, menu, logistik = [], pengunggah, riwayat, onGantiTanggal, onSelesai }: {
   proyekId: string
   namaProyek: string
   /** Tanggal mulai proyek; laporan sebelum tanggal ini ditolak. */
   mulaiProyek?: string | null
   tanggal: string
   salinDari?: string
+  /** Buka langsung di bagian Foto (dari pemberitahuan setelah laporan tersimpan). */
+  keFoto?: boolean
   data: DataPengawasan
   /** Item RAB dengan volume kontrak (setelah CCO) dan bobot. */
   item: ItemHarian[]
@@ -164,7 +166,9 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
   const [otomatis, setOtomatis] = useState<string | null>(mulai.otomatis)
   const [dipulihkan, setDipulihkan] = useState(mulai.draf)
   const hp = useLayarHp()
-  const [tab, setTab] = useState<TabHarian>('progres')
+  const [tab, setTab] = useState<TabHarian>(keFoto ? 'foto' : 'progres')
+  const bagianFoto = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (keFoto) bagianFoto.current?.scrollIntoView?.({ block: 'center' }) }, [keFoto])
   const lihat = (t: TabHarian) => !hp || tab === t
   const [galat, setGalat] = useState<string | null>(null)
   const [proses, setProses] = useState(false)
@@ -257,7 +261,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
           namaProyek, tanggal: f.tanggal,
           cuaca: { pagi: f.cuaca_pagi && LABEL_CUACA[f.cuaca_pagi], siang: f.cuaca_siang && LABEL_CUACA[f.cuaca_siang], sore: f.cuaca_sore && LABEL_CUACA[f.cuaca_sore], malam: f.cuaca_malam && LABEL_CUACA[f.cuaca_malam] },
           tenaga: f.tenaga.map((t) => ({ label: LABEL_TENAGA_HARIAN[t.jenis], jumlah: t.jumlah })),
-          pekerjaan: kegiatan.map((k) => { const i = item.find((x) => x.id === k.rab_item_id)!; return { uraian: i.uraian, volume: k.volume, satuan: i.satuan } }),
+          pekerjaan: kegiatan.map((k) => { const i = item.find((x) => x.id === k.rab_item_id)!; return { uraian: i.uraian, volume: teksIsian(num(k.volume)), satuan: i.satuan } }),
           alat: kirim.alat, instruksi: kirim.catatan, rencanaBesok: kirim.rencana_besok ?? '', kendala: kirim.kendala,
         })
         const url = `https://wa.me/?text=${encodeURIComponent(teks)}`
@@ -342,7 +346,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
           {masuk.length || material.length ? (
             <ul className="text-sm space-y-1">
               {masuk.map((m) => <li key={m.id} className="list-row">{m.nama} · <span className="num">{Number(m.volume).toLocaleString('id-ID')}</span> {satuanTampil(m.satuan)}{m.nomor_bpb && <> · BPB {m.nomor_bpb}</>}</li>)}
-              {material.map((m, i) => <li key={`m${i}`} className="list-row">{m.nama} · <span className="num">{m.volume}</span> {satuanTampil(m.satuan)} <span style={{ color: 'var(--text-secondary)' }}>(dicatat di laporan)</span></li>)}
+              {material.map((m, i) => <li key={`m${i}`} className="list-row">{m.nama} · <span className="num">{teksIsian(num(m.volume))}</span> {satuanTampil(m.satuan)} <span style={{ color: 'var(--text-secondary)' }}>(dicatat di laporan)</span></li>)}
             </ul>
           ) : <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum ada bahan masuk tanggal ini.</p>}
           <Link to={`/proyek/${proyekId}/logistik`} className="btn btn-sm">Catat bahan masuk di Logistik</Link>
@@ -432,9 +436,11 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
       )}
 
       {lihat('foto') && (
+        <div ref={bagianFoto}>
         <GrupForm judul="Dokumentasi foto" kegunaan="menambah foto untuk tanggal ini; foto dicetak di lembar dokumentasi laporan.">
           <FotoTanggal proyekId={proyekId} tanggal={f.tanggal} pengunggah={pengunggah} tanggalLaporan={tanggalLaporan} item={itemFoto} />
         </GrupForm>
+        </div>
       )}
 
       {hp && tab === 'riwayat' && riwayat}

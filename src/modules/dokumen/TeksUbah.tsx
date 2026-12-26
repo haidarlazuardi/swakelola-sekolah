@@ -2,11 +2,11 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useToast } from '../../layout/Toast'
 import { formatTanggal } from '../../lib/format'
-import { rapikanTeks } from './atur-core'
+import { beriPoin, rapikanTeks } from './atur-core'
 import { useAtur, useLokasiDokumen } from './AturDokumen'
 
 /** Teks yang bisa diketik. Kosong saat ditinggalkan = `onSimpan('')`. Gagal simpan: ketikan tetap di kertas. */
-function Sunting({ nilai, kosong = '', label, baris, onSimpan }: { nilai: string; kosong?: string; label: string; baris: boolean; onSimpan: (t: string) => Promise<void> }) {
+function Sunting({ nilai, kosong = '', label, baris, poin = false, onSimpan }: { nilai: string; kosong?: string; label: string; baris: boolean; poin?: boolean; onSimpan: (t: string) => Promise<void> }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [galat, setGalat] = useState<string | null>(null)
   // Isi dipasang lewat DOM, bukan anak React: peramban yang mengubah isinya saat diketik. Yang sedang diketik tidak ditimpa.
@@ -18,7 +18,8 @@ function Sunting({ nilai, kosong = '', label, baris, onSimpan }: { nilai: string
   async function selesai() {
     const el = ref.current
     if (!el) return
-    const t = rapikanTeks(el.textContent ?? '', baris)
+    const rapi = rapikanTeks(el.textContent ?? '', baris)
+    const t = poin ? beriPoin(rapi) : rapi
     el.textContent = t || kosong || nilai
     if (t === nilai) { setGalat(null); return }
     try { await onSimpan(t); setGalat(null) } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal menyimpan') }
@@ -38,30 +39,32 @@ function Sunting({ nilai, kosong = '', label, baris, onSimpan }: { nilai: string
 }
 
 /** Teks dokumen: ubahannya berlaku di lembar ini saja dan bisa dikembalikan ke teks awal. */
-export function TeksUbah({ kunci, awal, label, baris = false, lembar }: {
+export function TeksUbah({ kunci, awal, label, baris = false, poin = false, lembar }: {
   kunci: string
   awal: string
   /** Nama teks untuk pembaca layar, mis. "Judul". */
   label: string
   /** Boleh lebih dari satu baris. */
   baris?: boolean
+  /** Daftar berpoin: satu baris satu poin. */
+  poin?: boolean
   /** Ganti bila satu halaman memuat beberapa lembar sejenis (mis. laporan harian dalam laporan mingguan). */
   lembar?: string
 }) {
-  return useAtur() ? <TeksTerhubung kunci={kunci} awal={awal} label={label} baris={baris} lembar={lembar} /> : <>{awal}</>
+  return useAtur() ? <TeksTerhubung kunci={kunci} awal={awal} label={label} baris={baris} poin={poin} lembar={lembar} /> : <>{awal}</>
 }
 
-function TeksTerhubung({ kunci, awal, label, baris, lembar }: { kunci: string; awal: string; label: string; baris: boolean; lembar?: string }) {
+function TeksTerhubung({ kunci, awal, label, baris, poin, lembar }: { kunci: string; awal: string; label: string; baris: boolean; poin: boolean; lembar?: string }) {
   const atur = useAtur()!
   const toast = useToast()
   const l0 = useLokasiDokumen()
   if (!l0) return <>{awal}</>
   const l = lembar ? { ...l0, lembar } : l0
   const ubahan = atur.teks(l, kunci)
-  if (!atur.boleh(l.dokumen)) return <span aria-busy={atur.muat || undefined}>{ubahan ?? awal}</span>
+  if (!atur.boleh(l.dokumen)) return <span style={baris ? { whiteSpace: 'pre-wrap' } : undefined} aria-busy={atur.muat || undefined}>{ubahan ?? awal}</span>
   return (
     <>
-      <Sunting nilai={ubahan ?? awal} label={label} baris={baris}
+      <Sunting nilai={ubahan ?? awal} label={label} baris={baris} poin={poin}
         onSimpan={(t) => (!t || t === awal ? (ubahan === undefined ? Promise.resolve() : atur.simpanTeks(l, kunci, null)) : atur.simpanTeks(l, kunci, t))} />
       {ubahan !== undefined && (
         <button type="button" className="no-print btn btn-sm btn-ghost teks-awal" aria-label={`Kembalikan teks awal ${label}`} onClick={() => void atur.simpanTeks(l, kunci, null).catch((e) => toast.tampilkan({ teks: `Gagal mengembalikan teks: ${e instanceof Error ? e.message : 'coba lagi'}`, durasi: 6000 }))}>Teks awal</button>

@@ -1,4 +1,4 @@
-import { belumSiapDicek, hakRab, tahapRab } from './status-rab-core'
+import { belumSiapDicek, hakRab, tahapRab, tanpaVolume } from './status-rab-core'
 
 test('tahap RAB dari kolom proyek', () => {
   expect(tahapRab({ status_rab: 'draf' })).toBe('draf')
@@ -24,4 +24,9 @@ test('hak tiap peran per tahap', () => {
   expect(h('terkunci', 'pengawas')).toBe('')
   expect(h('terkunci', 'tl', true)).toBe('buka')
   expect(hakRab({ tahap: 'draf', jabatan: [], teamLeader: false, lapanganMulai: false })).toMatchObject({ ubah: false, kunci: false })
+})
+
+test('pekerjaan bervolume 0 dihitung, baik angka maupun teks dari database', () => {
+  expect(tanpaVolume([{ volume: '0' }, { volume: '0.0000' }, { volume: 0 }, { volume: '12.5' }])).toBe(3)
+  expect(tanpaVolume([])).toBe(0)
 })

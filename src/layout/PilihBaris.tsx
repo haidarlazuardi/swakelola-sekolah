@@ -22,6 +22,8 @@ export interface OpsiPilih {
   urut: string[]
   /** Sebutan satu baris: "item", "transaksi". */
   sebutan: string
+  /** Kata di menu klik kanan, "Pilih … ini"; bawaannya "baris". */
+  satuan?: string
   label: (id: string) => string
   /** Aksi klik kanan satu baris. `kosongkan` membuang pilihan, perlu bila id baris berupa urutan. */
   aksi: (id: string, kosongkan: () => void) => Aksi[]
@@ -94,8 +96,8 @@ export function usePilihBaris(o: OpsiPilih) {
     }
   }
   const aksiUmum = (id: string): Aksi[] => [
-    ...(isi.has(id) ? [] : [{ label: 'Pilih baris ini', pisah: true, jalankan: () => mulai(id) }]),
-    { label: 'Salin baris', pisah: isi.has(id), jalankan: () => void salin([id]) },
+    ...(isi.has(id) ? [] : [{ label: `Pilih ${o.satuan ?? 'baris'} ini`, pisah: true, jalankan: () => mulai(id) }]),
+    { label: `Salin ${o.satuan ?? 'baris'}`, pisah: isi.has(id), jalankan: () => void salin([id]) },
   ]
   const aksiTerpilih = (ids: string[]): Aksi[] => [{ label: 'Salin', jalankan: () => void salin(ids) }, ...(o.aksiBanyak?.(ids, kosongkan) ?? [])]
 

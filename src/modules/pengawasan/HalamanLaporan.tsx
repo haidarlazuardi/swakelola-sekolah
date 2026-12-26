@@ -23,6 +23,7 @@ import { TombolEksporRab } from '../ahsp-rab/TombolEksporRab'
 import { usePengawasan } from './api-pengawasan'
 import { PilihMinggu } from './PilihMinggu'
 import { daftarBulan, jumlahMinggu, mingguKe } from './progres-core'
+import { MintaTanggalMulai } from '../proyek/MintaTanggalMulai'
 import { hariIniIso } from './ringkas'
 
 export { daftarBulan } from './progres-core'
@@ -121,13 +122,13 @@ export function HalamanLaporan() {
             ))}
           {jenisPeriode === 'minggu' && (mulai ? (
             <PilihMinggu mulai={mulai} jumlah={n} sekarang={sampai} pilih={periode.minggu} onUbah={setMinggu} />
-          ) : <p className="text-sm" role="status">Isi tanggal mulai proyek supaya laporan mingguan bisa dibuat.</p>)}
+          ) : <MintaTanggalMulai proyekId={proyekId} supaya="laporan mingguan bisa dibuat" />)}
           {jenisPeriode === 'bulan' && (mulai ? (
             <div className="max-w-xs"><label className="label" htmlFor="lp-bulan">Bulan</label>
               <select id="lp-bulan" className="input" value={periode.bulan} onChange={(e) => setBulan(e.target.value)}>
                 {bulanList.map((b) => <option key={b} value={b}>{namaBulan(b)}</option>)}
               </select></div>
-          ) : <p className="text-sm" role="status">Isi tanggal mulai proyek supaya laporan bulanan bisa dibuat.</p>)}
+          ) : <MintaTanggalMulai proyekId={proyekId} supaya="laporan bulanan bisa dibuat" />)}
 
           <details open className="grup-form">
             <summary className="flex flex-wrap items-center gap-2 cursor-pointer">

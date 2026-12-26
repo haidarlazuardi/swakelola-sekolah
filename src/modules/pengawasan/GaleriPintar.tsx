@@ -10,6 +10,7 @@ import { Dialog } from '../../layout/Dialog'
 import { aturTanggalLaporan, buatGrup, keluarGrup, masukGrup, pakaiCco, pakaiItem, pakaiTanggal, type FotoGrup, type FotoGrupIsi } from './api-galeri'
 import { grupMinggu, namaCco, pemakaianFoto, tanggalFoto, tanggalSingkat } from './galeri-grup-core'
 import { mingguKe, rentangMinggu } from './progres-core'
+import { MintaTanggalMulai } from '../proyek/MintaTanggalMulai'
 import { hariIniIso } from './ringkas'
 
 type Tujuan = { jenis: 'pilih' } | { jenis: 'harian' } | { jenis: 'mingguan'; minggu?: number } | { jenis: 'grup' } | { jenis: 'backup' } | { jenis: 'cco' }
@@ -255,7 +256,7 @@ function DialogTujuan(p: {
     )
   } else if (t.jenis === 'mingguan') {
     judul = `Masukkan ${n} foto ke laporan mingguan`
-    isi = !p.mulai ? <p className="text-sm">Isi tanggal mulai proyek dulu supaya minggu proyek bisa dihitung.</p> : (
+    isi = !p.mulai ? <MintaTanggalMulai proyekId={p.proyekId} supaya="minggu proyek bisa dihitung" /> : (
       <>
         <div><label className="label" htmlFor="gp-minggu">Minggu</label>
           <select id="gp-minggu" className="input" value={minggu} onChange={(e) => setMinggu(Number(e.target.value))}>

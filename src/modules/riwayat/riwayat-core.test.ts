@@ -1,4 +1,4 @@
-import { bolehUrungkan, KUNCI_URUNGKAN, labelTabel, rencanaUrungkan, ringkasPerubahan, tampilkanRiwayat, type Riwayat } from './riwayat-core'
+import { bolehUrungkan, KUNCI_URUNGKAN, labelTabel, rencanaUrungkan, perluNama, ringkasPerubahan, tampilkanRiwayat, type Riwayat, SUMBER_NAMA } from './riwayat-core'
 
 const R = (x: Partial<Riwayat>): Riwayat => ({
   id: 1, proyek_id: 'p1', tabel: 'rab_item', baris_id: 'i1', aksi: 'ubah', oleh: 'u1', jabatan_saat_input: ['perencana'],
@@ -73,4 +73,16 @@ test('status kurva S (sahkan/buka kunci) tidak bisa diurungkan dari riwayat', ()
 
 test('O&P yang dibekukan saat RAB disahkan tidak memenuhi riwayat', () => {
   expect(tampilkanRiwayat(R({ tabel: 'rab_item', data_lama: { overhead_persen: null }, data_baru: { overhead_persen: 10 } }))).toBe(false)
+})
+
+test('nama untuk entri tanpa isi: hanya tabel yang dikenal, tanpa pengulangan, yang sudah bernama dilewati', () => {
+  const t = (x: Partial<Riwayat>) => R({ data_lama: null, data_baru: null, aksi: 'tambah', ...x })
+  const perlu = perluNama([
+    t({ tabel: 'transaksi', baris_id: 't1' }), t({ tabel: 'transaksi', baris_id: 't1' }), t({ tabel: 'foto', baris_id: 'f1' }),
+    t({ tabel: 'harian_tenaga', baris_id: 'a|b' }), t({ tabel: 'transaksi', baris_id: 't2', aksi: 'ubah', data_lama: { uraian: 'Semen' } }), t({ tabel: 'transaksi', baris_id: 't3', aksi: 'hapus' }),
+  ])
+  expect([...perlu]).toEqual([['transaksi', ['t1']], ['foto', ['f1']]])
+  expect(SUMBER_NAMA.foto.nama({ keterangan: '', diambil_pada: '2026-12-16T02:00:00Z' })).toBe('16 Desember 2026')
+  expect(SUMBER_NAMA.laporan_harian.nama({ tanggal: '2026-12-16' })).toBe('16 Desember 2026')
+  expect(SUMBER_NAMA.transaksi.nama({ uraian: ' ' })).toBeUndefined()
 })

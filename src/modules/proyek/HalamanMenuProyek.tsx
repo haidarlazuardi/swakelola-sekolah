@@ -17,7 +17,10 @@ import { formatPersen } from '../pengawasan/ringkas'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
 import { KendaliProyek } from '../kendali/KendaliProyek'
+import { GalatMuat } from '../../layout/GalatMuat'
 import { useProyek } from './api'
+import { langkahMulai } from './langkah-core'
+import { LangkahMulai } from './LangkahMulai'
 
 const Kerangka = () => <div className="animate-pulse h-8 rounded-lg" style={{ background: 'var(--bg-hover)' }} aria-label="Memuat ringkasan" />
 const tanda = (n: number) => `${n > 0 ? '+' : ''}${formatPersen(n)}`
@@ -51,7 +54,7 @@ function Riwayat({ proyekId, boleh }: { proyekId: string; boleh: boolean }) {
         </div>
         {boleh && <Link to={`/proyek/${proyekId}/harian?isi=hari-ini`} className="btn btn-primary">Laporan baru</Link>}
       </div>
-      {!q.data ? <Kerangka /> : urut.length === 0 ? <Ket>Belum ada laporan harian.</Ket> : (
+      {q.isError && !q.data ? <GalatMuat teks="Laporan harian tidak bisa dimuat." /> : !q.data ? <Kerangka /> : urut.length === 0 ? <Ket>Belum ada laporan harian.</Ket> : (
         <div className="overflow-x-auto">
           <table className="tabel w-full text-sm">
             <thead><tr><th>Tanggal</th><th>Tenaga</th><th className="hidden sm:table-cell">Cuaca pagi</th><th>Catatan</th></tr></thead>
@@ -83,6 +86,12 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
   const harian = pg.data?.harian ?? []
   const terakhir = harian.map((h) => h.tanggal).sort().pop()
   const telat = !!r && r.deviasi < 0
+  const gagal = q.isError && !q.data
+  const rab = q.data?.rab
+  // Tanpa pekerjaan di RAB semua angka dan grafiknya nol: yang ditampilkan urutan kerjanya, bukan deretan nol
+  const belumAda = rab?.jumlahItem === 0 && pg.data?.harian.length === 0
+  const penyusun = !!pengguna?.team_leader || jabatan.includes('perencana')
+  const langkah = penyusun && rab ? langkahMulai(proyek.id, { ...rab, adaTanggal: !!proyek.tanggal_mulai && !!proyek.durasi_hari, tahap: tahapRab(proyek), jadwalTerkunci: proyek.status_jadwal === 'disahkan' }) : []
 
   return (
     <section className="space-y-5">
@@ -106,6 +115,11 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
 
       {pengguna?.team_leader && <KendaliProyek proyek={proyek} />}
 
+      <LangkahMulai langkah={langkah} />
+
+      {gagal ? <GalatMuat teks="Ringkasan proyek tidak bisa dimuat." /> : belumAda ? (!penyusun &&
+        <p className="list-row text-sm" role="status">RAB belum disusun. Progres dan kurva S tampil setelah perencana mengisi RAB.</p>
+      ) : <>
       <div className="grid gap-3 sm:gap-4 grid-cols-2 xl:grid-cols-4">
         <KartuAngka judul="Progres rencana" Ikon={CalendarClock}>
           {!r ? <Kerangka /> : <>
@@ -181,8 +195,9 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
             seri={[{ nama: 'Realisasi', nilai: q.data!.perMenu.map((m) => m.progres), warna: 'banding' }]} />
         </div>
       )}
+      </>}
 
-      <Riwayat proyekId={proyek.id} boleh={boleh} />
+      {!belumAda &&       <Riwayat proyekId={proyek.id} boleh={boleh} />}
     </section>
   )
 }
@@ -214,8 +229,7 @@ export function HalamanMenuProyek() {
   const { id } = useParams()
   const q = useProyek(id)
   if (q.isLoading) return <div className="card animate-pulse h-40" aria-label="Memuat proyek" />
-  if (q.isError || !q.data) {
-    return <p className="list-row text-sm" role="alert">{(q.error as Error | null)?.message ?? 'Proyek tidak ditemukan.'}</p>
-  }
+  if (q.isError && !q.data) return <GalatMuat teks="Proyek tidak bisa dimuat." />
+  if (!q.data) return <p className="list-row text-sm" role="alert">Proyek tidak ditemukan.</p>
   return <PilihDashboard proyek={q.data.proyek} />
 }

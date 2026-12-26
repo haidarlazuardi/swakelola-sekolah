@@ -37,6 +37,15 @@ export const satuanLumpsum = (satuan: string) => /^(ls|lump ?sum|paket)\.?$/i.te
 export const tanpaAnalisa = (b: { ahsp_id: string | null; satuan: string; harga_manual: number | null }) =>
   b.ahsp_id === null && !(satuanLumpsum(b.satuan) && Number(b.harga_manual ?? 0) > 0)
 
+export type IsianHarga = Pick<BarisItem, 'ahsp_id' | 'satuan' | 'harga_manual'> & Partial<Pick<BarisItem, 'volume' | 'tkdn_persen'>>
+/** Isi baris setelah memilih analisa: satuan dan harga mengikuti analisanya. */
+export const isianAnalisa = (a: { id: string; satuan: string }): IsianHarga => ({ ahsp_id: a.id, satuan: a.satuan, harga_manual: null, tkdn_persen: null })
+/** Isi baris dengan harga lumpsum. Volume yang masih kosong jadi 1; `tkdn` undefined = TKDN tidak dipakai. */
+export const isianLumpsum = (b: Pick<BarisItem, 'satuan'> & { volume: string | number }, harga: number, o: { tkdn?: string | null; adaHitungan: boolean }): IsianHarga => ({
+  ahsp_id: null, satuan: satuanLumpsum(b.satuan) ? b.satuan : 'Ls', harga_manual: harga,
+  ...(Number(b.volume) === 0 && !o.adaHitungan ? { volume: '1' } : {}), ...(o.tkdn !== undefined ? { tkdn_persen: o.tkdn } : {}),
+})
+
 export const itemBaru = (uraian: string, o: Partial<BarisItem> = {}): BarisItem =>
   ({ jenis: 'item', id: idBaru(), uraian: uraian.trim(), satuan: '', volume: '0', ahsp_id: null, harga_manual: 0, tkdn_persen: null, ...o })
 /** Satu bangunan = satu tab, jadi jumlah tidak diisi dan satuannya mengikuti kategori. */

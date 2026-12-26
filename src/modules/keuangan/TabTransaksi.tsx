@@ -1,5 +1,5 @@
 // Tab Transaksi: catat, cari, dan lengkapi bukti setiap transaksi buku kas.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { aksiAda } from '../../layout/MenuAksi'
 import { InputRupiah } from '../../layout/InputRupiah'
@@ -39,8 +39,15 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
   const [galat, setGalat] = useState<string | null>(null)
   /** Isi form saat dibuka lewat Ubah; pembanding untuk "ada isian yang belum disimpan". */
   const [asli, setAsli] = useState('')
+  /** Transaksi yang dibuka lewat Ubah dan sudah punya data kuitansi: lipatannya langsung terbuka. */
+  const [adaKuitansi, setAdaKuitansi] = useState(false)
+  /** Transaksi yang baru disimpan: digulir ke tempatnya di daftar dan ditandai. */
+  const [baru, setBaru] = useState<string | null>(null)
+  const barisBaru = useRef<HTMLDivElement>(null)
   const [saring, setSaring] = useState(SARINGAN_KOSONG)
   const [batas, setBatas] = useState(PER_TAMPIL)
+  const adaBaru = !!baru && d.transaksi.some((t) => t.id === baru)
+  useEffect(() => { if (adaBaru) barisBaru.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }) }, [adaBaru, baru])
   const semuaUrut = [...d.transaksi].sort((a, b) => b.tanggal.localeCompare(a.tanggal))
   const kunci = ditutupSampai(d.tutup)
   const kaitan = kaitanTransaksi(d)
@@ -59,22 +66,22 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
   const terkait = kaitan.upah.has(f.id) ? 'upah' : kaitan.transport.has(f.id) ? 'transport' : null
   const sedangUbah = d.transaksi.some((t) => t.id === f.id)
   const kotor = asli ? JSON.stringify([f, pajak]) !== asli : !!(f.uraian.trim() || f.penerima.trim() || f.nominal.trim() || pajak.length)
-  usePenjagaKeluar(kotor)
-  const kosongkan = (tanggal = hariIniIso()) => { setF({ ...kosong(), tanggal }); setPajak([]); setAsli(''); setGalat(null); setGalatNomor(null) }
+  usePenjagaKeluar(kotor, { simpan: () => simpan() })
+  const kosongkan = (tanggal = hariIniIso()) => { setF({ ...kosong(), tanggal }); setPajak([]); setAsli(''); setAdaKuitansi(false); setGalat(null); setGalatNomor(null) }
 
-  async function simpan() {
+  async function simpan(): Promise<boolean> {
     setGalat(null); setGalatNomor(null)
     const n = parseRupiah(f.nominal)
-    if (!f.uraian.trim() || !n || n <= 0) return setGalat('Isi uraian dan nominal')
-    if (f.tanggal > hariIniIso()) return setGalat('Tanggal transaksi belum tiba. Buku kas hanya berisi transaksi yang sudah terjadi.')
-    if (terkunci(f.tanggal, kunci)) return setGalat(`Buku sampai ${formatTanggal(kunci!)} sudah ditutup. Pilih tanggal sesudahnya.`)
+    if (!f.uraian.trim() || !n || n <= 0) { setGalat('Isi uraian dan nominal'); return false }
+    if (f.tanggal > hariIniIso()) { setGalat('Tanggal transaksi belum tiba. Buku kas hanya berisi transaksi yang sudah terjadi.'); return false }
+    if (terkunci(f.tanggal, kunci)) { setGalat(`Buku sampai ${formatTanggal(kunci!)} sudah ditutup. Pilih tanggal sesudahnya.`); return false }
     const pemakai = f.jenis === 'keluar' ? pemakaiNomor(d.transaksi, f.id, f.nomor_bukti) : undefined
-    if (pemakai) return setGalatNomor(`Sudah dipakai untuk "${pemakai.uraian}"`)
+    if (pemakai) { setGalatNomor(`Sudah dipakai untuk "${pemakai.uraian}"`); return false }
     const pj = pajak.map((p) => ({ jenis: p.jenis, nominal: parseRupiah(p.nominal) ?? 0, disetor_pada: p.disetor_pada ?? null, ...(p.ntpn ? { ntpn: p.ntpn } : {}) }))
-    if (pj.some((p) => p.nominal <= 0)) return setGalat('Nominal pajak harus diisi')
-    if (f.jenis === 'pindah' && f.ke_kas === f.kas) return setGalat('Kas tujuan harus berbeda dengan kas asal')
+    if (pj.some((p) => p.nominal <= 0)) { setGalat('Nominal pajak harus diisi'); return false }
+    if (f.jenis === 'pindah' && f.ke_kas === f.kas) { setGalat('Kas tujuan harus berbeda dengan kas asal'); return false }
     const kurang = kekuranganSaldo(d.transaksi, d.pajak, { id: f.id, tanggal: f.tanggal, jenis: f.jenis, kas: f.kas, ke_kas: f.jenis === 'pindah' ? f.ke_kas : null, nominal: n }, f.jenis === 'keluar' ? pj : [])
-    if (kurang > 0 && !await tanyaSaldo(f.kas, kurang)) return
+    if (kurang > 0 && !await tanyaSaldo(f.kas, kurang)) return false
     setProses(true)
     const ok = await jalankan(() => simpanTransaksi({
       id: f.id, proyek_id: proyekId, tanggal: f.tanggal, uraian: f.uraian.trim(), jenis: f.jenis, kas: f.kas,
@@ -88,9 +95,11 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
         : { kode_rekening: '', kode_kegiatan: '', penerima_wakil: '', penerima_jabatan: '' }),
     }))
     setProses(false)
-    if (!ok) return
+    if (!ok) return false
     if (f.jenis === 'keluar' && !sedangUbah) panduan('transaksi-tersimpan', proyekId, f.id)
+    setBaru(f.id)
     kosongkan(f.tanggal)
+    return true
   }
 
   async function ubah(t: DataKeuangan['transaksi'][number]) {
@@ -99,7 +108,7 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
       uraian: t.uraian, penerima: t.penerima, nominal: t.nominal.toLocaleString('id-ID'), nomor_bukti: t.nomor_bukti,
       kode_rekening: t.kode_rekening ?? '', kode_kegiatan: t.kode_kegiatan ?? '', penerima_wakil: t.penerima_wakil ?? '', penerima_jabatan: t.penerima_jabatan ?? '' }
     const pj = d.pajak.filter((p) => p.transaksi_id === t.id).map((p) => ({ jenis: p.jenis, nominal: p.nominal.toLocaleString('id-ID'), disetor_pada: p.disetor_pada, ...(p.ntpn ? { ntpn: p.ntpn } : {}) }))
-    setF(isi); setPajak(pj); setAsli(JSON.stringify([isi, pj])); setGalat(null); setGalatNomor(null)
+    setF(isi); setPajak(pj); setAsli(JSON.stringify([isi, pj])); setAdaKuitansi(!!(isi.kode_rekening || isi.kode_kegiatan || isi.penerima_wakil || isi.penerima_jabatan)); setGalat(null); setGalatNomor(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -151,9 +160,11 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
               <button type="button" className="btn btn-sm" onClick={() => keTab(f.kategori as 'upah' | 'transport')}>{f.kategori === 'upah' ? 'Buka Upah & HOK' : 'Buka Transport'}</button></p>
           )}
           {f.jenis === 'keluar' && (
-            <div className="grid gap-3 sm:grid-cols-4">
+            <details key={f.id} className="card" open={adaKuitansi || undefined}>
+              <summary className="cursor-pointer text-sm font-semibold">Data tambahan kuitansi (opsional)</summary>
+            <div className="grid gap-3 pt-3 sm:grid-cols-4">
               <div className="sm:col-span-2">
-                <Bidang id="tr-rekening" label="Kode rekening (kuitansi)">
+                <Bidang id="tr-rekening" label="Kode rekening">
                   <input id="tr-rekening" className="input" list="daftar-kode-rekening" value={f.kode_rekening}
                     onChange={(e) => setF({ ...f, kode_rekening: e.target.value.split(' ')[0] })} />
                 </Bidang>
@@ -167,6 +178,7 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
               <Bidang id="tr-wakil" label="Nama pemilik/direktur toko"><input id="tr-wakil" className="input" value={f.penerima_wakil} onChange={(e) => setF({ ...f, penerima_wakil: e.target.value })} /></Bidang>
               <Bidang id="tr-jabatan" label="Jabatan di toko"><input id="tr-jabatan" className="input" placeholder="Direktur" value={f.penerima_jabatan} onChange={(e) => setF({ ...f, penerima_jabatan: e.target.value })} /></Bidang>
             </div>
+            </details>
           )}
           {f.jenis === 'keluar' && (
             <div className="space-y-2">
@@ -245,11 +257,12 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
         const tutup = terkunci(t.tanggal, kunci)
         const jumlahNota = d.nota.filter((n) => n.transaksi_id === t.id).length
         return (
-          <div key={t.id} {...pilihan.baris(t.id, 'list-row space-y-1')}>
+          <div key={t.id} ref={t.id === baru ? barisBaru : undefined} {...pilihan.baris(t.id, `list-row space-y-1${t.id === baru ? ' is-baru' : ''}`)}>
             <div className="flex flex-wrap items-center gap-2">
               {pilihan.centangan(t.id)}
               <span className={`badge ${t.jenis === 'masuk' ? 'ok' : t.jenis === 'pindah' ? 'info' : 'warn'}`}>{t.jenis === 'masuk' ? 'Masuk' : t.jenis === 'pindah' ? 'Pindah buku' : LABEL_KATEGORI_TRX[t.kategori]}</span>
               <span className="mr-auto">{t.uraian}</span>
+              {t.id === baru && <span className="badge ok">Baru disimpan</span>}
               <span className="num font-semibold">{rp(t.nominal)}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>

@@ -33,6 +33,7 @@ import { peringatanLebih, ringkasItemMinggu, susunKirimMingguan, tanggalMinggu, 
 import { JENIS_TENAGA_HARIAN, jumlahMinggu, LABEL_TENAGA_HARIAN, mingguKe, type JenisTenagaHarian } from './progres-core'
 import { formatPersen, hariIniIso, num, ringkasProgres, volumeKontrak, type ItemProgres } from './ringkas'
 import type { SumberFoto } from '../../lib/db-types'
+import { MintaTanggalMulai } from '../proyek/MintaTanggalMulai'
 
 const CUACA: Cuaca[] = ['cerah', 'berawan', 'hujan', 'hujan_lebat']
 const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
@@ -88,7 +89,7 @@ export function HalamanIsiMingguan() {
   if (!qP.data || !qR.data || !qG.data) return <GalatMuat teks="Data minggu ini tidak bisa dimuat." />
   const proyek = qP.data.proyek
   const kembali = <Link to={`/proyek/${proyekId}/harian?mode=mingguan`} className="btn btn-sm">Kembali ke laporan</Link>
-  if (!proyek.tanggal_mulai) return <div className="space-y-3">{kembali}<p className="list-row text-sm" role="status">Isi tanggal mulai proyek dulu supaya minggu bisa dihitung.</p></div>
+  if (!proyek.tanggal_mulai) return <div className="space-y-3">{kembali}<MintaTanggalMulai proyekId={proyekId} supaya="minggunya bisa dihitung" /></div>
   if (!Number.isInteger(minggu) || minggu < 1) return <div className="space-y-3">{kembali}<p className="list-row text-sm" role="alert">Nomor minggu tidak dikenal.</p></div>
   const kontrak = qC.data ? volumeKontrak(qC.data.cco, qC.data.item) : undefined
   return <IsiMinggu key={minggu} proyek={proyek} rab={qR.data} pg={qG.data} minggu={minggu} tanggal={tanggalMinggu(proyek.tanggal_mulai, minggu)} kontrak={kontrak} />

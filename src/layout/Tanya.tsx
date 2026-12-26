@@ -21,12 +21,13 @@ export function WadahTanya() {
   const kini = antre[0]
   if (!kini) return null
   const jawab = (ya: boolean) => { setAntre((x) => x.slice(1)); kini.jawab(ya) }
-  const { judul, ket, ya, batal, bahaya } = kini.isi
+  const { judul, ket, ya, batal, bahaya, lain } = kini.isi
   return (
     <Dialog judul={judul} lebar="max-w-md" tanya onTutup={() => jawab(false)}>
       {ket && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{ket}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="btn" onClick={() => jawab(false)}>{batal}</button>
+        {lain && <button type="button" className="btn" onClick={() => { jawab(false); lain.jalankan() }}>{lain.label}</button>}
         <button type="button" className={bahaya ? 'btn btn-danger' : 'btn btn-primary'} onClick={() => jawab(true)}>{ya}</button>
       </div>
     </Dialog>

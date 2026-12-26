@@ -3,7 +3,7 @@
 import { Fragment, useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { satuanTampil } from '../../lib/format'
-import { bobotVolume, persenDariVolume, saringBaris, volumeDariPersen, type BarisRealisasi, type SaringanHarian } from './harian-form-core'
+import { bobotVolume, persenDariVolume, saringBaris, teksIsian, volumeDariPersen, type BarisRealisasi, type SaringanHarian } from './harian-form-core'
 
 const desimal = (n: number, d = 3) => (Math.abs(n) < 10 ** -d / 2 ? '0' : n.toLocaleString('id-ID', { maximumFractionDigits: d }))
 const bersih = (t: string) => t.replace(/[^\d.,]/g, '')
@@ -39,7 +39,7 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
       onChange: (e: { target: { value: string } }) => { const p = bersih(e.target.value); setPctKetik((x) => ({ ...x, [r.id]: p })); onVolume(r.id, volumeDariPersen(p, r.volume)) },
       onBlur: () => buangKetik(r.id),
     },
-    sisa: () => { onVolume(r.id, String(r.sisa)); buangKetik(r.id) },
+    sisa: () => { onVolume(r.id, teksIsian(r.sisa)); buangKetik(r.id) },
   })
   const lebih = (r: BarisRealisasi) => volumeAngka(r.id) > r.sisa + 1e-9 && <span className="badge warn">Melebihi sisa {desimal(r.sisa)}</span>
 

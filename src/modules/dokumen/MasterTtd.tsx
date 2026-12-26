@@ -34,15 +34,15 @@ function BarisOrang({ judul, ket, bidang, isi, bisaUbah, onSimpan, onHapus, baru
   const [tanyaHapus, setTanyaHapus] = useState(false)
   const nilai = { ...isi, ...ketikan }
   const berubah = Object.keys(ketikan).some((k) => ketikan[k] !== isi[k])
-  usePenjagaKeluar(berubah)
-  async function jalankan(kerja: () => Promise<void>) {
+  usePenjagaKeluar(berubah, { simpan: async () => simpan() })
+  async function jalankan(kerja: () => Promise<void>): Promise<boolean> {
     setProses(true); setGalat(null)
-    try { await kerja(); setKetikan({}); setTanyaHapus(false) } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal menyimpan') } finally { setProses(false) }
+    try { await kerja(); setKetikan({}); setTanyaHapus(false); return true } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal menyimpan'); return false } finally { setProses(false) }
   }
-  function simpan() {
+  async function simpan(): Promise<boolean> {
     const kurang = bidang.find((b) => b.wajib && !nilai[b.kunci].trim())
-    if (kurang) { setGalat(`${kurang.label} wajib diisi.`); return }
-    void jalankan(() => onSimpan(Object.fromEntries(bidang.map((b) => [b.kunci, nilai[b.kunci].trim()]))))
+    if (kurang) { setGalat(`${kurang.label} wajib diisi.`); return false }
+    return jalankan(() => onSimpan(Object.fromEntries(bidang.map((b) => [b.kunci, nilai[b.kunci].trim()]))))
   }
   return (
     <fieldset className="ttd-isian" disabled={proses}>
@@ -67,7 +67,7 @@ function BarisOrang({ judul, ket, bidang, isi, bisaUbah, onSimpan, onHapus, baru
           ) : (
             <>
               {onHapus && <button type="button" className="btn btn-sm btn-ghost btn-danger" aria-label={`Hapus ${judul}`} onClick={() => setTanyaHapus(true)}>Hapus</button>}
-              {(berubah || baru) && <button type="button" className="btn btn-sm" disabled={!berubah} aria-label={`${baru ? 'Tambah' : 'Simpan'} ${judul}`} onClick={simpan}>{baru ? 'Tambah' : 'Simpan'}</button>}
+              {(berubah || baru) && <button type="button" className="btn btn-sm" disabled={!berubah} aria-label={`${baru ? 'Tambah' : 'Simpan'} ${judul}`} onClick={() => void simpan()}>{baru ? 'Tambah' : 'Simpan'}</button>}
             </>
           )}
         </div>

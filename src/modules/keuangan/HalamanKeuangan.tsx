@@ -73,7 +73,7 @@ export function HalamanKeuangan() {
         <Link to={`/proyek/${proyekId}/logistik`} className="btn btn-sm btn-ghost">Logistik (material)</Link>
         <Link to={`/proyek/${proyekId}/keuangan/cetak`} className="btn btn-sm btn-ghost">Cetak buku &amp; laporan</Link>
       </div>
-      <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+      <div className="kisi-uang">
         <Kartu label="Dana diterima" nilai={rp(masuk)} catatan={`dari ${rp(proyek.nilai_bantuan)}`} />
         <Kartu label="Saldo bank" nilai={rp(bank)} />
         <Kartu label="Saldo kas tunai" nilai={rp(tunai)} />
@@ -98,8 +98,8 @@ function Kartu({ label, nilai, catatan }: { label: string; nilai: string; catata
     <div className="card space-y-1">
       <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{label}</p>
       {/* Nominal tidak dipatahkan (Rp di satu baris, angka di baris lain); ukurannya menyesuaikan lebar kartu */}
-      <p className="font-semibold num whitespace-nowrap" style={{ fontSize: 'clamp(13px, 3.6vw, 16px)' }}>{nilai}</p>
-      {catatan && <p className="text-xs num" style={{ color: 'var(--text-secondary)' }}>{catatan}</p>}
+      <p className="font-semibold num text-left whitespace-nowrap" style={{ fontSize: 'clamp(13px, 3.6vw, 16px)' }}>{nilai}</p>
+      {catatan && <p className="text-xs num text-left" style={{ color: 'var(--text-secondary)' }}>{catatan}</p>}
     </div>
   )
 }

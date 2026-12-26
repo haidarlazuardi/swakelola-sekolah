@@ -56,8 +56,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Konteks.Provider value={nilai}>
       {children}
-      <div role="status" aria-live="polite" className="toast-wilayah no-print fixed left-1/2 z-[60] flex w-[min(92vw,28rem)] -translate-x-1/2 flex-col gap-2"
-        style={{ bottom: 'calc(88px + env(safe-area-inset-bottom, 0px))' }}>
+      <div role="status" aria-live="polite" className="toast-wilayah no-print fixed left-1/2 z-[60] flex w-[min(92vw,28rem)] -translate-x-1/2 flex-col gap-2">
         {daftar.map((t) => <SatuToast key={t.id} t={t} tutup={tutup} />)}
       </div>
     </Konteks.Provider>

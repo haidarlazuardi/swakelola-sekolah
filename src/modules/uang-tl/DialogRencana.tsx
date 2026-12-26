@@ -19,22 +19,21 @@ export function DialogRencana({ proyek, uang, lama, proyekAwal, onTutup, onSimpa
   const [gagal, setGagal] = useState<string | null>(null)
   const [proses, setProses] = useState(false)
   const kotor = ulang !== 1 || (['proyek_id', 'tanggal', 'jenis', 'nominal', 'uraian', 'pihak'] as const).some((k) => f[k] !== awal[k])
-  usePenjagaKeluar(kotor)
+  usePenjagaKeluar(kotor, { simpan: () => simpan() })
   const isi = (x: Partial<FormUang>) => { setF((s) => ({ ...s, ...x })); setGalat((g) => tanpaGalat(g, x)) }
   const tutup = async () => { if (!proses && (!kotor || await tanya('Tutup tanpa menyimpan?', { ya: 'Tutup' }))) onTutup() }
-  async function kirim(e: FormEvent) {
-    e.preventDefault()
+  async function simpan(): Promise<boolean> {
     const h = periksaUang(f)
     setGalat(h.galat); setGagal(null)
-    if (!h.isi) return
+    if (!h.isi) return false
     const x = h.isi
     setProses(true)
-    try { await simpanRencana(Array.from({ length: lama ? 1 : ulang }, (_, n) => ({ ...x, tanggal: tambahBulan(x.tanggal, n) })), lama); await onSimpan(); onTutup() }
-    catch (err) { setGagal(err instanceof Error ? err.message : 'Gagal menyimpan') } finally { setProses(false) }
+    try { await simpanRencana(Array.from({ length: lama ? 1 : ulang }, (_, n) => ({ ...x, tanggal: tambahBulan(x.tanggal, n) })), lama); await onSimpan(); onTutup(); return true }
+    catch (err) { setGagal(err instanceof Error ? err.message : 'Gagal menyimpan'); return false } finally { setProses(false) }
   }
   return (
     <Dialog judul={lama ? 'Ubah rencana uang' : 'Tambah rencana uang'} lebar="max-w-lg" onTutup={() => void tutup()}>
-      <form className="space-y-3" noValidate onSubmit={(e) => void kirim(e)}>
+      <form className="space-y-3" noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); void simpan() }}>
         <PilihJenis id={id} jenis={f.jenis} isi={isi} />
         <IsianNominal id={`${id}-nominal`} nilai={f.nominal} galat={galat.nominal} isi={isi} />
         <IsianUraian id={`${id}-uraian`} f={f} galat={galat.uraian} uang={uang} isi={isi} />

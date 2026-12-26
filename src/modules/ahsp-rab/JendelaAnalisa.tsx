@@ -50,11 +50,17 @@ export function JendelaAnalisa(p: {
   pustakaTujuan?: string
   /** AHSP yang diubah (kode tetap); kosong = analisa baru. */
   awal?: AhspLengkap
+  /** Analisa resmi yang diubah untuk proyek: isinya disalin jadi analisa custom baru, yang resmi tetap. */
+  salinDari?: AhspLengkap
+  /** Penjelasan akibat menyimpan, mis. perubahan ikut ke RAB proyek lain. */
+  catatan?: string
+  /** Pekerjaan RAB yang belum punya analisa; bila dipilih, analisa barunya langsung dipakai di sana. */
+  pekerjaan?: { id: string; uraian: string; ruang: string }[]
   /** Analisa yang bisa disalin sebagai contoh; yang paling mirip dengan uraian langsung dipakai. */
   contoh?: AhspLengkap[]
   /** Teks tombol simpan, mis. "Simpan analisa" dari halaman Analisa. */
   labelSimpan?: string
-  onSimpan: (a: AhspLengkap) => void
+  onSimpan: (a: AhspLengkap, pekerjaanId: string | null) => void
   onTutup: () => void
 }) {
   const qc = useQueryClient()
@@ -81,6 +87,7 @@ export function JendelaAnalisa(p: {
   const [cariContoh, setCariContoh] = useState<string | null>(null)
   const [baris, setBaris] = useState<Baris[]>([])
   const [disentuh, setDisentuh] = useState(false)
+  const [pekerjaanId, setPekerjaanId] = useState('')
 
   const dariAnalisa = (a: AhspLengkap): Baris[] => a.komponen.flatMap((k, i) => {
     const sd = semuaSd.find((s) => s.id === k.sumber_daya_id)
@@ -92,15 +99,29 @@ export function JendelaAnalisa(p: {
     setSalinan(null); setCariContoh(null); setSatuan(''); setOpTeks('0')
     setBaris(tenagaBawaan(sdBoleh).map((sd, i) => ({ kunci: -1000 - i, jenis: 'upah', sd, nama: sd.nama, satuan: sd.satuan, hargaTeks: '', koefisien: '' })))
   }
+  const mulaiDariUraian = (teks: string) => {
+    const mirip = saranDariUraian((p.contoh ?? []).filter((a) => a.komponen.length > 0), teks, 1)[0]
+    if (mirip) salin(mirip)
+    else mulaiKosong()
+  }
+  /** Uraian mengikuti pekerjaan yang dipilih selama belum diketik sendiri; isinya selama belum disentuh. */
+  const pilihPekerjaan = (id: string) => {
+    const nama = (x: string) => p.pekerjaan?.find((k) => k.id === x)?.uraian ?? ''
+    const lama = nama(pekerjaanId)
+    setPekerjaanId(id)
+    if (uraian.trim() && uraian !== lama) return
+    setUraian(nama(id))
+    if (!kategoriDipilih) setKategori(kategoriKode(nama(id)))
+    if (!disentuh) mulaiDariUraian(nama(id))
+  }
   // Isi awal menunggu daftar sumber daya termuat
   const terisiAwal = useRef(false)
   useEffect(() => {
     if (terisiAwal.current || !semuaSd.length) return
     terisiAwal.current = true
     if (p.awal) { setBaris(dariAnalisa(p.awal)); return }
-    const mirip = saranDariUraian((p.contoh ?? []).filter((a) => a.komponen.length > 0), p.uraianAwal, 1)[0]
-    if (mirip) salin(mirip)
-    else mulaiKosong()
+    if (p.salinDari) { salin(p.salinDari); return }
+    mulaiDariUraian(p.uraianAwal)
   })
   const [cari, setCari] = useState<Record<JenisSumberDaya, string>>({ upah: '', bahan: '', alat: '' })
   const [proses, setProses] = useState(false)
@@ -129,8 +150,9 @@ export function JendelaAnalisa(p: {
     return null
   }
   const barisBaruKosong = baris.some((b) => !b.sd && !b.koefisien.trim() && (b.nama.trim() || b.hargaTeks.trim()))
-  const siap = !!custom && !!kode.trim() && !kodeDipakai && !opSalah && !!uraian.trim() && !!satuan.trim() && dipakai.length > 0 && dipakai.every((b) => !kurang(b) && !mirip(b).length) && !barisBaruKosong
   const terisi = disentuh || uraian !== p.uraianAwal
+  // Salinan analisa resmi yang isinya masih sama tidak perlu disimpan
+  const siap = (!p.salinDari || terisi) && !!custom && !!kode.trim() && !kodeDipakai && !opSalah && !!uraian.trim() && !!satuan.trim() && dipakai.length > 0 && dipakai.every((b) => !kurang(b) && !mirip(b).length) && !barisBaruKosong
 
   const tambahBaris = (jenis: JenisSumberDaya, sd: SumberDaya | null, nama = '') => {
     setCari((c) => ({ ...c, [jenis]: '' }))
@@ -192,7 +214,7 @@ export function JendelaAnalisa(p: {
       const semua = await qc.fetchQuery({ queryKey: ['ahsp'], queryFn: daftarAhsp, staleTime: 0 })
       const a = semua.find((x) => x.pustaka_id === custom.id && x.kode === k)
       if (!a) throw new Error('Analisa tersimpan tetapi belum termuat. Muat ulang halaman lalu pilih dari daftar analisa.')
-      p.onSimpan(a)
+      p.onSimpan(a, pekerjaanId || null)
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal menyimpan analisa')
     } finally {
@@ -202,8 +224,16 @@ export function JendelaAnalisa(p: {
 
   const angkaHasil = { A: hasil.A, B: hasil.B, C: hasil.C }
   return (
-    <Dialog judul={ubahan ? 'Ubah analisa' : 'Analisa baru'} onTutup={tutup} lebar="max-w-5xl">
+    <Dialog judul={ubahan || p.salinDari ? 'Ubah analisa' : 'Analisa baru'} onTutup={tutup} lebar="max-w-5xl">
       {!custom && <p className="field-error" role="alert">Kumpulan analisa custom kantor belum tersedia. Hubungi Team Leader.</p>}
+      {p.catatan && <p className="form-ket">{p.catatan}</p>}
+      {!!p.pekerjaan?.length && (
+        <div><label className="label" htmlFor="an-pekerjaan">Dipakai untuk pekerjaan (boleh kosong)</label>
+          <select id="an-pekerjaan" className="input" value={pekerjaanId} onChange={(e) => pilihPekerjaan(e.target.value)}>
+            <option value="">Belum dipakai di RAB</option>
+            {p.pekerjaan.map((k) => <option key={k.id} value={k.id}>{k.uraian} ({k.ruang})</option>)}
+          </select></div>
+      )}
       {!ubahan && p.contoh && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="badge info">Custom</span>
@@ -319,7 +349,7 @@ export function JendelaAnalisa(p: {
       <div className="flex flex-wrap items-center gap-2">
         <p className="form-ket mr-auto">{hasil.lengkap ? 'Harga dasar yang belum ada bisa diketik di sini, lalu tersimpan untuk daerah dan tahun ini.' : <span className="belum-diisi">Ada harga dasar yang belum diisi, jadi harga satuan belum lengkap.</span>}</p>
         <button type="button" className="btn" onClick={tutup}>Batal</button>
-        <button type="button" className="btn btn-primary" disabled={!siap || proses} onClick={() => void simpan()}>{proses ? 'Menyimpan' : p.labelSimpan ?? 'Simpan dan pakai di RAB'}</button>
+        <button type="button" className="btn btn-primary" disabled={!siap || proses} onClick={() => void simpan()}>{proses ? 'Menyimpan' : p.pekerjaan && !pekerjaanId ? 'Simpan analisa' : p.labelSimpan ?? 'Simpan dan pakai di RAB'}</button>
       </div>
     </Dialog>
   )

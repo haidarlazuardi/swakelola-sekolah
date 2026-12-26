@@ -107,3 +107,18 @@ test('menutup kartu tidak membuang ketikan yang belum disimpan', async () => {
   await u.click(within(kartu('Alamat')).getByRole('button', { name: 'Alamat' }))
   expect(screen.getByLabelText('Provinsi')).toHaveValue('Jawa Barat')
 })
+
+test('di HP pejabat tampil bertumpuk dengan label Nama dan NIP yang terlihat', async () => {
+  const asli = window.matchMedia
+  window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+  try {
+    render(<DataSekolah data={data()} bisaUbah onSimpan={onSimpan} />)
+    expect(screen.queryByRole('table', { name: 'Pejabat sekolah' })).toBeNull()
+    const baris = within(screen.getByRole('list', { name: 'Pejabat sekolah' })).getAllByRole('listitem')
+    expect(baris).toHaveLength(6)
+    expect(within(baris[0]).getByText('Nama')).toBeVisible()
+    await userEvent.type(within(baris[0]).getByLabelText('NIP Kepala Sekolah'), '1970')
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan pejabat' }))
+    await waitFor(() => expect(onSimpan).toHaveBeenCalled())
+  } finally { window.matchMedia = asli }
+})

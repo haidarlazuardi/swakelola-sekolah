@@ -9,8 +9,8 @@ import { useRab } from '../ahsp-rab/api-rab'
 import { tanggalLokal } from '../pengawasan/FotoTanggal'
 import { LABEL_JABATAN } from '../tim/akses-core'
 import { useAnggotaKantor } from '../tim/api'
-import { urungkanRiwayat, useRiwayat } from './api-riwayat'
-import { bolehUrungkan, labelTabel, MODUL_RIWAYAT, ringkasPerubahan, tampilkanRiwayat, type Riwayat } from './riwayat-core'
+import { urungkanRiwayat, useNamaBaris, useRiwayat } from './api-riwayat'
+import { bolehUrungkan, kunciNama, labelTabel, MODUL_RIWAYAT, namaDariIsi, ringkasPerubahan, tampilkanRiwayat, type Riwayat } from './riwayat-core'
 
 const LABEL_AKSI = { tambah: 'Tambah', ubah: 'Ubah', hapus: 'Hapus' } as const
 const KELAS_AKSI = { tambah: 'ok', ubah: 'info', hapus: 'warn' } as const
@@ -28,14 +28,15 @@ export function HalamanRiwayat() {
   const q = useRiwayat(proyekId, modul)
   const semua = (q.data?.pages.flat() ?? []).filter(tampilkanRiwayat)
 
-  // Nama baris yang mudah dikenali (perubahan "ubah" hanya menyimpan kolom yang berubah).
+  const namaLain = useNamaBaris(proyekId, semua).data
+
+  // Nama baris yang mudah dikenali ("ubah" hanya menyimpan kolom yang berubah, "tambah" tidak menyimpan isinya).
   const namaBaris = (r: Riwayat) => {
-    const d = r.data_lama ?? r.data_baru ?? {}
-    const dariData = (d.uraian ?? d.nama ?? d.nama_sekolah ?? d.judul) as string | undefined
-    if (dariData) return String(dariData)
-    if (r.tabel === 'rab_item') return rab?.item.find((i) => i.id === r.baris_id)?.uraian
+    const dariData = namaDariIsi(r)
+    if (dariData) return dariData
+    if (['rab_item', 'jadwal_item', 'mc0_item'].includes(r.tabel)) return rab?.item.find((i) => i.id === r.baris_id)?.uraian
     if (r.tabel === 'rab_menu') return rab?.menu.find((m) => m.id === r.baris_id)?.nama
-    return undefined
+    return namaLain?.get(kunciNama(r))
   }
   const judul = (r: Riwayat) => [labelTabel(r.tabel), namaBaris(r)].filter(Boolean).join(' · ')
 

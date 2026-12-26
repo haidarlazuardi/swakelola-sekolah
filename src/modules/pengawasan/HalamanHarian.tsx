@@ -4,7 +4,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { GalatMuat } from '../../layout/GalatMuat'
 import { useLayarHp } from '../../layout/useLayarHp'
-import { usePanduan } from '../../layout/panduan'
+import { bacaPanduan } from '../../layout/panduan'
+import { useToast } from '../../layout/Toast'
 import { useSesi } from '../../auth/useSesi'
 import { formatTanggal } from '../../lib/format'
 import { useRab } from '../ahsp-rab/api-rab'
@@ -48,7 +49,7 @@ export function HalamanHarian() {
   const { id } = useParams()
   const proyekId = id!
   const qc = useQueryClient()
-  const panduan = usePanduan()
+  const toast = useToast()
   const { pengguna } = useSesi()
   const jabatan = useJabatan(proyekId)
   const qP = useProyek(proyekId)
@@ -59,7 +60,7 @@ export function HalamanHarian() {
   const gagal = bacaGagalHarian().filter((g) => g.laporan.proyek_id === proyekId)
   const [, segarGagal] = useState(0)
   // Formulir selalu tampil (ala Rumpaka); kunci berubah saat dibuka ulang supaya isinya dimuat dari data terbaru.
-  const [form, setForm] = useState<{ tanggal: string; salinDari?: string; n: number }>(() => ({ tanggal: hariIniIso(), n: 0 }))
+  const [form, setForm] = useState<{ tanggal: string; salinDari?: string; keFoto?: boolean; n: number }>(() => ({ tanggal: hariIniIso(), n: 0 }))
   const hp = useLayarHp()
   const [banyak, setBanyak] = useState(false)
   // Tanggal yang sedang dibuka di formulir (bisa berpindah lewat tombol sebelum/berikutnya di dalam formulir).
@@ -96,10 +97,15 @@ export function HalamanHarian() {
     ? ring.item.map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian, satuan: i.satuan, volume: i.volume, bobot: i.bobot }))
     : (qR.data?.item ?? []).map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian, satuan: i.satuan, volume: Number(i.volume) || 0, bobot: 0 }))
   async function selesai(hasil: HasilHarian, tanggal: string) {
-    setPesan(hasil === 'antre' ? 'Tersimpan di HP. Terkirim otomatis begitu ada sinyal.' : hasil === 'dihapus' ? `Laporan ${formatTanggal(tanggal)} dihapus.` : 'Laporan harian tersimpan.')
-    if (hasil === 'terkirim') panduan('harian-tersimpan', proyekId)
+    setPesan(hasil === 'antre' ? 'Tersimpan di HP. Terkirim otomatis begitu ada sinyal.' : hasil === 'dihapus' ? `Laporan ${formatTanggal(tanggal)} dihapus.` : null)
     await segarkan()
     setForm((f) => ({ tanggal, n: f.n + 1 }))
+    if (hasil !== 'terkirim') return
+    // Setelah laporan tersimpan biasanya tinggal fotonya: bagian Foto dibuka di laporan yang sama
+    const lanjutFoto = bacaPanduan() && !fotoPerTanggal.get(tanggal)
+    toast.tampilkan(lanjutFoto
+      ? { teks: 'Laporan harian tersimpan. Foto hari ini belum ada.', aksi: { label: 'Tambah foto', jalankan: () => setForm((f) => ({ tanggal, keFoto: true, n: f.n + 1 })) }, durasi: 6000 }
+      : { teks: 'Laporan harian tersimpan.' })
   }
 
   async function buangGagal(id: string, tanggal: string) {
@@ -160,7 +166,7 @@ export function HalamanHarian() {
           <div className="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
             {boleh ? (
               <FormHarian key={`${form.tanggal}-${form.salinDari ?? ''}-${form.n}`} proyekId={proyekId} namaProyek={proyek.nama_sekolah} mulaiProyek={proyek.tanggal_mulai}
-                tanggal={form.tanggal} salinDari={form.salinDari} data={data} logistik={logistik} item={itemHarian}
+                tanggal={form.tanggal} salinDari={form.salinDari} keFoto={form.keFoto} data={data} logistik={logistik} item={itemHarian}
                 menu={(qR.data?.menu ?? []).map((m) => ({ id: m.id, nama: m.nama, urutan: m.urutan }))} pengunggah={pengguna?.id} riwayat={riwayat}
                 onGantiTanggal={setAktif} onSelesai={(h, t) => void selesai(h, t)} />
             ) : <p className="card text-sm" style={{ color: 'var(--text-secondary)' }}>Laporan harian diisi Pengawas. Anda bisa melihat dan mencetaknya dari riwayat.</p>}

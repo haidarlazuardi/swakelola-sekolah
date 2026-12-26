@@ -1,4 +1,4 @@
-import { dariBaru, itemTanpaJadwal, polaJadwal, polaPorsi, porsiMingguan, terapkanBobot, terapkanPersen, toggleMinggu, usulanJadwal } from './jadwal-core'
+import { itemTanpaJadwal, polaJadwal, polaPorsi, porsiMingguan, terapkanBobot, terapkanPersen, toggleMinggu } from './jadwal-core'
 import { kurvaRencana } from './progres-core'
 import { susunJadwalKlasik } from './jadwal-klasik'
 
@@ -18,40 +18,6 @@ test('kurva rencana dan jadwal klasik memakai porsi per minggu', () => {
   const k = susunJadwalKlasik({ item, jadwal, nMinggu: 4 })
   expect(k.perItem.get('a')).toEqual([15, null, null, 45])
   expect(k.kumulatif).toEqual([15, 55, 55, 100])
-})
-
-const ITEM = [
-  { id: 'p', menuUrutan: 1, urutan: 1, kelompok: 'Pekerjaan persiapan', kategori: 'persiapan' as const, bobot: 5 },
-  { id: 'b', menuUrutan: 2, urutan: 1, kelompok: 'Pekerjaan bongkaran', kategori: 'rehabilitasi' as const, bobot: 10 },
-  { id: 'c', menuUrutan: 2, urutan: 2, kelompok: 'Pekerjaan pengecatan', kategori: 'rehabilitasi' as const, bobot: 20 },
-  { id: 'a', menuUrutan: 2, urutan: 3, kelompok: 'Pekerjaan atap', kategori: 'rehabilitasi' as const, bobot: 40 },
-  { id: 'l', menuUrutan: 2, urutan: 4, kelompok: 'Pekerjaan lain-lain', kategori: 'rehabilitasi' as const, bobot: 15 },
-  { id: 'f', menuUrutan: 3, urutan: 1, kelompok: 'Pekerjaan perabot', kategori: 'perabot' as const, bobot: 10 },
-]
-
-test('usulan jadwal: persiapan minggu 1, perabot dua minggu terakhir, sisanya urut jenis pekerjaan di minggu 2..', () => {
-  const u = usulanJadwal(ITEM, 16)
-  const per = new Map(u.map((j) => [j.rab_item_id, j]))
-  expect(per.get('p')?.minggu).toEqual([1])
-  expect(per.get('f')?.minggu).toEqual([15, 16])
-  for (const id of ['b', 'c', 'a', 'l']) {
-    const m = per.get(id)!.minggu
-    expect(Math.min(...m)).toBeGreaterThanOrEqual(2)
-    expect(Math.max(...m)).toBeLessThanOrEqual(14)
-    expect(per.get(id)!.porsi).toBeNull()
-  }
-  expect(per.get('b')!.minggu[0]).toBe(2)
-  expect(Math.max(...per.get('l')!.minggu)).toBe(14)
-  // urutan kerja lapangan: atap sebelum pengecatan; lain-lain paling akhir
-  expect(Math.min(...per.get('a')!.minggu)).toBeLessThanOrEqual(Math.min(...per.get('c')!.minggu))
-  expect(Math.min(...per.get('c')!.minggu)).toBeLessThanOrEqual(Math.min(...per.get('l')!.minggu))
-  const kurva = kurvaRencana(ITEM.map((i) => ({ id: i.id, bobot: i.bobot })), u.map(dariBaru), 16)
-  expect(kurva[15]).toBe(100)
-  expect(u).toHaveLength(ITEM.length)
-})
-
-test('usulan jadwal untuk proyek sangat pendek: semua item di semua minggu', () => {
-  expect(usulanJadwal(ITEM.slice(0, 2), 2).map((j) => j.minggu)).toEqual([[1, 2], [1, 2]])
 })
 
 test('klik minggu: nyala/mati, porsi kembali rata; mematikan minggu terakhir = null', () => {

@@ -96,37 +96,45 @@
   .dok-terbilang { margin-top: 3mm; font-size: 10pt; }
 
   /* Formulir penilaian kerusakan: satu lembar A4 potret, susunan dan warna sel mengikuti Excel */
-  .fk { font-size: 6pt; line-height: 1.2; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* Garis kanan tabel jatuh separuh di luar kotaknya, jadi diberi ruang supaya tidak terpotong */
+  .fk { padding-right: .3mm; font-size: 6pt; line-height: 1.2; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .fk .dok-judul { text-align: left; font-size: 9pt; margin: 0 0 1.5mm; }
   .fk table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .fk-identitas { margin-bottom: 2mm; }
   .fk-identitas td { height: 3.6mm; padding: 0 1mm; vertical-align: middle; }
   .fk-identitas td:first-child { padding-left: 0; }
-  .fk-isi { background: var(--kertas-isian); }
+  .fk-identitas .fk-isi { border-bottom: 1px solid var(--kertas-garis); }
   .fk-hitung { background: var(--kertas-hitung); }
-  .fk-tabel { font-size: 5.2pt; }
-  .fk-tabel th, .fk-tabel td { border: 1px solid var(--ink-line); padding: .2mm .4mm; text-align: center; vertical-align: middle; }
-  .fk-tabel th { font-size: 4.2pt; padding: .2mm; }
-  .fk-tabel tbody tr { height: 6.2mm; }
-  .fk-tabel .kiri { text-align: left; }
-  .fk-tabel td.fk-kecil { font-size: 4.6pt; padding: 0; }
+  .fk-tabel { font-size: 5.2pt; line-height: 1.15; }
+  .fk-tabel th, .fk-tabel td { border: 1px solid var(--kertas-garis); padding: .1mm .3mm; text-align: center; vertical-align: middle; }
+  .fk-tabel th { font-size: 4pt; padding: .2mm; background: var(--kertas-kepala); }
+  .fk-tabel, .fk-tabel thead, .fk-tabel tfoot { border: 2px solid var(--ink-line); }
+  .fk-tabel .fk-awal { border-top: 2px solid var(--ink-line); }
+  .fk-batas-kolom { border-left: 2px solid var(--ink-line); }
+  .fk-tabel tbody tr { height: 6.6mm; }
+  .fk-tabel .kiri { text-align: left; padding-left: 1mm; }
+  .fk-tabel td.fk-kecil { font-size: 4.6pt; padding: 0; white-space: nowrap; }
   .fk-tabel th.fk-kecil { font-size: 3.9pt; padding: 0; }
-  .fk-tabel .fk-nomor th { height: 2.6mm; font-weight: 400; font-style: italic; padding: .2mm 0; font-size: 4.4pt; }
+  .fk-tabel .fk-nomor th { height: 3mm; font-weight: 400; font-style: italic; padding: .2mm 0; font-size: 4.4pt; }
+  .fk-tabel .fk-kalimat { font-size: 4.8pt; }
+  .fk-tabel .fk-kelas { height: 4.2mm; }
   .fk-tabel tfoot td { height: 7mm; font-weight: 700; font-size: 6pt; }
-  .fk-kesimpulan { display: grid; grid-template-columns: 1fr 26mm; width: 86mm; margin: 2mm 0 2mm auto; border: 1.5px solid var(--ink-line); font-weight: 700; }
+  .fk-tabel tfoot .fk-bahaya { font-size: 5.2pt; }
+  .fk-kesimpulan { display: grid; grid-template-columns: 1fr 36mm; width: 90mm; margin: 2mm 0 2mm auto; border: 2px solid var(--ink-line); font-weight: 700; }
   .fk-kesimpulan > * { padding: 1.2mm; display: flex; align-items: center; justify-content: flex-end; text-align: right; }
-  .fk-kesimpulan > :last-child { justify-content: center; text-align: center; font-size: 10pt; border-left: 1.5px solid var(--ink-line); }
-  .fk-bawah { display: grid; grid-template-columns: 1fr 44mm; gap: 8mm; }
-  .fk-sketsa { border: 1px solid var(--ink-line); height: 72mm; padding: 1.5mm; display: flex; flex-direction: column; }
+  .fk-kesimpulan > :last-child { justify-content: center; text-align: center; font-size: 10pt; border-left: 2px solid var(--ink-line); }
+  .fk-bawah { display: grid; grid-template-columns: 1fr 78mm; gap: 6mm; }
+  .fk-kaki { display: grid; grid-template-columns: 1fr 40mm; gap: 3mm; align-items: start; margin-top: 2mm; }
+  .fk-sketsa { border: 1px solid var(--ink-line); height: 55mm; padding: 1.5mm; display: flex; flex-direction: column; }
   .fk-sketsa p { font-weight: 700; text-decoration: underline; }
   .fk-sketsa img { flex: 1; min-height: 0; width: 100%; object-fit: contain; margin-top: 1mm; }
-  .fk-batas { border: 1.5px solid var(--ink-line); padding: 1mm; margin-bottom: 2mm; }
+  .fk-batas { border: 1px solid var(--ink-line); padding: 1mm; }
   .fk-batas dl { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
   .fk-batas dd { margin: 0; }
-  .ttd-tumpuk { text-align: center; break-inside: avoid; }
+  .ttd-tumpuk { text-align: center; font-size: 7pt; break-inside: avoid; }
   .ttd-tumpuk > div { margin-top: 1.5mm; }
-  /* Tiga tanda tangan ke bawah: ruangnya kira-kira 40% dari blok biasa */
-  .ttd-tumpuk .ttd-ruang { height: calc(var(--ttd-ruang, 22mm) * .4); }
+  /* Tiga tanda tangan ke bawah: ruangnya sedikit lebih pendek dari blok biasa */
+  .ttd-tumpuk .ttd-ruang { height: calc(var(--ttd-ruang, 22mm) * .8); }
 
   .papan-nama { border: 2px solid var(--ink-line); min-height: 170mm; display: flex; flex-direction: column; }
   .papan-kepala { text-align: center; font-weight: 700; padding: 6mm; border-bottom: 2px solid var(--ink-line); }
@@ -134,7 +142,7 @@
   .papan-tabel { margin: 8mm; font-size: 14pt; border-collapse: collapse; }
   .papan-tabel td { padding: 2mm 3mm; vertical-align: top; }
   .papan-label { white-space: nowrap; font-weight: 700; }
-  .papan-rincian { margin: 1mm 0 0 5mm; list-style: disc; }
+  .papan-rincian { margin: 1mm 0 0; white-space: pre-line; }
   .papan-catatan { margin: 0 8mm; font-size: 9pt; font-style: italic; }
   .kuitansi-kode { margin-left: auto; margin-right: 0; }
   .kuitansi-judul { text-decoration: underline; margin: 8mm 0 6mm; }

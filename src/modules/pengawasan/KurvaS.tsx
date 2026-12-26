@@ -1,6 +1,7 @@
 // Grafik kurva S rencana vs realisasi (SVG, warna dari token). Di layar: interaktif (sorot/panah = rincian minggu,
 // legenda menyembunyikan garis). Saat dicetak: statis hitam-putih.
 import { useState, type KeyboardEvent } from 'react'
+import { useLayarHp } from '../../layout/useLayarHp'
 import { formatPersen } from './ringkas'
 
 export function KurvaS({ rencana, realisasi, mingguSekarang, cetak }: {
@@ -12,8 +13,12 @@ export function KurvaS({ rencana, realisasi, mingguSekarang, cetak }: {
   const [aktif, setAktif] = useState<number | null>(null)
   const [sembunyi, setSembunyi] = useState<{ rencana: boolean; realisasi: boolean }>({ rencana: false, realisasi: false })
   const n = Math.max(rencana.length, 1)
-  const W = 640
-  const H = 260
+  // Di HP kanvasnya dikecilkan supaya hurufnya tetap terbaca (SVG diskalakan ke lebar layar); cetakan tidak berubah
+  const kecil = useLayarHp() && !cetak
+  const W = kecil ? 340 : 640
+  const H = kecil ? 230 : 260
+  const huruf = kecil ? 12 : 10
+  const jarak = kecil ? Math.ceil(n / 6) : n <= 20 ? 1 : 2
   const kiri = 40
   const bawah = 28
   const lebar = W - kiri - 12
@@ -49,11 +54,11 @@ export function KurvaS({ rencana, realisasi, mingguSekarang, cetak }: {
         {[0, 25, 50, 75, 100].map((p) => (
           <g key={p}>
             <line x1={kiri} x2={W - 12} y1={y(p)} y2={y(p)} stroke={kisi} strokeOpacity={cetak ? 0.2 : 1} strokeWidth={1} />
-            <text x={kiri - 6} y={y(p) + 4} textAnchor="end" fontSize="10" fill={teks}>{p}%</text>
+            <text x={kiri - 6} y={y(p) + 4} textAnchor="end" fontSize={huruf} fill={teks}>{p}%</text>
           </g>
         ))}
-        {Array.from({ length: n }, (_, i) => i + 1).filter((m) => n <= 20 || m % 2 === 0 || m === 1).map((m) => (
-          <text key={m} x={x(m)} y={H - 10} textAnchor="middle" fontSize="10" fill={teks}>M{m}</text>
+        {Array.from({ length: n }, (_, i) => i + 1).filter((m) => m % jarak === 0 || m === 1).map((m) => (
+          <text key={m} x={x(m)} y={H - 10} textAnchor="middle" fontSize={huruf} fill={teks}>M{m}</text>
         ))}
         {tampilRencana && <path data-seri="rencana" d={garis(rencana)} fill="none" stroke={warnaRencana} strokeWidth={2} />}
         {tampilReal && real.length > 0 && <path data-seri="realisasi" d={garis(real)} fill="none" stroke={warnaReal} strokeWidth={2} strokeDasharray="5 3" />}
@@ -66,7 +71,7 @@ export function KurvaS({ rencana, realisasi, mingguSekarang, cetak }: {
           </g>
         )}
         {!cetak && Array.from({ length: n }, (_, i) => i + 1).map((m) => (
-          <rect key={m} data-minggu={m} x={x(m - 0.5)} y={12} width={lebar / n} height={tinggi} fill="transparent" onMouseEnter={() => setAktif(m)} />
+          <rect key={m} data-minggu={m} x={x(m - 0.5)} y={12} width={lebar / n} height={tinggi} fill="transparent" onMouseEnter={() => setAktif(m)} onClick={() => setAktif(m)} />
         ))}
       </svg>
       {cetak ? (
@@ -77,7 +82,7 @@ export function KurvaS({ rencana, realisasi, mingguSekarang, cetak }: {
       ) : (
         <>
           <p role="status" className="text-xs num" style={{ minHeight: '1.25rem', color: 'var(--text-secondary)' }}>
-            {aktif === null ? 'Arahkan ke grafik atau fokus lalu tekan panah kiri/kanan untuk melihat tiap minggu.' : rincian(aktif)}
+            {aktif === null ? kecil ? 'Ketuk grafik untuk melihat angka tiap minggu.' : 'Arahkan ke grafik atau fokus lalu tekan panah kiri/kanan untuk melihat tiap minggu.' : rincian(aktif)}
           </p>
           <div className="flex flex-wrap gap-2">
             {([['rencana', 'Rencana', warnaRencana, false], ['realisasi', 'Realisasi', warnaReal, true]] as const).map(([k, l, w, putus]) => (

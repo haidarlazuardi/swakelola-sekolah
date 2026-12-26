@@ -43,16 +43,17 @@ const baca = (t: string) => {
   const s = t.trim().replace(/\s/g, '').replace(',', '.')
   return /^\d+(\.\d+)?$/.test(s) ? Number(s) : null
 }
-const teks = (x: number) => String(r4(x))
+/** Teks isian berkoma, sama dengan angka lain di aplikasi; dibaca kembali dengan koma maupun titik. */
+export const teksIsian = (x: number) => String(r4(x)).replace('.', ',')
 
-/** Persen volume kontrak → volume (teks titik desimal); kosong bila tidak terbaca. */
+/** Persen volume kontrak → volume (teks berkoma); kosong bila tidak terbaca. */
 export function volumeDariPersen(persen: string, volumeKontrak: number): string {
   const p = baca(persen)
-  return p === null || !(volumeKontrak > 0) ? '' : teks((p / 100) * volumeKontrak)
+  return p === null || !(volumeKontrak > 0) ? '' : teksIsian((p / 100) * volumeKontrak)
 }
 export function persenDariVolume(volume: string, volumeKontrak: number): string {
   const v = baca(volume)
-  return v === null || !(volumeKontrak > 0) ? '' : teks((v / volumeKontrak) * 100)
+  return v === null || !(volumeKontrak > 0) ? '' : teksIsian((v / volumeKontrak) * 100)
 }
 
 export type SaringanHarian = 'aktif' | 'diisi' | 'semua'

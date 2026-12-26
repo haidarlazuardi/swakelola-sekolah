@@ -23,11 +23,13 @@ export function useLembarRab(data: DataRab, muatUlang: () => Promise<DataRab>) {
   /** Isi terbaru di layar dan isi yang sudah pasti tersimpan. */
   const kini = useRef<IsiRabDb | null>(null)
   const tersimpan = useRef<IsiRabDb | null>(null)
-  const jalan = useRef(false)
+  /** Penyimpanan yang sedang berjalan. */
+  const jalan = useRef<Promise<void> | null>(null)
 
   const kuras = useCallback(async () => {
     if (jalan.current || !kini.current || !tersimpan.current) return
-    jalan.current = true
+    let selesai = () => {}
+    jalan.current = new Promise<void>((r) => { selesai = r })
     setMenyimpan(true)
     setGalat(null)
     try {
@@ -50,8 +52,9 @@ export function useLembarRab(data: DataRab, muatUlang: () => Promise<DataRab>) {
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal menyimpan')
     } finally {
-      jalan.current = false
+      jalan.current = null
       setMenyimpan(false)
+      selesai()
     }
   }, [data.proyek.id, muatUlang])
 
@@ -99,7 +102,13 @@ export function useLembarRab(data: DataRab, muatUlang: () => Promise<DataRab>) {
     void muatUlang().catch(() => undefined)
   }, [muatUlang])
 
-  usePenjagaKeluar(lokal !== null)
+  /** Tunggu penyimpanan yang berjalan; bila gagal, coba sekali lagi. */
+  const simpanDulu = async () => {
+    await jalan.current
+    if (kini.current) await cobaLagi()
+    return !kini.current
+  }
+  usePenjagaKeluar(lokal !== null, { simpan: simpanDulu })
   const isi = lokal ?? server
   const lembar = useMemo(() => keLembar(isi), [isi])
   const tampil = useMemo<DataRab>(() => {

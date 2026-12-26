@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { vi } from 'vitest'
 import { apiRab, S, simBaru, type Sim } from '../../../tests/web/sim-server'
 import { ToastProvider } from '../../layout/Toast'
+import { bisaSimpanDulu, simpanDulu } from '../../lib/penjaga-keluar'
 import { HalamanRab } from './HalamanRab'
 
 vi.mock('./api-rab', async () => ({ ...(await import('../../../tests/web/sim-server')).apiRab }))
@@ -143,7 +144,7 @@ describe('tabel', () => {
     const api = await import('./api-rab')
     vi.spyOn(api, 'simpanLembarRab').mockRejectedValueOnce(new Error('Sinyal putus'))
     await ketik('Uraian Pasang plafon gypsum', 'Plafon PVC{Enter}')
-    expect(await screen.findByText('Sinyal putus')).toBeInTheDocument()
+    expect(await screen.findByText('Perubahan terakhir belum tersimpan')).toBeInTheDocument()
     expect(tombol('Uraian Plafon PVC')).toHaveTextContent('Plafon PVC')
     expect(tombol('Minta dicek')).toBeDisabled()
     await userEvent.click(tombol('Coba simpan lagi'))
@@ -549,4 +550,19 @@ describe('klik kanan dan pilih banyak', () => {
     expect(screen.getByRole('menuitem', { name: 'Lihat analisa' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'Hapus baris' })).toBeNull()
   })
+})
+
+test('Simpan sebelum pindah halaman: penyimpanan yang gagal dicoba lagi sampai masuk', async () => {
+  await tampil()
+  S.sim.proyek.status_rab = 'disahkan'
+  await ketik('Uraian Pasang plafon gypsum', 'Plafon baru{Enter}')
+  expect(await screen.findByText('Perubahan terakhir belum tersimpan')).toBeInTheDocument()
+  expect(bisaSimpanDulu()).toBe(true)
+  let ok: boolean | undefined
+  await act(async () => { ok = await simpanDulu() })
+  expect(ok).toBe(false)
+  S.sim.proyek.status_rab = 'draf'
+  await act(async () => { ok = await simpanDulu() })
+  expect(ok).toBe(true)
+  expect(isi('Plafon baru')).toBeTruthy()
 })

@@ -1,7 +1,5 @@
 // Inti kurva S rencana ala Rumpaka: bobot item dibagi ke minggu-minggu kerjanya (boleh tidak berurutan,
-// boleh porsi berbeda), usulan jadwal otomatis dari RAB, dan aturan klik minggu / isi persen.
-import type { KategoriMenu } from '../../lib/db-types'
-import { KELOMPOK_LAIN } from '../ahsp-rab/kelompok-core'
+// boleh porsi berbeda) dan aturan klik minggu / isi persen. Usulan otomatis ada di usulan-jadwal-core.ts.
 import type { JadwalBaru } from './api-pengawasan'
 
 export interface JadwalBentuk {
@@ -36,49 +34,6 @@ export const keBaru = (j: JadwalBentuk & { rab_item_id: string }): JadwalBaru =>
   minggu: j.minggu?.length ? [...j.minggu] : Array.from({ length: j.minggu_selesai - j.minggu_mulai + 1 }, (_, i) => j.minggu_mulai + i),
   porsi: j.porsi?.length ? j.porsi.map(Number) : null,
 })
-
-/** Urutan kerja lapangan untuk usulan otomatis (bukan urutan pencocokan uraian). */
-const URUT_KERJA = [
-  'Pekerjaan persiapan', 'Pekerjaan bongkaran', 'Pekerjaan tanah', 'Pekerjaan pondasi', 'Pekerjaan beton', 'Pekerjaan dinding',
-  'Pekerjaan atap', 'Pekerjaan plafon', 'Pekerjaan kusen, pintu & jendela', 'Pekerjaan lantai', 'Pekerjaan sanitasi',
-  'Pekerjaan listrik', 'Pekerjaan pengecatan', 'Pekerjaan perabot',
-]
-const posisi = (k: string) => { const i = URUT_KERJA.indexOf(k); return i < 0 || k === KELOMPOK_LAIN ? URUT_KERJA.length : i }
-const rentang = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
-
-/**
- * Usulan jadwal dari RAB: persiapan minggu 1, mebeler dua minggu terakhir, Management sepanjang pekerjaan, sisanya berurutan sesuai urutan kerja
- * dengan lama sebanding bobotnya di minggu 2..akhir.
- */
-export function usulanJadwal(
-  item: { id: string; menuUrutan: number; urutan: number; kelompok: string; kategori: KategoriMenu; bobot: number }[],
-  nMinggu: number,
-): JadwalBaru[] {
-  const n = Math.max(1, Math.floor(nMinggu))
-  if (n < 3) return item.map((i) => ({ rab_item_id: i.id, minggu: rentang(1, n), porsi: null }))
-  const persiapan = (i: (typeof item)[number]) => i.kategori !== 'management' && i.kelompok === 'Pekerjaan persiapan'
-  const perabot = (i: (typeof item)[number]) => !persiapan(i) && i.kategori === 'perabot'
-  const management = (i: (typeof item)[number]) => i.kategori === 'management'
-  const adaPerabot = item.some(perabot)
-  const akhir = Math.max(2, n - (adaPerabot ? 2 : 0))
-  const lebar = akhir - 1
-  const sisa = item.filter((i) => !persiapan(i) && !perabot(i) && !management(i))
-    .sort((a, b) => posisi(a.kelompok) - posisi(b.kelompok) || a.menuUrutan - b.menuUrutan || a.urutan - b.urutan)
-  const berat = (i: (typeof item)[number]) => (sisa.some((x) => x.bobot > 0) ? Math.max(0, i.bobot) : 1)
-  const T = sisa.reduce((s, i) => s + berat(i), 0)
-  const jepit = (m: number) => Math.min(akhir, Math.max(2, m))
-  const hasil = new Map<string, JadwalBaru>()
-  let kb = 0
-  for (const i of sisa) {
-    const ka = kb + berat(i)
-    const mulai = jepit(2 + Math.floor((kb / T) * lebar + 1e-9))
-    const selesai = jepit(Math.max(mulai, 1 + Math.ceil((ka / T) * lebar - 1e-9)))
-    hasil.set(i.id, { rab_item_id: i.id, minggu: rentang(mulai, Math.max(mulai, selesai)), porsi: null })
-    kb = ka
-  }
-  return item.map((i) => hasil.get(i.id)
-    ?? { rab_item_id: i.id, minggu: management(i) ? rentang(1, n) : persiapan(i) ? [1] : rentang(n - 1, n), porsi: null })
-}
 
 export type Pola = 'rata' | 'naik' | 'turun'
 

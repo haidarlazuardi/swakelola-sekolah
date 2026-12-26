@@ -132,10 +132,22 @@ test('form laporan yang sudah diubah dijaga dari muat ulang / tutup tab sampai d
   expect(tutupHalaman()).toBe(false)
 })
 
-test('panduan: setelah laporan harian terkirim muncul tautan untuk mengunggah foto hari ini', async () => {
+test('laporan tersimpan: satu pemberitahuan saja, dan Tambah foto membuka bagian Foto di laporan yang sama', async () => {
   tampil('/proyek/p1/harian?isi=hari-ini')
   await userEvent.click(screen.getByRole('button', { name: 'Simpan laporan' }))
-  expect(await screen.findByRole('link', { name: 'Buka galeri' })).toHaveAttribute('href', '/proyek/p1/galeri')
+  const lanjut = await screen.findByRole('button', { name: 'Tambah foto' })
+  expect(screen.getAllByText(/Laporan harian tersimpan/)).toHaveLength(1)
+  await userEvent.click(lanjut)
+  expect(screen.getByLabelText('Tanggal laporan')).toHaveValue('2026-08-12')
+  expect(screen.getByRole('heading', { name: /Dokumentasi foto/ })).toBeInTheDocument()
+})
+
+test('panduan dimatikan: hanya kabar tersimpan, tanpa ajakan', async () => {
+  localStorage.setItem('rs-panduan', '0')
+  tampil('/proyek/p1/harian?isi=hari-ini')
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan laporan' }))
+  expect(await screen.findByText('Laporan harian tersimpan.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Tambah foto' })).toBeNull()
 })
 
 test('review: form laporan yang ditinggalkan lewat menu aplikasi tidak hilang — draf dipulihkan saat dibuka lagi', async () => {

@@ -1,6 +1,7 @@
 // Data sekolah: kartu Identitas, Alamat, Kontrak, dan tabel pejabat. Tiap kartu diubah dan disimpan sendiri;
 // yang belum lengkap ditandai supaya jelas apa yang masih kurang.
 import { useState, type FormEvent } from 'react'
+import { useLayarHp } from '../../layout/useLayarHp'
 import { tanya } from '../../layout/Tanya'
 import { PERAN_PEJABAT, type PeranPejabat } from '../../lib/db-types'
 import { formatRupiah, formatTanggal } from '../../lib/format'
@@ -21,14 +22,16 @@ export const jumlahLengkap = (d: ProyekInput) => ([...KARTU, 'pejabat'] as Kartu
 function useSimpan(onSimpan: Simpan) {
   const [proses, setProses] = useState(false)
   const [galat, setGalat] = useState<string | null>(null)
-  const jalankan = async (kartu: KartuData, isian: ProyekInput, awal: ProyekInput, sesudah: () => void) => {
+  const jalankan = async (kartu: KartuData, isian: ProyekInput, awal: ProyekInput, sesudah: () => void): Promise<boolean> => {
     setProses(true)
     setGalat(null)
     try {
       await onSimpan(kartu, isian, awal)
       sesudah()
+      return true
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal menyimpan. Coba lagi.')
+      return false
     } finally {
       setProses(false)
     }
@@ -66,7 +69,7 @@ function FormKartu({ kartu, data, onSimpan, onTutup }: { kartu: KartuIsian; data
   const [sudahKirim, setSudahKirim] = useState(false)
   const s = useSimpan(onSimpan)
   const berubah = JSON.stringify([i, selesai]) !== JSON.stringify([awal.data, awal.selesai])
-  usePenjagaKeluar(berubah)
+  usePenjagaKeluar(berubah, { simpan: () => simpan() })
 
   const durasi = durasiDariTanggal(i.tanggal_mulai, selesai)
   const isian: ProyekInput = kartu === 'kontrak' ? { ...i, durasi_hari: durasi } : i
@@ -79,10 +82,10 @@ function FormKartu({ kartu, data, onSimpan, onTutup }: { kartu: KartuIsian; data
   const ubah = (u: Partial<ProyekInput>) => setI((x) => ({ ...x, ...u }))
   const judul = KARTU_DATA[kartu].judul
 
-  function kirim(e: FormEvent) {
-    e.preventDefault()
+  const kirim = (e: FormEvent) => { e.preventDefault(); void simpan() }
+  async function simpan(): Promise<boolean> {
     setSudahKirim(true)
-    if (Object.keys(semuaGalat).length === 0) void s.jalankan(kartu, isian, awal.data, onTutup)
+    return Object.keys(semuaGalat).length === 0 && s.jalankan(kartu, isian, awal.data, onTutup)
   }
 
   return (
@@ -113,7 +116,7 @@ function FormKartu({ kartu, data, onSimpan, onTutup }: { kartu: KartuIsian; data
       </div>
       <div className="panel-kaki">
         <button type="button" className="btn ml-auto" disabled={s.proses}
-          onClick={async () => { if (!berubah || await tanya('Perubahan belum disimpan. Tutup form?')) onTutup() }}>Batal</button>
+          onClick={async () => { if (!berubah || await tanya('Tutup form? Perubahan yang belum disimpan akan hilang.')) onTutup() }}>Batal</button>
         <button type="submit" className="btn btn-primary" disabled={s.proses}>{s.proses ? 'Menyimpan…' : 'Simpan'}</button>
       </div>
     </form>
@@ -151,17 +154,33 @@ function TabelPejabat({ data, bisaUbah, onSimpan }: Props) {
   const [sudahKirim, setSudahKirim] = useState(false)
   const s = useSimpan(onSimpan)
   const l = useLipat('data-sekolah-pejabat')
+  const hp = useLayarHp()
   const berubah = Object.keys(ketikan).length > 0
-  usePenjagaKeluar(berubah)
+  usePenjagaKeluar(berubah, { simpan: () => simpan() })
   const isian: ProyekInput = { ...data, pejabat: { ...data.pejabat, ...ketikan } }
   const terisi = PERAN_PEJABAT.length - kekuranganKartu(data, 'pejabat').length
   const galat = galatKartu(isian, 'pejabat')
   const ubah = (p: PeranPejabat, u: Partial<Pejabat>) => setKetikan((k) => ({ ...k, [p]: { ...isian.pejabat[p], ...u } }))
 
-  function kirim(e: FormEvent) {
-    e.preventDefault()
+  const isiNama = (p: PeranPejabat) => {
+    const nama = isian.pejabat[p].nama
+    const g = (sudahKirim || ketikan[p]) ? galat[`pejabat.${p}`] : undefined
+    return (
+      <>
+        {bisaUbah ? <input {...atributIsian(`${p}-nama`, g)} aria-label={`Nama ${LABEL_PERAN[p]}`} placeholder={hp ? undefined : 'Nama'} value={nama} onChange={(e) => ubah(p, { nama: e.target.value })} />
+          : nama || <span className="belum-diisi">Belum diisi</span>}
+        {g && <p id={`${p}-nama-galat`} className="field-error">{g}</p>}
+      </>
+    )
+  }
+  const isiNip = (p: PeranPejabat) => bisaUbah
+    ? <input id={`${p}-nip`} className="input" inputMode="numeric" aria-label={`NIP ${LABEL_PERAN[p]}`} placeholder={hp ? undefined : 'NIP'} value={isian.pejabat[p].nip} onChange={(e) => ubah(p, { nip: e.target.value })} />
+    : isian.pejabat[p].nip || '-'
+
+  const kirim = (e: FormEvent) => { e.preventDefault(); void simpan() }
+  async function simpan(): Promise<boolean> {
     setSudahKirim(true)
-    if (Object.keys(galat).length === 0) void s.jalankan('pejabat', isian, data, () => { setKetikan({}); setSudahKirim(false) })
+    return Object.keys(galat).length === 0 && s.jalankan('pejabat', isian, data, () => { setKetikan({}); setSudahKirim(false) })
   }
 
   return (
@@ -173,33 +192,39 @@ function TabelPejabat({ data, bisaUbah, onSimpan }: Props) {
         <p className="form-ket ml-auto">Untuk blok tanda tangan semua dokumen</p>
       </div>
       <div id={l.idIsi} hidden={l.lipat}>
+        {hp ? (
+          <ul className="divide-y" aria-label="Pejabat sekolah">
+            {PERAN_PEJABAT.map((p) => (
+              <li key={p} className="space-y-2 p-4">
+                <div>
+                  <h3 className="text-sm font-semibold">{LABEL_PERAN[p]}{p === 'kepala_sekolah' && <span aria-hidden="true"> *</span>}</h3>
+                  <p className="form-ket">{TUGAS_PERAN[p]}</p>
+                </div>
+                {bisaUbah ? <>
+                  <div><label className="label" htmlFor={`${p}-nama`}>Nama</label>{isiNama(p)}</div>
+                  <div><label className="label" htmlFor={`${p}-nip`}>NIP</label>{isiNip(p)}</div>
+                </> : <p className="text-sm">{isiNama(p)}{isian.pejabat[p].nip && <span className="num"> · NIP {isian.pejabat[p].nip}</span>}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : (
         <div className="overflow-x-auto">
           <table className="tabel w-full text-sm" aria-label="Pejabat sekolah">
             <thead><tr><th className="tengah">No</th><th>Jabatan</th><th>Tugas</th><th className="tengah">Nama</th><th className="tengah">NIP</th></tr></thead>
             <tbody>
-              {PERAN_PEJABAT.map((p, n) => {
-                const nama = isian.pejabat[p].nama
-                const g = (sudahKirim || ketikan[p]) ? galat[`pejabat.${p}`] : undefined
-                return (
+              {PERAN_PEJABAT.map((p, n) => (
                   <tr key={p}>
                     <td className="tengah">{n + 1}</td>
                     <td className="font-medium whitespace-nowrap">{LABEL_PERAN[p]}{p === 'kepala_sekolah' && <span aria-hidden="true"> *</span>}</td>
                     <td className="whitespace-nowrap">{TUGAS_PERAN[p]}</td>
-                    <td style={{ minWidth: 220 }}>
-                      {bisaUbah ? <input {...atributIsian(`${p}-nama`, g)} aria-label={`Nama ${LABEL_PERAN[p]}`} placeholder="Nama" value={nama} onChange={(e) => ubah(p, { nama: e.target.value })} />
-                        : nama || <span className="belum-diisi">Belum diisi</span>}
-                      {g && <p id={`${p}-nama-galat`} className="field-error">{g}</p>}
-                    </td>
-                    <td style={{ minWidth: 200 }}>
-                      {bisaUbah ? <input id={`${p}-nip`} className="input" inputMode="numeric" aria-label={`NIP ${LABEL_PERAN[p]}`} placeholder="NIP" value={isian.pejabat[p].nip} onChange={(e) => ubah(p, { nip: e.target.value })} />
-                        : isian.pejabat[p].nip || '-'}
-                    </td>
+                    <td style={{ minWidth: 220 }}>{isiNama(p)}</td>
+                    <td style={{ minWidth: 200 }}>{isiNip(p)}</td>
                   </tr>
-                )
-              })}
+              ))}
             </tbody>
           </table>
         </div>
+        )}
         {bisaUbah && (
           <div className="panel-kaki">
             {s.galat && <p className="field-error" role="alert">{s.galat}</p>}

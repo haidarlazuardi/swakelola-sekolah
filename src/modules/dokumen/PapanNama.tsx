@@ -3,8 +3,10 @@ import type { Proyek, RabMenu } from '../../lib/db-types'
 import { useRab } from '../ahsp-rab/api-rab'
 import { formatRupiah } from '../../lib/format'
 import { useProyek } from '../proyek/api'
+import { beriPoin } from './atur-core'
 import { HalamanA4 } from './HalamanA4'
 import { namaFileDokumen } from './nama-file'
+import { JudulDok, TeksUbah } from './TeksUbah'
 
 const DIREKTORAT: Record<Proyek['jenjang'], string[]> = {
   SD: ['DIREKTORAT SEKOLAH DASAR', 'KEMENTERIAN PENDIDIKAN DASAR DAN MENENGAH'],
@@ -27,35 +29,36 @@ export function rincianPekerjaan(menu: RabMenu[]): string[] {
     .map((m) => `${m.nama.toLowerCase().startsWith(AWALAN[m.kategori]!.toLowerCase()) ? '' : `${AWALAN[m.kategori]} `}${m.nama} ${m.jumlah} ${m.satuan}`)
 }
 
+/** Teksnya bisa diketik di kertas; jumlah dana terkunci karena mengikuti Data sekolah dan RAB. */
 export function PapanNamaIsi({ proyek, menu }: { proyek: Proyek; menu?: RabMenu[] }) {
   const rincian = menu ? rincianPekerjaan(menu) : []
   const lokasi = [proyek.alamat, proyek.desa && `Desa ${proyek.desa}`, proyek.kecamatan && `Kec. ${proyek.kecamatan}`, proyek.kabupaten]
     .filter(Boolean)
     .join(', ')
-  const baris: [string, string][] = [
-    ['Nama Kegiatan', `Bantuan Pemerintah Program Revitalisasi Satuan Pendidikan Tahun ${proyek.tahun_anggaran}`],
-    ['Pekerjaan', `Revitalisasi Satuan Pendidikan ${proyek.nama_sekolah}${proyek.kabupaten ? ` ${proyek.kabupaten}` : ''}`],
-    ['Jumlah Dana Bantuan', formatRupiah(Number(proyek.nilai_bantuan))],
-    ['Sumber Dana', `APBN Tahun Anggaran ${proyek.tahun_anggaran}`],
-    ['Pelaksana', 'Panitia Pembangunan Satuan Pendidikan (P2SP)'],
-    ['Waktu Pelaksanaan', `${proyek.durasi_hari ?? '……'} HK (Hari Kalender)`],
+  const baris: [kunci: string, label: string, isi: string][] = [
+    ['kegiatan', 'Nama Kegiatan', `Bantuan Pemerintah Program Revitalisasi Satuan Pendidikan Tahun ${proyek.tahun_anggaran}`],
+    ['pekerjaan', 'Pekerjaan', `Revitalisasi Satuan Pendidikan ${proyek.nama_sekolah}${proyek.kabupaten ? ` ${proyek.kabupaten}` : ''}`],
+    ['dana', 'Jumlah Dana Bantuan', formatRupiah(Number(proyek.nilai_bantuan))],
+    ['sumber', 'Sumber Dana', `APBN Tahun Anggaran ${proyek.tahun_anggaran}`],
+    ['pelaksana', 'Pelaksana', 'Panitia Pembangunan Satuan Pendidikan (P2SP)'],
+    ['waktu', 'Waktu Pelaksanaan', `${proyek.durasi_hari ?? '……'} HK (Hari Kalender)`],
   ]
   return (
     <div className="papan-nama">
       <div className="papan-kepala">
-        <p className="papan-program">PROGRAM REVITALISASI SATUAN PENDIDIKAN</p>
-        {DIREKTORAT[proyek.jenjang].map((d) => <p key={d}>{d}</p>)}
+        <JudulDok className="papan-program" teks="PROGRAM REVITALISASI SATUAN PENDIDIKAN" />
+        <p style={{ whiteSpace: 'pre-line' }}><TeksUbah kunci="instansi" label="Instansi" baris awal={DIREKTORAT[proyek.jenjang].join('\n')} /></p>
       </div>
       <table className="papan-tabel">
         <tbody>
-          {baris.map(([k, v]) => (
+          {baris.map(([k, label, isi]) => (
             <tr key={k}>
-              <td className="papan-label">{k}</td>
+              <td className="papan-label"><TeksUbah kunci={`label-${k}`} awal={label} label={`Nama baris ${label}`} /></td>
               <td>:</td>
               <td>
-                {v}
-                {k === 'Pekerjaan' && rincian.length > 0 && (
-                  <ul className="papan-rincian">{rincian.map((r) => <li key={r}>{r}</li>)}</ul>
+                {k === 'dana' ? isi : <TeksUbah kunci={`isi-${k}`} awal={isi} label={label} baris />}
+                {k === 'pekerjaan' && rincian.length > 0 && (
+                  <p className="papan-rincian"><TeksUbah kunci="rincian" awal={beriPoin(rincian.join('\n'))} label="Rincian pekerjaan" baris poin /></p>
                 )}
               </td>
             </tr>
@@ -64,8 +67,8 @@ export function PapanNamaIsi({ proyek, menu }: { proyek: Proyek; menu?: RabMenu[
       </table>
       {rincian.length === 0 && <p className="papan-catatan no-print">Rincian pekerjaan (ruang yang direhab atau dibangun) terisi otomatis dari RAB.</p>}
       <div className="papan-kaki">
-        <p className="papan-p2sp">PANITIA PEMBANGUNAN SATUAN PENDIDIKAN (P2SP) {proyek.nama_sekolah.toUpperCase()}</p>
-        {lokasi && <p>{lokasi}</p>}
+        <p className="papan-p2sp"><TeksUbah kunci="panitia" label="Nama panitia" baris awal={`PANITIA PEMBANGUNAN SATUAN PENDIDIKAN (P2SP) ${proyek.nama_sekolah.toUpperCase()}`} /></p>
+        {lokasi && <p><TeksUbah kunci="lokasi" awal={lokasi} label="Alamat" baris /></p>}
       </div>
     </div>
   )

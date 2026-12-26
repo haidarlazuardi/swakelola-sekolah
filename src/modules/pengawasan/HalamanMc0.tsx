@@ -63,7 +63,7 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
   const [proses, setProses] = useState(false)
   const hp = useLayarHp()
   const kotor = Object.keys(ketik).some((k) => bacaAngka(ketik[k]).nilai !== bacaAngka(awal[k] ?? '').nilai) || tanggal !== (pg.mc0?.tanggal ?? tanggal) || nomor !== (pg.mc0?.nomor ?? '') || notulen !== (pg.mc0?.notulen ?? '')
-  usePenjagaKeluar(boleh && kotor)
+  usePenjagaKeluar(boleh && kotor, { simpan: () => simpan() })
 
   const isian = (id: string) => ketik[id] ?? awal[id] ?? ''
   const lembar = keLembar(rab)
@@ -76,19 +76,21 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
   const tampil = (dibuka ? susunTampilan(isiBangunan(lembar, dibuka.id), new Map()).slice(1) : [])
     .filter(({ baris: b }) => !bedaSaja || (b.jenis === 'item' && (b.id in ketik || bedaMc0(num(b.volume), isian(b.id)))))
 
-  async function simpan() {
+  async function simpan(): Promise<boolean> {
     setGalat(null)
     setPesan(null)
     const salah = rab.item.find((i) => bacaAngka(isian(i.id)).nilai === null)
-    if (salah) { setTab(salah.menu_id); return setGalat(`Volume lapangan "${salah.uraian}" kosong atau tidak terbaca`) }
+    if (salah) { setTab(salah.menu_id); setGalat(`Volume lapangan "${salah.uraian}" kosong atau tidak terbaca`); return false }
     setProses(true)
     try {
       await simpanMc0({ proyek_id: proyekId, tanggal, nomor: nomor.trim(), notulen: notulen.trim() },
         rab.item.map((i) => ({ rab_item_id: i.id, volume: String(bacaAngka(isian(i.id)).nilai), keterangan: '' })))
       await segarkan()
       setPesan('MC 0% tersimpan.')
+      return true
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal menyimpan MC 0%')
+      return false
     } finally {
       setProses(false)
     }

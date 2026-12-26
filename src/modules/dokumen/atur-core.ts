@@ -123,6 +123,9 @@ export function lepasBawaan(kolom: KolomTtd[], bawaan: KolomBlok[], s: SumberNam
   })
 }
 
+/** Daftar berpoin di kertas: tiap baris diawali satu poin, juga baris yang baru diketik. */
+export const beriPoin = (t: string) => t.split('\n').map((b) => b.replace(/^[\s•*-]+/, '').trim()).filter(Boolean).map((b) => `• ${b}`).join('\n')
+
 /** Rapikan ketikan di kertas: satu baris = spasi tunggal; beberapa baris = ujung baris dan baris kosong di ujung dibuang. */
 export function rapikanTeks(t: string, baris: boolean): string {
   const s = t.replace(/\u00a0/g, ' ').replace(/\r/g, '')

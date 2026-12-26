@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 import { AuthGate } from './auth/AuthGate'
 import { HalamanMasuk } from './auth/HalamanMasuk'
 import { AppShell } from './layout/AppShell'
@@ -37,7 +37,13 @@ import { HalamanCco } from './modules/cco/HalamanCco'
 import { HalamanCetakKeuanganHub } from './modules/dokumen/CetakKeuangan'
 
 function BelumAda({ judul }: { judul: string }) {
-  return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{judul}</p>
+  return (
+    <div className="card space-y-2">
+      <h1 className="text-lg font-semibold">{judul}</h1>
+      <p className="text-sm">Alamatnya mungkin salah ketik atau halamannya sudah dipindah.</p>
+      <Link to="/" className="btn">Ke daftar proyek</Link>
+    </div>
+  )
 }
 
 export default function App() {
@@ -87,7 +93,7 @@ export default function App() {
                   {RUTE_DOKUMEN.map((r) => <Route key={r.pola} path={r.pola} element={r.el} />)}
                   <Route path="/proyek/:id/cetak/bundel" element={<HalamanBundel />} />
                 </Route>
-                <Route path="*" element={<BelumAda judul="Halaman tidak ditemukan." />} />
+                <Route path="*" element={<BelumAda judul="Halaman tidak ditemukan" />} />
               </Routes>
             </AppShell>
           </AuthGate>

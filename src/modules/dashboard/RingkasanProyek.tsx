@@ -1,5 +1,6 @@
 // Widget dashboard per proyek: realisasi pekerjaan, realisasi dokumen, cashflow.
 import { useQueries, useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Proyek } from '../../lib/db-types'
 import { formatRupiah } from '../../lib/format'
@@ -7,7 +8,8 @@ import { ambilSemua } from '../../lib/ambil-semua'
 import { antrePelan } from '../../lib/antre-pelan'
 import { supabase } from '../../lib/supabase'
 import { ambilRab } from '../ahsp-rab/api-rab'
-import { tahapRab } from '../ahsp-rab/status-rab-core'
+import { tanpaAnalisa } from '../ahsp-rab/lembar-core'
+import { tahapRab, tanpaVolume } from '../ahsp-rab/status-rab-core'
 import { ambilCco } from '../cco/api-cco'
 import { ambilPajak, ambilTransaksi } from '../keuangan/api-keuangan'
 import { ambilPengawasan } from '../pengawasan/api-pengawasan'
@@ -33,7 +35,8 @@ async function ambilRingkasan(p: Proyek) {
     harianTerakhir: pg.harian.map((h) => h.tanggal).filter((t) => t <= hariIni).sort().pop() ?? null,
     fotoTerakhir: foto.map((f) => String(f.diambil_pada ?? '').slice(0, 10)).filter((t) => t && t <= hariIni).sort().pop() ?? null,
   })]
-  return { ring, dok, kas: arusKas(transaksi, pajak), peringatan, perMenu: progresPerMenu(rab.menu, ring.item), tanggalHarian: pg.harian.map((h) => h.tanggal) }
+  const isiRab = { jumlahItem: rab.item.length, tanpaAnalisa: rab.item.filter(tanpaAnalisa).length, tanpaVolume: tanpaVolume(rab.item) }
+  return { ring, dok, rab: isiRab, kas: arusKas(transaksi, pajak), peringatan, perMenu: progresPerMenu(rab.menu, ring.item), tanggalHarian: pg.harian.map((h) => h.tanggal) }
 }
 
 /** Satu ringkasan = belasan permintaan; dibatasi supaya halaman depan dengan puluhan sekolah tidak menyumbat koneksi HP. */
@@ -49,11 +52,18 @@ function Batang({ persen, warna }: { persen: number; warna: string }) {
   )
 }
 
-export function KartuRingkasanProyek({ proyek, tanda = [] }: { proyek: Proyek; /** Tanda tambahan yang tidak bergantung pada ringkasan. */ tanda?: string[] }) {
+export function KartuRingkasanProyek({ proyek, tanda = [], centang }: {
+  proyek: Proyek
+  /** Tanda tambahan yang tidak bergantung pada ringkasan. */
+  tanda?: string[]
+  /** Kotak centang saat memilih banyak; selama itu kartunya bukan tautan. */
+  centang?: ReactNode
+}) {
   const q = useRingkasanProyek(proyek)
-  return (
-    <Link to={`/proyek/${proyek.id}`} className="list-row block space-y-2">
+  const isi = (
+    <>
       <div className="flex items-start gap-2">
+        {centang}
         <span className="font-semibold" style={{ overflowWrap: 'anywhere' }}>{proyek.nama_sekolah}</span>
         <span className="badge info ml-auto">{proyek.jenjang}</span>
       </div>
@@ -86,8 +96,11 @@ export function KartuRingkasanProyek({ proyek, tanda = [] }: { proyek: Proyek; /
           </div>
         </div>
       )}
-    </Link>
+    </>
   )
+  // Yang diseret kartunya, bukan alamat tautannya
+  return centang ? <div className="list-row space-y-2">{isi}</div>
+    : <Link to={`/proyek/${proyek.id}`} draggable={false} className="list-row block space-y-2">{isi}</Link>
 }
 
 /** Ringkasan semua proyek (dipakai kartu angka & saringan daftar proyek). */

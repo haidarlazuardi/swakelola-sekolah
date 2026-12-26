@@ -136,7 +136,7 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
   const [p, setP] = useState<Pbj>(awal)
   const [galat, setGalat] = useState<string[]>([])
   const [tersimpan, setTersimpan] = useState(() => JSON.stringify(awal))
-  usePenjagaKeluar(boleh && JSON.stringify(p) !== tersimpan)
+  usePenjagaKeluar(boleh && JSON.stringify(p) !== tersimpan, { simpan: () => simpan({ tetap: true }) })
   const [bayar, setBayar] = useState({ tanggal: awal.tanggal_bast ?? hariIniIso(), kas: 'bank' as Kas, kategori: 'bahan' as KategoriTrx })
   // Id tetap selama form terbuka: ketuk dua kali / kirim ulang setelah galat tidak menggandakan transaksi
   const [idBayar] = useState(() => crypto.randomUUID() as string)
@@ -168,12 +168,13 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
   const dibayar = trx.find((t) => t.id === p.transaksi_id)
   const dis = !boleh
 
-  /** Simpan paket, didahului/diikuti langkah lain bila ada; semuanya berhenti di kesalahan pertama. */
-  async function simpan(o: { paket?: Pbj; sebelum?: () => Promise<unknown>; sesudah?: () => Promise<unknown>; teks?: string } = {}) {
+  /** Simpan paket, didahului/diikuti langkah lain bila ada; semuanya berhenti di kesalahan pertama.
+   * `tetap`: paket baru tidak dibukakan halamannya, karena pengguna sedang menuju halaman lain. */
+  async function simpan(o: { paket?: Pbj; sebelum?: () => Promise<unknown>; sesudah?: () => Promise<unknown>; teks?: string; tetap?: boolean } = {}): Promise<boolean> {
     const paket = o.paket ?? p
     const g = validasiPbj(paket)
     setGalat(g); setPesan(null)
-    if (g.length) return
+    if (g.length) return false
     setProses(true)
     try {
       if (o.sebelum) { await o.sebelum(); await qc.invalidateQueries({ queryKey: ['keuangan', p.proyek_id] }) }
@@ -183,10 +184,12 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
       if (o.sesudah) { await o.sesudah(); await qc.invalidateQueries({ queryKey: ['keuangan', p.proyek_id] }) }
       await qc.invalidateQueries({ queryKey: ['pbj', p.proyek_id] })
       setPesan(o.teks ?? 'Tersimpan.')
-      if (baru) izinkanPindah()
-      if (baru) nav(`/proyek/${p.proyek_id}/pbj/${p.id}`, { replace: true })
+      if (baru && !o.tetap) izinkanPindah()
+      if (baru && !o.tetap) nav(`/proyek/${p.proyek_id}/pbj/${p.id}`, { replace: true })
+      return true
     } catch (e) {
       setGalat([e instanceof Error ? e.message : 'Gagal menyimpan'])
+      return false
     } finally {
       setProses(false)
     }

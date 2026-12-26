@@ -59,6 +59,19 @@ test('perencana meminta dicek: konfirmasi menyebut nilai kontrak, lalu RAB hanya
   expect(await screen.findByRole('button', { name: 'Uraian Pasang plafon gypsum' })).toBeInTheDocument()
 })
 
+test('pekerjaan bervolume 0 disebut di kaki tabel dan sebelum RAB dikirim, tapi tidak menahan', async () => {
+  siapkan({ peran: ['perencana'], item: [
+    { id: 'i1', proyek_id: 'p1', menu_id: 'm1', urutan: 1, ahsp_id: 'aPlafon', uraian: 'Pasang plafon gypsum', satuan: 'm2', volume: '20', harga_manual: null, kelompok: '' },
+    { id: 'i2', proyek_id: 'p1', menu_id: 'm1', urutan: 2, ahsp_id: 'aPlafon', uraian: 'Plafon teras', satuan: 'm2', volume: '0', harga_manual: null, kelompok: '' },
+  ] as Sim['item'] })
+  await tampil()
+  expect(screen.getByText(/1 item volumenya masih 0/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Isi volume' })).toHaveAttribute('href', '/proyek/p1/rab/backup?tab=m1')
+  await userEvent.click(tombol('Minta dicek'))
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('1 pekerjaan volumenya masih 0'))
+  await waitFor(() => expect(log('ajukanRab')).toEqual([NILAI]))
+})
+
 test('batal konfirmasi tidak mengirim', async () => {
   siapkan({})
   ;(window.confirm as Mock).mockReturnValue(false)

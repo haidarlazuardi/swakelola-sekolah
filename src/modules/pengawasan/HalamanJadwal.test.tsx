@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -59,6 +59,9 @@ const tampil = () => render(
   </QueryClientProvider>,
 )
 
+/** Tampilan awal per tahap; tes di bawah ini memeriksa tabel per item. */
+const perItem = () => userEvent.click(screen.getByRole('radio', { name: /^(Klik minggu|Per item)$/ }))
+
 beforeEach(() => {
   vi.clearAllMocks()
   for (const f of Object.values(api)) (f as Mock).mockResolvedValue(undefined)
@@ -72,7 +75,7 @@ beforeEach(() => {
 test('belum ada jadwal: usulan otomatis langsung tampil dan tersimpan', async () => {
   siapkan({ peran: 'perencana' })
   tampil()
-  expect(screen.getByText(/Usulan otomatis/)).toBeInTheDocument()
+  expect(screen.getByText(/Usulan otomatis dihitung dari kebutuhan tenaga/)).toBeInTheDocument()
   await waitFor(() => expect(api.simpanJadwalSemua).toHaveBeenCalled(), { timeout: 3000 })
   const [proyek, isi] = (api.simpanJadwalSemua as Mock).mock.calls[0]
   expect(proyek).toBe('p1')
@@ -82,6 +85,7 @@ test('belum ada jadwal: usulan otomatis langsung tampil dan tersimpan', async ()
 test('klik sel minggu menyalakan minggu itu dan menyimpan', async () => {
   siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2]), J('i2', [3, 4])] })
   tampil()
+  await perItem()
   const sel = screen.getByRole('button', { name: 'Pasang plafon minggu 9' })
   expect(sel).toHaveAttribute('aria-pressed', 'false')
   await userEvent.click(sel)
@@ -94,6 +98,7 @@ test('klik sel minggu menyalakan minggu itu dan menyimpan', async () => {
 test('edit angka: angka sama dengan mode klik (bobot % proyek); jumlah ≠ bobot item ditolak, = bobot disimpan', async () => {
   siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2]), J('i2', [3, 4])] })
   tampil()
+  await perItem()
   // Pasang plafon bobot 75%: mode klik menampilkan 37,5 per minggu, mode edit angka juga
   expect(screen.getByRole('button', { name: 'Pasang plafon minggu 3' })).toHaveTextContent('37,5')
   await userEvent.click(screen.getByRole('radio', { name: 'Edit angka' }))
@@ -110,15 +115,91 @@ test('edit angka: angka sama dengan mode klik (bobot % proyek); jumlah ≠ bobot
   ])), { timeout: 3000 })
 })
 
-test('susun ulang otomatis minta konfirmasi bila jadwal sudah ada; batal tidak mengubah', async () => {
-  siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2]), J('i2', [3, 4])] })
-  const konfirmasi = vi.spyOn(window, 'confirm').mockReturnValue(false)
+test('usulan otomatis tampil sebagai pratinjau; batal tidak mengubah jadwal, pakai menyimpannya', async () => {
+  siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2]), J('i2', [1, 2])] })
   tampil()
-  await userEvent.click(screen.getByRole('button', { name: 'Susun ulang otomatis' }))
-  expect(konfirmasi).toHaveBeenCalledWith('Susun ulang akan mengganti jadwal yang sudah diatur. Lanjut?')
+  await perItem()
+  await userEvent.click(screen.getByRole('button', { name: 'Usulan otomatis' }))
+  expect(screen.getByRole('region', { name: 'Usulan otomatis' })).toHaveTextContent('Jadwal Anda belum berubah')
+  expect(screen.queryByRole('button', { name: 'Kunci kurva S' })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Batal' }))
+  expect(screen.getByRole('button', { name: 'Pasang plafon minggu 2' })).toHaveAttribute('aria-pressed', 'true')
   await new Promise((r) => setTimeout(r, 1000))
   expect(api.simpanJadwalSemua).not.toHaveBeenCalled()
-  konfirmasi.mockRestore()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Usulan otomatis' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Pakai usulan' }))
+  await waitFor(() => expect(api.simpanJadwalSemua).toHaveBeenCalled(), { timeout: 3000 })
+  const isi = (api.simpanJadwalSemua as Mock).mock.calls[0][1] as { rab_item_id: string; minggu: number[] }[]
+  const per = new Map(isi.map((j) => [j.rab_item_id, j.minggu]))
+  expect(Math.min(...per.get('i1')!)).toBeLessThan(Math.min(...per.get('i2')!))
+})
+
+test('usulan otomatis bisa mengisi item yang belum dijadwalkan saja', async () => {
+  siapkan({ peran: 'perencana', jadwal: [J('i1', [5, 6])] })
+  tampil()
+  await userEvent.click(screen.getByRole('button', { name: 'Usulan otomatis' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Isi 1 item yang kosong saja' }))
+  await waitFor(() => expect(api.simpanJadwalSemua).toHaveBeenCalled(), { timeout: 3000 })
+  const isi = (api.simpanJadwalSemua as Mock).mock.calls[0][1] as { rab_item_id: string; minggu: number[] }[]
+  expect(isi.find((j) => j.rab_item_id === 'i1')?.minggu).toEqual([5, 6])
+  expect(isi).toHaveLength(2)
+})
+
+test('jalur kritis: ditandai di tabel, bisa disembunyikan, juga tampil saat kurva S terkunci', async () => {
+  siapkan({ peran: 'pengawas', statusJadwal: 'disahkan', jadwal: [J('i1', [1, 2]), J('i2', [11, 12])] })
+  tampil()
+  await perItem()
+  expect(screen.getByRole('region', { name: 'Jalur kritis' })).toHaveTextContent('1 dari 2 item lapangan kritis')
+  expect(within(screen.getByRole('row', { name: 'Pasang plafon' })).getByText('Kritis')).toBeInTheDocument()
+  expect(within(screen.getByRole('row', { name: 'Bongkar plafon' })).getByText(/^\d+ minggu$/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Tandai di tabel' }))
+  expect(screen.queryByRole('columnheader', { name: 'Longgar' })).toBeNull()
+})
+
+const batang = (nama: string) => screen.getByRole('button', { name: new RegExp(`^${nama}, minggu`) })
+
+test('batang per tahap: ditarik menggeser jadwal, diurungkan, lalu disimpan', async () => {
+  siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2]), J('i2', [3, 4])] })
+  tampil()
+  const b = batang('Plafon')
+  vi.spyOn(b.parentElement!, 'getBoundingClientRect').mockReturnValue({ width: 1200 } as DOMRect)
+  fireEvent.pointerDown(b, { clientX: 300, button: 0, pointerId: 1 })
+  fireEvent.pointerMove(b, { clientX: 510, pointerId: 1 })
+  expect(batang('Plafon')).toHaveAccessibleName(/minggu 5 sampai 6/)
+  fireEvent.pointerUp(b, { pointerId: 1 })
+  expect(batang('Plafon')).toHaveAccessibleName(/minggu 5 sampai 6/)
+  await userEvent.click(screen.getByRole('button', { name: 'Urungkan' }))
+  expect(batang('Plafon')).toHaveAccessibleName(/minggu 3 sampai 4/)
+  await userEvent.click(screen.getByRole('button', { name: 'Ulangi' }))
+  await waitFor(() => expect(api.simpanJadwalSemua).toHaveBeenLastCalledWith('p1', expect.arrayContaining([
+    { rab_item_id: 'i1', minggu: [1, 2], porsi: null }, { rab_item_id: 'i2', minggu: [5, 6], porsi: null },
+  ])), { timeout: 3000 })
+})
+
+test('batang: Escape membatalkan tarikan, panah dan Shift+panah mengatur lewat keyboard, Ctrl+Z mengurungkan', async () => {
+  siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2]), J('i2', [3, 4])] })
+  tampil()
+  const b = batang('Plafon')
+  vi.spyOn(b.parentElement!, 'getBoundingClientRect').mockReturnValue({ width: 1200 } as DOMRect)
+  fireEvent.pointerDown(b, { clientX: 300, button: 0, pointerId: 1 })
+  fireEvent.pointerMove(b, { clientX: 600, pointerId: 1 })
+  fireEvent.keyDown(b, { key: 'Escape' })
+  expect(batang('Plafon')).toHaveAccessibleName(/minggu 3 sampai 4/)
+  batang('Plafon').focus()
+  await userEvent.keyboard('{ArrowRight}{Shift>}{ArrowRight}{/Shift}')
+  expect(batang('Plafon')).toHaveAccessibleName(/minggu 4 sampai 6/)
+  await userEvent.keyboard('{Control>}zz{/Control}')
+  expect(batang('Plafon')).toHaveAccessibleName(/minggu 3 sampai 4/)
+})
+
+test('tahap bisa dibuka per item; tahap tanpa jadwal diisi dengan klik minggunya', async () => {
+  siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2])] })
+  tampil()
+  await userEvent.click(screen.getByRole('button', { name: /^Bongkaran 1 item/ }))
+  expect(batang('Bongkar plafon')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Jadwalkan Plafon di minggu 4' }))
+  expect(batang('Plafon')).toHaveAccessibleName(/minggu 4[.,]/)
 })
 
 test('kurva S disahkan: perencana hanya membaca, pita kunci tampil', () => {
@@ -133,6 +214,7 @@ test('pengawas mengajukan revisi jadwal dengan alasan', async () => {
   siapkan({ peran: 'pengawas', statusJadwal: 'disahkan', jadwal: [J('i1', [1, 2]), J('i2', [3, 4])] })
   tampil()
   await userEvent.click(screen.getByRole('button', { name: 'Ajukan revisi jadwal' }))
+  await perItem()
   await userEvent.click(screen.getByRole('button', { name: 'Pasang plafon minggu 9' }))
   await userEvent.click(screen.getByRole('button', { name: 'Kirim ke Team Leader' }))
   expect(screen.getByText('Isi alasan revisi')).toBeInTheDocument()
@@ -161,9 +243,10 @@ test('Team Leader melihat usulan revisi dan menyetujuinya', async () => {
   konfirmasi.mockRestore()
 })
 
-test('item tanpa jadwal ditandai dan kurva S belum bisa disahkan', () => {
+test('item tanpa jadwal ditandai dan kurva S belum bisa disahkan', async () => {
   siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2])] })
   tampil()
+  await perItem()
   expect(within(screen.getByRole('row', { name: /Pasang plafon/ })).getByText('Belum dijadwalkan')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Kunci kurva S' })).toBeDisabled()
   expect(screen.getByText('1 item belum dijadwalkan')).toBeInTheDocument()
@@ -207,6 +290,7 @@ test('sahkan kurva S berhenti bila perubahan terakhir gagal tersimpan', async ()
   ;(api.simpanJadwalSemua as Mock).mockRejectedValue(new Error('Sinyal putus'))
   const konfirmasi = vi.spyOn(window, 'confirm').mockReturnValue(true)
   tampil()
+  await perItem()
   await userEvent.click(screen.getByRole('button', { name: 'Pasang plafon minggu 9' }))
   await userEvent.click(screen.getByRole('button', { name: 'Kunci kurva S' }))
   await waitFor(() => expect(api.simpanJadwalSemua).toHaveBeenCalled())
@@ -235,6 +319,7 @@ test('jadwal diubah orang lain sejak halaman dibuka: simpan otomatis berhenti da
   siapkan({ peran: 'perencana', jadwal: [J('i1', [1, 2]), J('i2', [3, 4])] })
   ;(api.ambilJadwal as Mock).mockResolvedValue([{ rab_item_id: 'i1', minggu: [1, 2, 3], porsi: null }, { rab_item_id: 'i2', minggu: [5], porsi: null }])
   tampil()
+  await perItem()
   await userEvent.click(screen.getByRole('button', { name: 'Pasang plafon minggu 9' }))
   expect(await screen.findByText(/baru saja diubah orang lain/, {}, { timeout: 3000 })).toBeInTheDocument()
   expect(api.simpanJadwalSemua).not.toHaveBeenCalled()

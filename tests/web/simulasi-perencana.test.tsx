@@ -122,6 +122,7 @@ test('perencana: kurva S usulan otomatis → klik minggu → kunci; setelah terk
   const bongkar = S.sim.jadwal.find((j) => j.rab_item_id === 'i1')!
   const pasang = S.sim.jadwal.find((j) => j.rab_item_id === 'i2')!
   expect(Math.min(...bongkar.minggu!)).toBeLessThanOrEqual(Math.min(...pasang.minggu!))
+  await userEvent.click(screen.getByRole('radio', { name: 'Klik minggu' }))
   await userEvent.click(screen.getByRole('button', { name: 'Pasang plafon gypsum minggu 12' }))
   await waitFor(() => expect(S.sim.jadwal.find((j) => j.rab_item_id === 'i2')!.minggu).toContain(12), { timeout: 3000 })
   await userEvent.click(screen.getByRole('button', { name: 'Kunci kurva S' }))

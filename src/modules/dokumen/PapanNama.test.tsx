@@ -32,7 +32,7 @@ test('papan nama dengan menu RAB menulis rincian pekerjaan per menu', () => {
       { id: 'm2', proyek_id: 'p1', urutan: 3, kategori: 'bangun_baru', nama: 'Toilet', jumlah: 1, satuan: 'Unit', dibuat_oleh: null },
     ]} />,
   )
-  expect(screen.getByText('Rehabilitasi Ruang Kelas 2 Ruang')).toBeInTheDocument()
-  expect(screen.getByText('Pembangunan Toilet 1 Unit')).toBeInTheDocument()
+  expect(screen.getByText(/• Rehabilitasi Ruang Kelas 2 Ruang/)).toBeInTheDocument()
+  expect(screen.getByText(/• Pembangunan Toilet 1 Unit/)).toBeInTheDocument()
   expect(screen.queryByText(/Pekerjaan persiapan/)).not.toBeInTheDocument()
 })

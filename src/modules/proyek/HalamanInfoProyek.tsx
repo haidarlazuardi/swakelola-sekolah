@@ -23,9 +23,11 @@ function PilihGambar({ id, label, onPilih }: { id: string; label: string; onPili
   const [proses, setProses] = useState(false)
   return (
     <div className="space-y-1">
-      <label className="label" htmlFor={id}>{label}</label>
+      <p className="label" id={`${id}-label`}>{label}</p>
+      <label className="btn cursor-pointer focus-within:ring-2" aria-disabled={proses || undefined}>
+      {proses ? 'Mengunggah…' : 'Pilih gambar'}
       <input
-        id={id} type="file" accept={TERIMA} className="input" disabled={proses}
+        id={id} type="file" accept={TERIMA} className="sr-only" disabled={proses} aria-labelledby={`${id}-label`}
         aria-describedby={galat ? `${id}-galat` : undefined}
         onChange={async (e) => {
           const f = e.target.files?.[0]
@@ -38,7 +40,8 @@ function PilihGambar({ id, label, onPilih }: { id: string; label: string; onPili
           try { await onPilih(f) } catch (er) { setGalat(er instanceof Error ? er.message : 'Gagal mengunggah') } finally { setProses(false) }
         }}
       />
-      {proses && <p className="text-xs" role="status">Mengunggah…</p>}
+      </label>
+      <p className="sr-only" role="status">{proses ? 'Mengunggah…' : ''}</p>
       {galat && <p id={`${id}-galat`} className="field-error">{galat}</p>}
     </div>
   )

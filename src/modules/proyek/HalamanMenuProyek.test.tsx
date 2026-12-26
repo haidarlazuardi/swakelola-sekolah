@@ -21,8 +21,8 @@ vi.mock('./api', async (asli) => ({
   arsipkanProyek: vi.fn(async () => undefined),
   useProyek: () => ({ isLoading: false, data: { proyek, pejabat: [{ id: 'j1', proyek_id: 'p1', peran: 'kepala_sekolah', nama: 'Hj. Nining', nip: null }] } }),
 }))
-const ringkasan = vi.hoisted(() => ({ data: undefined as unknown }))
-vi.mock('../dashboard/RingkasanProyek', () => ({ useRingkasanProyek: () => ({ data: ringkasan.data }) }))
+const ringkasan = vi.hoisted(() => ({ data: undefined as unknown, isError: false }))
+vi.mock('../dashboard/RingkasanProyek', () => ({ useRingkasanProyek: () => ({ data: ringkasan.data, isError: ringkasan.isError }) }))
 vi.mock('../pengawasan/api-pengawasan', async (asli) => ({ ...(await asli<object>()), usePengawasan: () => ({ data: { harian: [
   ...Array.from({ length: 7 }, (_, i) => ({ id: `h${i}`, tanggal: `2026-09-0${i + 1}`, cuaca_pagi: 'cerah', catatan: `Catatan ${i + 1}` })),
 ], tenaga: [{ laporan_id: 'h6', jenis: 'tukang', jumlah: 4 }, { laporan_id: 'h6', jenis: 'pekerja', jumlah: 6 }], kegiatan: [] } }) }))
@@ -79,6 +79,35 @@ test('dashboard proyek: ringkasan belum siap tampil kerangka, bukan angka kosong
   ringkasan.data = undefined
   tampil(<HalamanMenuProyek />, '/proyek/p1', '/proyek/:id')
   expect(screen.getAllByLabelText('Memuat ringkasan').length).toBeGreaterThan(0)
+})
+
+test('dashboard proyek: ringkasan gagal dimuat → pesan dengan Coba lagi, bukan kerangka tanpa akhir', () => {
+  Object.assign(ringkasan, { data: undefined, isError: true })
+  try {
+    tampil(<HalamanMenuProyek />, '/proyek/p1', '/proyek/:id')
+    expect(screen.getByRole('alert')).toHaveTextContent('Ringkasan proyek tidak bisa dimuat.')
+    expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Memuat')).toBeNull()
+  } finally { ringkasan.isError = false }
+})
+
+test('langkah berikutnya: perencana diarahkan ke langkah yang belum selesai; pengawas tidak melihatnya', () => {
+  ringkasan.data = {
+    ring: { rencana: [], realisasi: [], mingguSekarang: 0, rencanaSekarang: null, progresFisik: 0, deviasi: 0, nMinggu: 0 },
+    rab: { jumlahItem: 4, tanpaAnalisa: 0, tanpaVolume: 1 }, dok: { persen: 0 }, kas: { masuk: 0, keluar: 0, saldo: 0 }, peringatan: [],
+  }
+  Object.assign(proyek, { status_rab: 'draf', rab_diajukan_pada: null })
+  try {
+    peran.jabatan = ['perencana']
+    tampil(<HalamanMenuProyek />, '/proyek/p1', '/proyek/:id', false)
+    const kartu = within(screen.getByRole('region', { name: 'Langkah berikutnya' }))
+    expect(kartu.getByRole('link', { name: 'Isi volume' })).toHaveAttribute('href', '/proyek/p1/rab/backup')
+    expect(kartu.getByText('1 dari 4 pekerjaan volumenya masih 0')).toBeInTheDocument()
+    cleanup()
+    peran.jabatan = ['pengawas']
+    tampil(<HalamanMenuProyek />, '/proyek/p1', '/proyek/:id', false)
+    expect(screen.queryByRole('region', { name: 'Langkah berikutnya' })).toBeNull()
+  } finally { Object.assign(proyek, { status_rab: 'disahkan' }) }
 })
 
 test('info proyek: TL menyimpan kop surat; tidak ada unggah tanda tangan (tanda tangan basah)', async () => {

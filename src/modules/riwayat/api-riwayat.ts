@@ -1,7 +1,7 @@
 // Riwayat perubahan per proyek (tabel riwayat, dibaca sesuai RLS) dan urungkan satu perubahan.
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
-import { kolomIsian, KUNCI_URUNGKAN, MODUL_RIWAYAT, rencanaUrungkan, type Riwayat } from './riwayat-core'
+import { kolomIsian, KUNCI_URUNGKAN, kunciNama, MODUL_RIWAYAT, perluNama, rencanaUrungkan, SUMBER_NAMA, type Riwayat } from './riwayat-core'
 
 const PER_HALAMAN = 50
 
@@ -19,6 +19,27 @@ export const useRiwayat = (proyekId: string, modul: string) => useInfiniteQuery(
   },
   getNextPageParam: (akhir) => (akhir.length === PER_HALAMAN ? akhir[akhir.length - 1].id : null),
 })
+
+/** Nama baris yang tidak ikut tersimpan di riwayat (kunci "tabel:id"). Baris yang sudah dihapus atau gagal dibaca dilewati. */
+export const useNamaBaris = (proyekId: string, rs: Riwayat[]) => {
+  const perlu = [...perluNama(rs)]
+  return useQuery({
+    queryKey: ['riwayat-nama', proyekId, perlu],
+    enabled: perlu.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const nama = new Map<string, string>()
+      await Promise.all(perlu.map(async ([tabel, ids]) => {
+        const r = await supabase.from(tabel).select(`id,${SUMBER_NAMA[tabel].kolom}`).eq('proyek_id', proyekId).in('id', ids)
+        for (const d of (r.data ?? []) as unknown as ({ id: string } & Record<string, unknown>)[]) {
+          const n = SUMBER_NAMA[tabel].nama(d)
+          if (n) nama.set(kunciNama({ tabel, baris_id: d.id }), n)
+        }
+      }))
+      return nama
+    },
+  })
+}
 
 /** Kembalikan kolom yang berubah ke nilai lamanya, hanya bila data sekarang masih sama dengan hasil perubahan itu. */
 export async function urungkanRiwayat(r: Riwayat) {

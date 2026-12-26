@@ -7,6 +7,8 @@ import { useSesi } from '../auth/useSesi'
 import { ChipAntrean } from '../modules/pengawasan/ChipAntrean'
 import { useAntreanHarian } from '../modules/pengawasan/HalamanHarian'
 import { useDaftarProyek } from '../modules/proyek/api'
+import { urutkanProyek } from '../modules/proyek/urutan-core'
+import { useUrutanProyek } from '../modules/proyek/useUrutanProyek'
 import { bolehBuatProyek, labelPeran } from '../modules/tim/akses-core'
 import { usePenugasanSaya } from '../modules/tim/useJabatan'
 import { gantiModeDemo, useJabatanSaya, type ModeDemo } from '../modules/tim/api'
@@ -30,13 +32,14 @@ export function PemilihProyek({ className, label = 'Ganti proyek' }: { className
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const q = useDaftarProyek()
+  const { urut } = useUrutanProyek()
   const id = proyekDariPath(pathname)
   if (!id) return null
   return (
     <select aria-label={label} className={`input ${className ?? ''}`} style={{ fontWeight: 600 }} value={id}
       onChange={(e) => navigate(pindahProyek(pathname, e.target.value))}>
       {!q.data?.some((p) => p.id === id) && <option value={id}>Memuat…</option>}
-      {q.data?.filter((p) => !p.diarsipkan_pada || p.id === id).map((p) => <option key={p.id} value={p.id}>{p.nama_sekolah}</option>)}
+      {urutkanProyek(q.data ?? [], urut).filter((p) => !p.diarsipkan_pada || p.id === id).map((p) => <option key={p.id} value={p.id}>{p.nama_sekolah}</option>)}
     </select>
   )
 }

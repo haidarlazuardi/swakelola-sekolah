@@ -1,4 +1,4 @@
-// Simulasi alur pengawas: Sekolah saya → isi mingguan → realisasi naik → revisi jadwal → disetujui Team Leader.
+// Simulasi alur pengawas: Belum diisi minggu ini → isi mingguan → realisasi naik → revisi jadwal → disetujui Team Leader.
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -57,10 +57,10 @@ const kirimHarian = () => S.sim.log.filter((l) => l.fn === 'simpanHarian').map((
 
 beforeEach(() => { S.sim = simPengawas(); localStorage.clear() })
 
-test('pengawas: sekolah saya → isi minggu ke-3 (volume, cuaca, tenaga, alat) → simpan sekali per tanggal → realisasi naik', async () => {
+test('pengawas: belum diisi minggu ini → isi minggu ke-3 (volume, cuaca, tenaga, alat) → simpan sekali per tanggal → realisasi naik', async () => {
   buka('/')
-  expect(screen.getByText('Belum diisi')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('link', { name: 'Isi minggu ke-3' }))
+  expect(screen.getByRole('heading', { name: 'Belum diisi minggu ini' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: /^Isi minggu ke-3/ }))
   expect(await screen.findByRole('heading', { name: /Minggu ke-3/ })).toBeInTheDocument()
   // Progres
   await userEvent.type(screen.getByLabelText('Volume minggu ini Pasang plafon'), '10')
@@ -103,6 +103,7 @@ test('pengawas mengajukan revisi jadwal; Team Leader menyetujui dan jadwal berga
   const konfirmasi = vi.spyOn(window, 'confirm').mockReturnValue(true)
   const r = buka('/proyek/p1/jadwal')
   await userEvent.click(await screen.findByRole('button', { name: 'Ajukan revisi jadwal' }))
+  await userEvent.click(screen.getByRole('radio', { name: 'Klik minggu' }))
   await userEvent.click(screen.getByRole('button', { name: 'Pasang plafon minggu 6' }))
   await userEvent.type(screen.getByLabelText('Alasan revisi'), 'Gypsum terlambat datang')
   await userEvent.click(screen.getByRole('button', { name: 'Kirim ke Team Leader' }))
