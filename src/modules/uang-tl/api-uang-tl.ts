@@ -9,6 +9,14 @@ import type { IsiUang, UangTl } from './uang-tl-core'
 
 const bucket = () => supabase.storage.from('uang-tl')
 
+/** Bukti uang proyek di folder proyeknya (terbaca Team Leader sekantor), bukti uang pribadi di folder penggunanya. */
+async function folderBukti(proyek_id: string | null): Promise<string> {
+  if (proyek_id) return proyek_id
+  const id = (await supabase.auth.getSession()).data.session?.user.id
+  if (!id) throw new Error('Sesi habis. Masuk lagi, lalu simpan ulang.')
+  return id
+}
+
 export const useUangTl = (aktif: boolean) => useQuery({
   queryKey: ['uang-tl', 'catatan'],
   enabled: aktif,
@@ -48,17 +56,25 @@ const buang = async (path: string) => {
   if (r.error) console.warn('Bukti tidak terhapus dari storage:', r.error.message)
 }
 
+async function unggah(proyek_id: string | null, b: { isi: Blob; nama: string }): Promise<Pick<UangTl, 'bukti_path' | 'bukti_nama'>> {
+  const path = pathBerkas(await folderBukti(proyek_id), crypto.randomUUID(), b.nama)
+  const u = await bucket().upload(path, b.isi, { contentType: b.isi.type || undefined })
+  if (u.error) throw new Error(`Bukti tidak terunggah: ${u.error.message}`)
+  return { bukti_path: path, bukti_nama: b.nama.slice(0, 200) }
+}
+
 /** bukti: berkas baru, null = lepas bukti yang ada, undefined = biarkan. Berkas lama baru dibuang setelah catatannya tersimpan. */
 export async function simpanUang(isi: IsiUang, lama: UangTl | null, bukti?: File | null): Promise<void> {
   let berkas: Pick<UangTl, 'bukti_path' | 'bukti_nama'> | null = bukti === null ? { bukti_path: null, bukti_nama: '' } : null
   if (bukti) {
     const salah = validasiBerkas(bukti)
     if (salah) throw new Error(salah)
-    const b = await siapkanBukti(bukti)
-    const path = pathBerkas(isi.proyek_id, crypto.randomUUID(), b.nama)
-    const u = await bucket().upload(path, b.isi, { contentType: b.isi.type || undefined })
-    if (u.error) throw new Error(`Bukti tidak terunggah: ${u.error.message}`)
-    berkas = { bukti_path: path, bukti_nama: b.nama.slice(0, 200) }
+    berkas = await unggah(isi.proyek_id, await siapkanBukti(bukti))
+  } else if (bukti === undefined && lama?.bukti_path && !lama.proyek_id !== !isi.proyek_id) {
+    // Pindah antara proyek dan Lainnya: buktinya ikut pindah folder supaya yang bisa melihatnya ikut berubah
+    const b = await bucket().download(lama.bukti_path)
+    if (b.error || !b.data) throw new Error('Bukti lama tidak bisa dipindahkan. Periksa koneksi, lalu simpan lagi.')
+    berkas = await unggah(isi.proyek_id, { isi: b.data, nama: lama.bukti_nama })
   }
   const data = { ...isi, ...berkas }
   const r = lama ? await supabase.from('uang_tl').update(data).eq('id', lama.id).select('id') : await supabase.from('uang_tl').insert(data).select('id')

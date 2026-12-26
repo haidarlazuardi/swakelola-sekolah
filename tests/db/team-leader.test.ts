@@ -127,3 +127,32 @@ test('proyek arsip hanya bisa dibaca sampai dikembalikan; buku uang Team Leader 
   await db.sebagai(tl, 'delete from proyek where id = $1', [p])
   expect(await db.admin('select id from transaksi')).toEqual([])
 })
+
+test('uang Lainnya (tanpa proyek): catatan, riwayat, dan buktinya hanya untuk pencatatnya, juga dari Team Leader sekantor', async () => {
+  const pribadi = (u: string, oleh = u) => db.sebagai(u, `insert into uang_tl (proyek_id, tanggal, jenis, nominal, uraian, dibuat_oleh) values (null, '2026-12-01', 'keluar', 35000, 'Makan', $1) returning id, dibuat_oleh`, [oleh])
+  const berkas = (u: string, folder: string) => db.sebagai(u, `insert into storage.objects (bucket_id, name) values ('uang-tl', $1)`, [`${folder}/a/nota.jpg`])
+  const x = (await one<{ id: string; dibuat_oleh: string }>(pribadi(tl, tl2)))
+  expect(x.dibuat_oleh).toBe(tl)
+  await berkas(tl, tl)
+  await expect(berkas(tl2, tl)).rejects.toThrow(/row-level security/)
+  for (const u of [pengawas, admin]) {
+    await expect(pribadi(u)).rejects.toThrow(/row-level security/)
+    await expect(berkas(u, u)).rejects.toThrow(/row-level security/)
+  }
+  for (const u of [tl2, luar, pengawas, admin]) {
+    expect(await db.sebagai(u, 'select id from uang_tl')).toEqual([])
+    expect(await db.sebagai(u, `select id from riwayat where tabel = 'uang_tl'`)).toEqual([])
+    expect(await db.sebagai(u, `select name from storage.objects where bucket_id = 'uang-tl'`)).toEqual([])
+    expect(await db.sebagai(u, 'update uang_tl set nominal = 1 returning id')).toEqual([])
+    expect(await db.sebagai(u, 'delete from uang_tl returning id')).toEqual([])
+  }
+  expect(await db.sebagai(tl, `select id from riwayat where tabel = 'uang_tl'`)).toHaveLength(1)
+  // Catatan proyek milik Team Leader lain tidak bisa dijadikan pribadi; catatan sendiri bisa, dan bisa kembali
+  const y = (await catat(tl))[0].id
+  await expect(db.sebagai(tl2, 'update uang_tl set proyek_id = null where id = $1', [y])).rejects.toThrow(/row-level security/)
+  await db.sebagai(tl, 'update uang_tl set proyek_id = null where id = $1', [y])
+  expect(await db.sebagai(tl2, 'select id from uang_tl')).toEqual([])
+  await db.sebagai(tl, 'update uang_tl set proyek_id = $2 where id = $1', [x.id, p])
+  expect(await db.sebagai(tl2, 'select id from uang_tl')).toEqual([{ id: x.id }])
+  await expect(db.sebagai(tl, 'update uang_tl set proyek_id = gen_random_uuid() where id = $1', [x.id])).rejects.toThrow()
+})

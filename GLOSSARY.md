@@ -102,8 +102,16 @@ Formulir penilaian kerusakan satu lantai bangunan: 16 komponen berbobot yang men
 _Avoid_: Analisa kerusakan per gedung
 
 **Keuangan Team Leader**:
-Catatan uang masuk dan keluar milik **Team Leader** per proyek. Hanya Team Leader yang bisa melihat, dan tidak pernah masuk buku resmi sekolah.
+Catatan uang masuk dan keluar milik **Team Leader**, per proyek atau di **Lainnya**. Hanya Team Leader yang bisa melihat, dan tidak pernah masuk buku resmi sekolah.
 _Avoid_: Buku kas, Keuangan proyek
+
+**Lainnya**:
+Uang pribadi **Team Leader** yang tidak berhubungan langsung dengan proyek. Hanya pencatatnya yang bisa melihat; Team Leader lain pun tidak.
+_Avoid_: Proyek pribadi
+
+**Dompetku**:
+Saldo yang seharusnya masih dipegang seorang **Team Leader**: semua uang masuk dikurangi uang keluar yang ia catat sampai hari ini, di proyek maupun **Lainnya**.
+_Avoid_: Kas, Saldo proyek
 
 **Cashflow**:
 Perkiraan sisa uang **Team Leader** per bulan, dari catatan yang sudah terjadi dan **Rencana uang**.

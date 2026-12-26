@@ -11,7 +11,7 @@ import { hariIniIso } from '../pengawasan/ringkas'
 import { simpanUang } from './api-uang-tl'
 import type { RencanaUang } from './cashflow-core'
 import { atribut, Isian, IsianNominal, IsianProyek, IsianUraian, labelPihak, PilihJenis, tanpaGalat } from './isian-uang'
-import { periksaUang, type FormUang, type GalatUang, type JenisUang, type UangTl } from './uang-tl-core'
+import { asalUang, LAINNYA, periksaUang, type FormUang, type GalatUang, type JenisUang, type UangTl } from './uang-tl-core'
 
 const KUNCI_PROYEK = 'rs-uang-tl-proyek'
 const ikon = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -19,18 +19,18 @@ const proyekTerakhir = () => { try { return localStorage.getItem(KUNCI_PROYEK) ?
 const ingatProyek = (id: string) => { try { localStorage.setItem(KUNCI_PROYEK, id) } catch { /* penyimpanan penuh: tidak apa-apa */ } }
 export const bisaJadiBukti = (f: File) => f.type.startsWith('image/') || f.type === 'application/pdf'
 
-export interface AwalUang { proyek: string; jenis: JenisUang; bukti?: File; rencana?: RencanaUang }
+export interface AwalUang { proyek: string; jenis: JenisUang; bukti?: File; rencana?: RencanaUang; nominal?: number; uraian?: string }
 
-export function DialogUang({ proyek, uang, lama, awal: mulai, onTutup, onSimpan }: {
-  proyek: Proyek[]; uang: UangTl[]; lama: UangTl | null; awal: AwalUang; onTutup: () => void; onSimpan: () => Promise<unknown>
+export function DialogUang({ proyek, uang, pengguna, lama, awal: mulai, onTutup, onSimpan }: {
+  proyek: Proyek[]; pengguna: string; uang: UangTl[]; lama: UangTl | null; awal: AwalUang; onTutup: () => void; onSimpan: () => Promise<unknown>
 }) {
   const id = useId()
   const r = mulai.rencana
   const [awal, setAwal] = useState<FormUang>(() => {
-    if (lama) return { proyek_id: lama.proyek_id, tanggal: lama.tanggal, jenis: lama.jenis, nominal: String(lama.nominal), uraian: lama.uraian, pihak: lama.pihak }
+    if (lama) return { proyek_id: asalUang(lama), tanggal: lama.tanggal, jenis: lama.jenis, nominal: String(lama.nominal), uraian: lama.uraian, pihak: lama.pihak }
     if (r) return { proyek_id: r.proyek_id, tanggal: hariIniIso(), jenis: r.jenis, nominal: String(r.nominal), uraian: r.uraian, pihak: r.pihak }
     const ingat = proyekTerakhir()
-    return { proyek_id: mulai.proyek || (proyek.some((p) => p.id === ingat) ? ingat : proyek.length === 1 ? proyek[0].id : ''), tanggal: hariIniIso(), jenis: mulai.jenis, nominal: '', uraian: '', pihak: '' }
+    return { proyek_id: mulai.proyek || (ingat === LAINNYA || proyek.some((p) => p.id === ingat) ? ingat : proyek.length === 1 ? proyek[0].id : ''), tanggal: hariIniIso(), jenis: mulai.jenis, nominal: mulai.nominal ? String(mulai.nominal) : '', uraian: mulai.uraian ?? '', pihak: '' }
   })
   const [f, setF] = useState(awal)
   /** undefined = belum diubah, null = bukti lama dilepas. */
@@ -71,7 +71,7 @@ export function DialogUang({ proyek, uang, lama, awal: mulai, onTutup, onSimpan 
     setProses(true)
     try {
       await simpanUang({ ...h.isi, ...(r ? { rencana_id: r.id } : {}) }, lama, bukti)
-      ingatProyek(h.isi.proyek_id)
+      ingatProyek(f.proyek_id)
       await onSimpan()
       if (!lagi) { onTutup(); return true }
       const baru = { ...f, nominal: '', uraian: '', pihak: '' }
@@ -106,7 +106,9 @@ export function DialogUang({ proyek, uang, lama, awal: mulai, onTutup, onSimpan 
         </div>
         <IsianNominal id={`${id}-nominal`} nilai={f.nominal} galat={galat.nominal} isi={isi} />
         <IsianUraian id={`${id}-uraian`} f={f} galat={galat.uraian} uang={uang} isi={isi} />
-        <IsianProyek id={`${id}-proyek`} nilai={f.proyek_id} galat={galat.proyek_id} proyek={proyek} isi={isi} mati={!!r || !!lama?.rencana_id} />
+        <IsianProyek id={`${id}-proyek`} nilai={f.proyek_id} galat={galat.proyek_id} proyek={proyek} isi={isi} mati={!!r || !!lama?.rencana_id}
+          lainnya={!r && (!lama || lama.dibuat_oleh === pengguna)} />
+        {f.proyek_id === LAINNYA && <p className="form-ket">Tidak dihitung ke proyek mana pun. Hanya Anda yang bisa melihatnya.</p>}
         {rincian ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <Isian id={`${id}-tanggal`} label="Tanggal" galat={galat.tanggal}><input {...atribut(`${id}-tanggal`, galat.tanggal)} type="date" className="input" value={f.tanggal} onChange={(e) => isi({ tanggal: e.target.value })} /></Isian>

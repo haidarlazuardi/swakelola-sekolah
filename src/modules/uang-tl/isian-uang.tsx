@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import { InputRupiah } from '../../layout/InputRupiah'
 import type { Proyek } from '../../lib/db-types'
-import { LABEL_JENIS_UANG, saranUraian, type FormUang, type GalatUang, type JenisUang, type UangTl } from './uang-tl-core'
+import { LABEL_JENIS_UANG, LAINNYA, saranUraian, type FormUang, type GalatUang, type JenisUang, type UangTl } from './uang-tl-core'
 
 type Isi = (x: Partial<FormUang>) => void
 
@@ -40,11 +40,12 @@ export function IsianNominal({ id, nilai, galat, isi }: { id: string; nilai: str
   )
 }
 
-export function IsianProyek({ id, nilai, galat, proyek, isi, mati }: { id: string; nilai: string; galat?: string; proyek: Proyek[]; isi: Isi; mati?: boolean }) {
+export function IsianProyek({ id, nilai, galat, proyek, isi, mati, lainnya }: { id: string; nilai: string; galat?: string; proyek: Proyek[]; isi: Isi; mati?: boolean; /** Tawarkan uang pribadi di luar proyek. */ lainnya?: boolean }) {
   return (
     <Isian id={id} label="Proyek" galat={galat}>
       <select {...atribut(id, galat)} className="input" value={nilai} disabled={mati} onChange={(e) => isi({ proyek_id: e.target.value })}>
         <option value="">Pilih proyek</option>
+        {lainnya && <option value={LAINNYA}>Lainnya (pribadi, di luar proyek)</option>}
         {proyek.map((p) => <option key={p.id} value={p.id}>{p.nama_sekolah}</option>)}
       </select>
     </Isian>
