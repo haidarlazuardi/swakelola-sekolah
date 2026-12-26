@@ -4,6 +4,7 @@ import { fokusGalat } from '../../lib/fokus-galat'
 import { useState, type FormEvent } from 'react'
 import { useSesi } from '../../auth/useSesi'
 import { supabase } from '../../lib/supabase'
+import { namaMasuk } from '../../../supabase/functions/tambah-anggota/validasi'
 import { cekSandi, type IsiSandi } from './sandi-core'
 
 const KOSONG: IsiSandi = { lama: '', baru: '', ulang: '' }
@@ -45,7 +46,7 @@ export function HalamanGantiSandi() {
     <section className="space-y-4">
       <h1 className="text-lg font-semibold">Ganti kata sandi</h1>
       <form onSubmit={kirim} className="card max-w-md space-y-3" noValidate>
-        <input type="email" className="sr-only" tabIndex={-1} aria-hidden="true" autoComplete="username" value={pengguna?.email ?? ''} readOnly />
+        <input className="sr-only" tabIndex={-1} aria-hidden="true" autoComplete="username" value={namaMasuk(pengguna?.email ?? '')} readOnly />
         {FIELD.map(([k, label, isi]) => (
           <div key={k}>
             <label className="label" htmlFor={`sandi-${k}`}>{label}</label>

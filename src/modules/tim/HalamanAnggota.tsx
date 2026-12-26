@@ -8,10 +8,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useSesi } from '../../auth/useSesi'
 import { Dialog } from '../../layout/Dialog'
 import { useToast } from '../../layout/Toast'
-import { JABATAN, type Jabatan, type Pengguna } from '../../lib/db-types'
+import { type Jabatan, type Pengguna } from '../../lib/db-types'
 import { useDaftarProyek } from '../proyek/api'
-import { aturSandi, gantiPetugas, setAktif, setPeranUtama, setTeamLeader, tambahAnggota, useAktivitasAnggota, useAnggotaKantor, usePenugasanSemua } from './api'
+import { gantiPetugas, setAktif, setPeranUtama, setTeamLeader, useAktivitasAnggota, useAnggotaKantor, usePenugasanSemua } from './api'
 import { LABEL_JABATAN } from './akses-core'
+import { DialogBuatAkun, DialogSandiBaru } from './AkunAnggota'
 import { DaftarOrang, type Kelompok } from './DaftarOrang'
 import { jumlahSekolah, peranUtama, type Pegangan } from './petugas-core'
 import { PetugasSekolah } from './PetugasSekolah'
@@ -28,7 +29,8 @@ export function HalamanAnggota() {
   const tl = !!pengguna?.team_leader
   const aktivitas = useAktivitasAnggota(tl).data
   const tugas = usePenugasanSemua(tl).data ?? []
-  const berjalan = new Set((useDaftarProyek().data ?? []).filter((p) => !p.diarsipkan_pada).map((p) => p.id))
+  const sekolah = (useDaftarProyek().data ?? []).filter((p) => !p.diarsipkan_pada)
+  const berjalan = new Set(sekolah.map((p) => p.id))
   const beban = (id: string) => jumlahSekolah(tugas, id, berjalan)
   const [ganti, setGanti] = useState<Pengguna | null>(null)
   const [reset, setReset] = useState<Pengguna | null>(null)
@@ -98,7 +100,7 @@ export function HalamanAnggota() {
           <h1 className="text-xl font-semibold">Pengaturan tim</h1>
           <p className="form-ket">Atur siapa bertugas di sekolah mana, dan siapa saja anggota kantor.</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => { setInfo(null); setGalat(null); setTambah(true) }}><UserPlus aria-hidden="true" /> Tambah anggota</button>
+        <button type="button" className="btn btn-primary" onClick={() => { setInfo(null); setGalat(null); setTambah(true) }}><UserPlus aria-hidden="true" /> Buat akun anggota</button>
       </div>
       {galat && <p className="field-error" role="alert">{galat}</p>}
       {info && <p className="badge ok" role="status">{info}</p>}
@@ -117,10 +119,10 @@ export function HalamanAnggota() {
         </div>
       </div>}
       {terpilih && <div className="bilah-pilih" role="status"><span><strong>{terpilih.nama}</strong> dipilih. Ketuk kotak tugasnya.</span><button type="button" className="btn btn-sm" onClick={() => setPilihan(null)}>Selesai</button></div>}
-      {tambah && <DialogTambah onTutup={() => setTambah(false)} onSelesai={async (nama) => { setTambah(false); setInfo(`${nama} ditambahkan. Berikan kata sandi sementara kepadanya.`); await qc.invalidateQueries({ queryKey: ['anggota'] }) }} />}
+      {tambah && <DialogBuatAkun orang={semua} sekolah={sekolah} onTutup={() => setTambah(false)} onJadi={() => Promise.all([qc.invalidateQueries({ queryKey: ['anggota'] }), qc.invalidateQueries({ queryKey: ['penugasan'] })])} />}
       {ganti && <DialogGanti orang={ganti} jumlah={beban(ganti.id)} pilihan={(q.data ?? []).filter((o) => o.aktif && !o.team_leader && o.id !== ganti.id)} onTutup={() => setGanti(null)}
         onSelesai={async (ke) => { setInfo(`Tugas ${ganti.nama} sudah dipindah ke ${ke}.`); setGanti(null); await Promise.all([qc.invalidateQueries({ queryKey: ['penugasan'] }), qc.invalidateQueries({ queryKey: ['tim-bawaan'] })]) }} />}
-      {reset && <DialogSandi orang={reset} onTutup={() => setReset(null)} onSelesai={() => { setInfo(`Kata sandi ${reset.nama} sudah diganti. Sampaikan kata sandi sementaranya, lalu minta ia menggantinya sendiri.`); setReset(null) }} />}
+      {reset && <DialogSandiBaru orang={reset} onTutup={() => setReset(null)} />}
     </section>
   )
 }
@@ -148,67 +150,6 @@ function DialogGanti({ orang, jumlah, pilihan, onTutup, onSelesai }: { orang: Pe
           {galat && <p className="field-error" role="alert">{galat}</p>}
         </div>
         <div className="flex justify-end"><button type="submit" className="btn btn-primary" disabled={proses}>{proses ? 'Memindahkan…' : 'Pindahkan tugas'}</button></div>
-      </form>
-    </Dialog>
-  )
-}
-
-/** Kata sandi sementara baru untuk anggota yang lupa. */
-function DialogSandi({ orang, onTutup, onSelesai }: { orang: Pengguna; onTutup: () => void; onSelesai: () => void }) {
-  const [sandi, setSandi] = useState('')
-  const [galat, setGalat] = useState<string | null>(null)
-  const [proses, setProses] = useState(false)
-  async function kirim(e: FormEvent) {
-    e.preventDefault()
-    if (!lengkapDulu([sandi.length < 8, 'Minimal 8 karakter', '#reset-sandi'])) return
-    setGalat(null); setProses(true)
-    try { await aturSandi(orang.id, sandi); onSelesai() }
-    catch (err) { setGalat(err instanceof Error ? err.message : 'Gagal mengatur kata sandi') }
-    finally { setProses(false) }
-  }
-  return (
-    <Dialog judul={`Atur kata sandi ${orang.nama}`} lebar="max-w-md" onTutup={onTutup}>
-      <form onSubmit={kirim} className="space-y-3" noValidate>
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Kata sandi lama langsung tidak berlaku. Pekerjaan dan datanya tidak berubah.</p>
-        <div>
-          <label className="label" htmlFor="reset-sandi">Kata sandi sementara baru</label>
-          <input id="reset-sandi" className="input" autoComplete="new-password" value={sandi} aria-invalid={!!galat || undefined} onChange={(e) => setSandi(e.target.value)} />
-          {galat && <p className="field-error" role="alert">{galat}</p>}
-        </div>
-        <div className="flex justify-end"><button type="submit" className="btn btn-primary" disabled={proses}>{proses ? 'Menyimpan…' : 'Simpan kata sandi'}</button></div>
-      </form>
-    </Dialog>
-  )
-}
-
-function DialogTambah({ onTutup, onSelesai }: { onTutup: () => void; onSelesai: (nama: string) => Promise<void> }) {
-  const [nama, setNama] = useState('')
-  const [email, setEmail] = useState('')
-  const [sandi, setSandi] = useState('')
-  const [jabatan, setJabatan] = useState<Jabatan | null>(null)
-  const [proses, setProses] = useState(false)
-  const [galat, setGalat] = useState<string | null>(null)
-  async function kirim(e: FormEvent) {
-    e.preventDefault()
-    if (!lengkapDulu([!nama.trim(), 'Isi nama dulu', '#ang-nama'], [!jabatan, 'Pilih peran utamanya dulu', '#ang-peran'],
-      [!/^\S+@\S+$/.test(email.trim()), 'Isi alamat email yang lengkap', '#ang-email'], [sandi.length < 8, 'Isi kata sandi sementara, minimal 8 karakter', '#ang-sandi']) || !jabatan) return
-    setGalat(null); setProses(true)
-    try { await tambahAnggota({ jabatan, nama: nama.trim(), email: email.trim(), passwordSementara: sandi }); await onSelesai(nama.trim()) }
-    catch (err) { setGalat(err instanceof Error ? err.message : 'Gagal menambah anggota'); setProses(false) }
-  }
-  return (
-    <Dialog judul="Tambah anggota" lebar="max-w-md" onTutup={onTutup}>
-      <form onSubmit={(e) => void kirim(e)} className="space-y-3" noValidate>
-        <div><label className="label" htmlFor="ang-nama">Nama</label><input id="ang-nama" className="input" value={nama} onChange={(e) => setNama(e.target.value)} /></div>
-        <fieldset id="ang-peran">
-          <legend className="label">Peran utama</legend>
-          <div className="grid grid-cols-3 gap-2">{JABATAN.map((j) => <label key={j} className={`seg-btn cursor-pointer${jabatan === j ? ' is-active' : ''}`}><input type="radio" name="ang-peran" className="sr-only" checked={jabatan === j} onChange={() => setJabatan(j)} />{LABEL_JABATAN[j]}</label>)}</div>
-          <p className="form-ket mt-1">Bisa diganti kapan saja, dan boleh ditugaskan sebagai peran lain di sekolah tertentu.</p>
-        </fieldset>
-        <div><label className="label" htmlFor="ang-email">Email</label><input id="ang-email" type="email" className="input" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        <div><label className="label" htmlFor="ang-sandi">Kata sandi sementara</label><input id="ang-sandi" className="input" autoComplete="new-password" value={sandi} onChange={(e) => setSandi(e.target.value)} /></div>
-        {galat && <p className="field-error" role="alert">{galat}</p>}
-        <div className="flex justify-end"><button type="submit" className="btn btn-primary" disabled={proses}>{proses ? 'Memproses…' : 'Simpan anggota'}</button></div>
       </form>
     </Dialog>
   )

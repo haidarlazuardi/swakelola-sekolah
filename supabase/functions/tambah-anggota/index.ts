@@ -1,7 +1,7 @@
-// Edge Function (Deno): Team Leader menambah anggota kantornya.
+// Edge Function (Deno): Team Leader membuat akun anggota kantornya sampai jadi: login, peran utama, dan tugas sekolahnya.
 // Deploy: npx supabase functions deploy tambah-anggota
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { validasiTambahAnggota } from './validasi.ts'
+import { namaMasuk, validasiTambahAnggota } from './validasi.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -39,15 +39,23 @@ Deno.serve(async (req) => {
   })
   if (error || !dibuat.user) {
     const sudahAda = /already|registered|exists/i.test(error?.message ?? '')
-    return balas(sudahAda ? 409 : 500, { pesan: sudahAda ? 'Email sudah terdaftar' : 'Gagal membuat akun' })
+    return balas(sudahAda ? 409 : 500, { pesan: sudahAda ? (namaMasuk(v.data.email) === v.data.email ? 'Email sudah terdaftar' : 'Username sudah dipakai. Coba yang lain.') : 'Gagal membuat akun' })
   }
 
   const { error: e2 } = await admin.from('pengguna').insert({
-    id: dibuat.user.id, kantor_id: tl.kantor_id, nama: v.data.nama, email: v.data.email,
+    id: dibuat.user.id, kantor_id: tl.kantor_id, nama: v.data.nama, email: v.data.email, jabatan_utama: v.data.jabatan,
   })
   if (e2) {
     await admin.auth.admin.deleteUser(dibuat.user.id)
     return balas(500, { pesan: 'Gagal menyimpan data anggota' })
+  }
+  if (v.data.proyekIds.length) {
+    // Atas nama Team Leader, supaya RLS memastikan sekolahnya memang milik kantornya
+    const { error: e3 } = await pemanggil.from('penugasan').insert(v.data.proyekIds.map((proyek_id) => ({ proyek_id, pengguna_id: dibuat.user.id, jabatan: v.data.jabatan })))
+    if (e3) {
+      await admin.auth.admin.deleteUser(dibuat.user.id)
+      return balas(400, { pesan: 'Akun belum dibuat: sekolahnya tidak bisa ditugaskan. Muat ulang halaman, lalu coba lagi.' })
+    }
   }
   return balas(201, { id: dibuat.user.id })
 })
