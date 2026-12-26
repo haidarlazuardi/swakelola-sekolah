@@ -11,7 +11,7 @@ export function ChipAntrean() {
         <span className="badge info">{a.online ? `Mengirim ${a.menunggu} foto…` : `Offline · ${a.menunggu} foto menunggu`}</span>
       )}
       {a.gagal > 0 && (
-        <Link to={a.proyekGagal ? `/proyek/${a.proyekGagal}/galeri` : '/'} className="badge warn">
+        <Link to={a.proyekGagal ? `/proyek/${a.proyekGagal}/galeri` : '/proyek'} className="badge warn">
           {a.gagal} foto gagal dikirim
         </Link>
       )}

@@ -2,7 +2,7 @@
 // Di laptop bisa dilipat jadi ikon; di HP jadi laci yang dibuka dari tombol menu.
 import { useState, type Ref } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, ChevronLeft, ChevronRight, Eye, FolderKanban, FolderOpen, FolderPlus, History, Images, Lightbulb, KeyRound, LogOut, Moon, Settings, Sun, Users, Wallet, X } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Eye, FolderKanban, FolderOpen, FolderPlus, History, House, Images, Lightbulb, KeyRound, LogOut, Moon, Settings, Sun, Users, Wallet, X } from 'lucide-react'
 import { useSesi } from '../auth/useSesi'
 import { ChipAntrean } from '../modules/pengawasan/ChipAntrean'
 import { useAntreanHarian } from '../modules/pengawasan/HalamanHarian'
@@ -72,7 +72,7 @@ export function Sidebar({ ref, terbuka, kecil, tersembunyi, onTutup, onKecil }: 
     <aside ref={ref} inert={tersembunyi} className={`app-sidebar no-print${terbuka ? ' is-open' : ''}${kecil ? ' is-collapsed' : ''}`} aria-label="Navigasi">
       <div className="sidebar-zone space-y-2.5">
         <div className="flex items-center justify-between gap-2" style={kecil ? { flexDirection: 'column' } : undefined}>
-          <NavLink to="/" onClick={onTutup} className="flex items-center gap-2.5 min-w-0" aria-label="Ke daftar proyek">
+          <NavLink to="/" onClick={onTutup} className="flex items-center gap-2.5 min-w-0" aria-label={tl ? 'Ke beranda' : 'Ke daftar proyek'}>
             <span className="w-9 h-9 rounded-xl overflow-hidden shrink-0 border inline-flex items-center justify-center" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-solid)' }}>
               <svg viewBox="0 0 64 64" className="w-7 h-7" fill="none" aria-hidden="true">
                 <rect width="64" height="64" rx="14" fill="var(--accent-primary)" />
@@ -105,7 +105,8 @@ export function Sidebar({ ref, terbuka, kecil, tersembunyi, onTutup, onKecil }: 
 
       <nav className="sidebar-zone space-y-1" aria-label="Navigasi utama">
         <p className="sidebar-title">Proyek</p>
-        <Item ke="/" akhir label="Semua proyek" Ikon={FolderKanban} onPilih={onTutup} />
+        {tl && <Item ke="/" akhir label="Beranda" Ikon={House} onPilih={onTutup} />}
+        <Item ke="/proyek" akhir label="Semua proyek" Ikon={FolderKanban} onPilih={onTutup} />
         {bolehBuat && <Item ke="/proyek/baru" label="Proyek baru" Ikon={FolderPlus} onPilih={onTutup} />}
         {pengguna && !tl && <Item ke="/tim" label="Tim dan tugas" Ikon={Users} onPilih={onTutup} />}
         {proyekId && <>

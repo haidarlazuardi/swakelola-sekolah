@@ -119,10 +119,10 @@ test('satu halaman hanya menyalakan satu tab dock: /jadwal di menu gabungan = RA
 })
 
 test('breadcrumb: jejak dari semua proyek sampai halaman sekarang', () => {
-  expect(jejakNav('/proyek/p1', 'SDN 1')).toEqual([{ label: 'Semua proyek', ke: '/' }, { label: 'SDN 1' }])
-  expect(jejakNav('/proyek/p1/rab', 'SDN 1')).toEqual([{ label: 'Semua proyek', ke: '/' }, { label: 'SDN 1', ke: '/proyek/p1' }, { label: 'RAB' }])
+  expect(jejakNav('/proyek/p1', 'SDN 1')).toEqual([{ label: 'Semua proyek', ke: '/proyek' }, { label: 'SDN 1' }])
+  expect(jejakNav('/proyek/p1/rab', 'SDN 1')).toEqual([{ label: 'Semua proyek', ke: '/proyek' }, { label: 'SDN 1', ke: '/proyek/p1' }, { label: 'RAB' }])
   expect(jejakNav('/proyek/p1/rab/backup', 'SDN 1')).toEqual([
-    { label: 'Semua proyek', ke: '/' }, { label: 'SDN 1', ke: '/proyek/p1' }, { label: 'RAB', ke: '/proyek/p1/rab' }, { label: 'Backup volume rencana' },
+    { label: 'Semua proyek', ke: '/proyek' }, { label: 'SDN 1', ke: '/proyek/p1' }, { label: 'RAB', ke: '/proyek/p1/rab' }, { label: 'Backup volume rencana' },
   ])
   expect(jejakNav('/proyek/p1/harian/minggu/3', 'SDN 1').slice(2)).toEqual([{ label: 'Laporan mingguan', ke: '/proyek/p1/harian?mode=mingguan' }, { label: 'Minggu 3' }])
   expect(jejakNav('/proyek/p1/harian?mode=mingguan', 'SDN 1').slice(2)).toEqual([{ label: 'Laporan mingguan' }])
@@ -146,5 +146,6 @@ test('judul tab: halaman, sekolah, aplikasi', () => {
   expect(judulTab('/proyek/p1/rab', 'SDN 1')).toBe('RAB · SDN 1 · Revitalisasi Sekolah')
   expect(judulTab('/proyek/p1', 'SDN 1')).toBe('Dashboard · SDN 1 · Revitalisasi Sekolah')
   expect(judulTab('/proyek/p1/harian/minggu/6', 'SDN 1')).toBe('Minggu 6, Laporan mingguan · SDN 1 · Revitalisasi Sekolah')
-  expect(judulTab('/', undefined)).toBe('Semua proyek · Revitalisasi Sekolah')
+  expect(judulTab('/', undefined)).toBe('Beranda · Revitalisasi Sekolah')
+  expect(judulTab('/proyek', undefined)).toBe('Semua proyek · Revitalisasi Sekolah')
 })

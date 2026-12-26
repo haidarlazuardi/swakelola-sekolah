@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 import { AuthGate } from './auth/AuthGate'
 import { HalamanMasuk } from './auth/HalamanMasuk'
 import { AppShell } from './layout/AppShell'
+import { Beranda } from './modules/kendali/Beranda'
 import { DaftarProyek } from './modules/proyek/DaftarProyek'
 import { lazy, Suspense } from 'react'
 import { HalamanProyekBaru } from './modules/proyek/HalamanProyek'
@@ -43,7 +44,7 @@ function BelumAda({ judul }: { judul: string }) {
     <div className="card space-y-2">
       <h1 className="text-lg font-semibold">{judul}</h1>
       <p className="text-sm">Alamatnya mungkin salah ketik atau halamannya sudah dipindah.</p>
-      <Link to="/" className="btn">Ke daftar proyek</Link>
+      <Link to="/proyek" className="btn">Ke daftar proyek</Link>
     </div>
   )
 }
@@ -58,7 +59,8 @@ export default function App() {
           <AuthGate>
             <AppShell>
               <Routes>
-                <Route path="/" element={<DaftarProyek />} />
+                <Route path="/" element={<Beranda />} />
+                <Route path="/proyek" element={<DaftarProyek />} />
                 <Route path="/proyek/baru" element={<HalamanProyekBaru />} />
                 <Route path="/proyek/:id" element={<HalamanMenuProyek />} />
                 <Route path="/proyek/:id/info" element={<HalamanInfoProyek />} />

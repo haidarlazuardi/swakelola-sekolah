@@ -44,22 +44,31 @@ const giliran = antrePelan(4)
 const opsiRingkasan = (p: Proyek) => ({ queryKey: ['ringkasan', p.id], queryFn: () => giliran(() => ambilRingkasan(p)), staleTime: 60_000, refetchOnWindowFocus: false })
 export const useRingkasanProyek = (p: Proyek) => useQuery(opsiRingkasan(p))
 
-function Batang({ persen, warna }: { persen: number; warna: string }) {
+export function Batang({ persen, warna, batas = 0 }: { persen: number; warna: string; /** Garis tegak penanda rencana. */ batas?: number }) {
   return (
-    <div style={{ height: 6, background: 'var(--bg-hover)', borderRadius: 3 }} aria-hidden="true">
+    <div style={{ position: 'relative', height: 6, background: 'var(--bg-hover)', borderRadius: 3 }} aria-hidden="true">
       <div style={{ width: `${Math.max(0, Math.min(100, persen))}%`, height: 6, borderRadius: 3, background: warna }} />
+      {batas > 0 && <div style={{ position: 'absolute', top: -4, bottom: -4, left: `calc(${Math.min(100, batas)}% - 1px)`, width: 2, background: 'var(--text-primary)' }} />}
     </div>
   )
 }
 
-export function KartuRingkasanProyek({ proyek, tanda = [], centang }: {
+export function KartuRingkasanProyek({ proyek, tanda = [], centang, ringkas = false }: {
   proyek: Proyek
   /** Tanda tambahan yang tidak bergantung pada ringkasan. */
   tanda?: string[]
   /** Kotak centang saat memilih banyak; selama itu kartunya bukan tautan. */
   centang?: ReactNode
+  /** Hanya nama, realisasi pekerjaan, dan jumlah catatan. */
+  ringkas?: boolean
 }) {
   const q = useRingkasanProyek(proyek)
+  const catatan = [...tanda, ...(q.data?.peringatan ?? [])]
+  const realisasi = q.data && (
+    <span className="ml-auto num">{formatPersen(q.data.ring.progresFisik)}
+      {q.data.ring.mingguSekarang > 0 && <span className={`badge ${q.data.ring.deviasi < -5 ? 'bad' : q.data.ring.deviasi < 0 ? 'warn' : 'ok'} ml-1`}>{q.data.ring.deviasi > 0 ? '+' : ''}{formatPersen(q.data.ring.deviasi)}</span>}
+    </span>
+  )
   const isi = (
     <>
       <div className="flex items-start gap-2">
@@ -67,6 +76,15 @@ export function KartuRingkasanProyek({ proyek, tanda = [], centang }: {
         <span className="font-semibold" style={{ overflowWrap: 'anywhere' }}>{proyek.nama_sekolah}</span>
         <span className="badge info ml-auto">{proyek.jenjang}</span>
       </div>
+      {ringkas ? (
+        <div className="space-y-1 text-xs">
+          <div className="flex items-center gap-2">
+            {catatan.length > 0 && <span className="badge warn" title={catatan.join(', ')}>{catatan.length} catatan</span>}
+            {realisasi || <span className="ml-auto" role="status" style={{ color: 'var(--text-secondary)' }}>{q.isError ? 'Tidak bisa dimuat' : 'Memuat…'}</span>}
+          </div>
+          <Batang persen={q.data?.ring.progresFisik ?? 0} warna="var(--accent-primary)" />
+        </div>
+      ) : <>
       <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
         NPSN {proyek.npsn}{proyek.kabupaten ? ` · ${proyek.kabupaten}` : ''} · <span className="num">{formatRupiah(Number(proyek.nilai_bantuan))}</span>
       </p>
@@ -75,9 +93,7 @@ export function KartuRingkasanProyek({ proyek, tanda = [], centang }: {
         <div className="space-y-2 text-xs">
           <div>
             <div className="flex"><span>Realisasi pekerjaan</span>
-              <span className="ml-auto num">{formatPersen(q.data.ring.progresFisik)}
-                {q.data.ring.mingguSekarang > 0 && <span className={`badge ${q.data.ring.deviasi < -5 ? 'bad' : q.data.ring.deviasi < 0 ? 'warn' : 'ok'} ml-1`}>{q.data.ring.deviasi > 0 ? '+' : ''}{formatPersen(q.data.ring.deviasi)}</span>}
-              </span></div>
+              {realisasi}</div>
             <Batang persen={q.data.ring.progresFisik} warna="var(--accent-primary)" />
           </div>
           <div>
@@ -96,6 +112,7 @@ export function KartuRingkasanProyek({ proyek, tanda = [], centang }: {
           </div>
         </div>
       )}
+      </>}
     </>
   )
   // Yang diseret kartunya, bukan alamat tautannya

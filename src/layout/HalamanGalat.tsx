@@ -7,7 +7,7 @@ export function HalamanGalat() {
         <p className="text-sm">Data yang sudah tersimpan aman. Muat ulang halaman; bila masih gagal, kembali ke daftar proyek.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Muat ulang</button>
-          <a href="/" className="btn">Daftar proyek</a>
+          <a href="/proyek" className="btn">Daftar proyek</a>
         </div>
       </div>
     </main>

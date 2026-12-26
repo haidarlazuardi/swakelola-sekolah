@@ -216,7 +216,7 @@ export function judulTab(alamat: string, namaProyek: string | undefined): string
     const halaman = jejak.length > 2 ? jejak.slice(2).map((j) => j.label).reverse().join(', ') : 'Dashboard'
     return [halaman, namaProyek, APP].filter(Boolean).join(' · ')
   }
-  const halaman = path === '/' ? 'Semua proyek' : path === '/proyek/baru' ? 'Proyek baru'
+  const halaman = path === '/' ? 'Beranda' : path === '/proyek' ? 'Semua proyek' : path === '/proyek/baru' ? 'Proyek baru'
     : path.startsWith('/pustaka') ? 'Master Analisa & Harga Satuan' : path === '/anggota' ? 'Pengaturan tim' : path === '/tim' ? 'Tim dan tugas' : path === '/keuangan' ? 'Keuangan Team Leader' : ''
   return [halaman, APP].filter(Boolean).join(' · ')
 }
@@ -245,7 +245,7 @@ export function jejakNav(alamat: string, namaProyek: string): Jejak[] {
   if (!id) return []
   const d = `/proyek/${id}`
   const [a, b, c] = path.slice(d.length).split('/').filter(Boolean)
-  const awal: Jejak[] = [{ label: 'Semua proyek', ke: '/' }]
+  const awal: Jejak[] = [{ label: 'Semua proyek', ke: '/proyek' }]
   if (!a) return [...awal, { label: namaProyek }]
   awal.push({ label: namaProyek, ke: d })
   if (a === 'cetak') {

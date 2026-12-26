@@ -20,13 +20,11 @@ const R = (progres: number, deviasi: number, peringatan: string[] = []) => ({ ri
 const ringkasSemua = vi.hoisted(() => ({ lengkap: true }))
 vi.mock('../dashboard/RingkasanProyek', () => ({
   useRingkasanSemua: () => ({ memuat: !ringkasSemua.lengkap, ringkas: new Map([['a', R(100, 0)], ...(ringkasSemua.lengkap ? [['b', R(40, -10.13, ['Terlambat 10,13%'])], ['c', R(10, 0)]] as const : [])]) }),
-  KartuRingkasanProyek: ({ proyek }: { proyek: { nama_sekolah: string } }) => <a href="#" className="list-row">{proyek.nama_sekolah}</a>,
+  KartuRingkasanProyek: ({ proyek, ringkas }: { proyek: { nama_sekolah: string }; ringkas?: boolean }) => <a href="#" className="list-row" data-ringkas={ringkas}>{proyek.nama_sekolah}</a>,
 }))
 
 const kendali = vi.hoisted(() => ({ tanda: [] as string[] }))
 vi.mock('../kendali/api-kendali', () => ({ useTimSemua: (_: unknown, aktif: boolean) => (aktif ? new Map(['a', 'b', 'c'].map((id) => [id, { tim: { perencana: [], pengawas: [{ id: 'w', nama: 'Budi' }], admin: [] }, tanda: id === 'a' ? [] : kendali.tanda }])) : null) }))
-vi.mock('../kendali/PerluKeputusan', () => ({ PerluKeputusan: () => <p>Daftar keputusan</p> }))
-vi.mock('../uang-tl/api-uang-tl', () => ({ useUangTl: () => ({ data: [{ jenis: 'masuk', nominal: 1000, tanggal: '2026-01-01' }] }), useRencanaUang: () => ({ data: [{ id: 'r', jenis: 'keluar', nominal: 5000, tanggal: '2026-01-02', uraian: 'x' }] }) }))
 
 const urut = vi.hoisted(() => ({ kini: [] as string[], siap: true, simpan: vi.fn() }))
 vi.mock('./useUrutanProyek', () => ({ useUrutanProyek: () => ({ urut: urut.kini, siap: urut.siap, simpan: urut.simpan }) }))
@@ -34,14 +32,17 @@ vi.mock('./useUrutanProyek', () => ({ useUrutanProyek: () => ({ urut: urut.kini,
 const tampil = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DaftarProyek /></MemoryRouter></QueryClientProvider>)
 
 test('daftar proyek ala Rumpaka: satu kartu besar dengan judul, tombol proyek baru, dan empat kartu angka', () => {
-  tampil()
-  expect(screen.getByRole('heading', { name: 'Daftar proyek revitalisasi' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Proyek baru' })).toHaveAttribute('href', '/proyek/baru')
-  const angka = (judul: string) => screen.getByText(judul).closest('.card') as HTMLElement
-  expect(within(angka('Total paket proyek')).getByText('3 proyek')).toBeInTheDocument()
-  expect(within(angka('Total nilai kontrak')).getByText('Rp 1.000.000.000,00')).toBeInTheDocument()
-  expect(within(angka('Rata-rata realisasi fisik')).getByText('50%')).toBeInTheDocument()
-  expect(within(angka('Status portofolio')).getByText('1 perlu perhatian')).toBeInTheDocument()
+  sesi.tl = false
+  try {
+    tampil()
+    expect(screen.getByRole('heading', { name: 'Daftar proyek revitalisasi' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Proyek baru' })).toHaveAttribute('href', '/proyek/baru')
+    const angka = (judul: string) => screen.getByText(judul).closest('.card') as HTMLElement
+    expect(within(angka('Total paket proyek')).getByText('3 proyek')).toBeInTheDocument()
+    expect(within(angka('Total nilai kontrak')).getByText('Rp 1.000.000.000,00')).toBeInTheDocument()
+    expect(within(angka('Rata-rata realisasi fisik')).getByText('50%')).toBeInTheDocument()
+    expect(within(angka('Status portofolio')).getByText('1 perlu perhatian')).toBeInTheDocument()
+  } finally { sesi.tl = true }
 })
 
 test('cari nama/NPSN dan saring: perlu perhatian, jenjang', async () => {
@@ -72,11 +73,14 @@ test('saringan perlu perhatian menunggu ringkasan selesai dimuat, bukan langsung
 })
 
 test('grafik interaktif realisasi per proyek (rencana vs realisasi); batang membuka proyeknya', () => {
-  ringkasSemua.lengkap = true
-  tampil()
-  const g = screen.getByRole('figure', { name: 'Realisasi pekerjaan per proyek' })
-  expect(within(g).getByRole('link', { name: 'SD Negeri Cibuluh 1: Rencana 50,13%, Realisasi 40%' })).toHaveAttribute('href', '/proyek/b')
-  expect(within(g).getAllByRole('link')).toHaveLength(3)
+  sesi.tl = false
+  try {
+    ringkasSemua.lengkap = true
+    tampil()
+    const g = screen.getByRole('figure', { name: 'Realisasi pekerjaan per proyek' })
+    expect(within(g).getByRole('link', { name: 'SD Negeri Cibuluh 1: Rencana 50,13%, Realisasi 40%' })).toHaveAttribute('href', '/proyek/b')
+    expect(within(g).getAllByRole('link')).toHaveLength(3)
+  } finally { sesi.tl = true }
 })
 
 test('Team Leader tidak melihat bagian Belum diisi minggu ini', () => {
@@ -107,14 +111,17 @@ test('perencana (bukan Team Leader) juga melihat tombol Proyek baru; pengawas sa
 })
 
 test('angka gabungan menunggu semua proyek dimuat', () => {
-  ringkasSemua.lengkap = false
+  sesi.tl = false
   try {
-    tampil()
-    const angka = (judul: string) => screen.getByText(judul).closest('.card') as HTMLElement
-    expect(within(angka('Rata-rata realisasi fisik')).getByText('Memuat…')).toBeInTheDocument()
-    expect(within(angka('Status portofolio')).getByText('Memuat…')).toBeInTheDocument()
-    expect(screen.queryByRole('figure', { name: 'Realisasi pekerjaan per proyek' })).toBeNull()
-  } finally { ringkasSemua.lengkap = true }
+    ringkasSemua.lengkap = false
+    try {
+      tampil()
+      const angka = (judul: string) => screen.getByText(judul).closest('.card') as HTMLElement
+      expect(within(angka('Rata-rata realisasi fisik')).getByText('Memuat…')).toBeInTheDocument()
+      expect(within(angka('Status portofolio')).getByText('Memuat…')).toBeInTheDocument()
+      expect(screen.queryByRole('figure', { name: 'Realisasi pekerjaan per proyek' })).toBeNull()
+    } finally { ringkasSemua.lengkap = true }
+  } finally { sesi.tl = true }
 })
 
 test('proyek arsip terpisah dari daftar; hanya Team Leader yang bisa mengembalikan', async () => {
@@ -128,21 +135,25 @@ test('proyek arsip terpisah dari daftar; hanya Team Leader yang bisa mengembalik
   try { tampil(); expect(screen.queryByRole('button', { name: 'Kembalikan SD Negeri Arsip', hidden: true })).toBeNull() } finally { sesi.tl = true }
 })
 
-test('beranda Team Leader: keputusan, proyek bermasalah dengan penanggung jawabnya, dan uangnya; peran lain tidak melihat', () => {
-  kendali.tanda = ['Belum ada admin']
+test('Team Leader: gambaran global ada di Beranda, di sini tinggal jumlah paket dan nilai kontrak', () => {
   tampil()
-  expect(screen.getByText('Daftar keputusan')).toBeInTheDocument()
-  const m = within(screen.getByRole('region', { name: 'Proyek bermasalah' }))
-  expect(m.getByText('2 proyek')).toBeInTheDocument()
-  expect(within(m.getByRole('list', { name: 'Masalah SD Negeri Cibuluh 1' })).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Belum ada admin', 'Terlambat 10,13%'])
-  expect(m.getAllByText('Pengawas: Budi')).toHaveLength(2)
-  expect(screen.getByText('1 rencana lewat tanggal')).toBeInTheDocument()
-  expect(screen.getByText(/Uang kurang mulai/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Uang keluar' })).toHaveAttribute('href', '/keuangan?catat=keluar')
-  expect(screen.getByRole('link', { name: 'Buka keuangan' })).toHaveAttribute('href', '/keuangan')
-  cleanup()
-  kendali.tanda = []; sesi.tl = false
-  try { tampil(); expect(screen.queryByText('Daftar keputusan')).toBeNull(); expect(screen.queryByRole('link', { name: 'Buka keuangan' })).toBeNull() } finally { sesi.tl = true }
+  expect(screen.getByText('3 proyek')).toBeInTheDocument()
+  expect(screen.queryByText('Rata-rata realisasi fisik')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Realisasi pekerjaan per proyek' })).toBeNull()
+})
+
+test('kartu ringkas dan grafik terlipat diingat', async () => {
+  sesi.tl = false; localStorage.clear()
+  try {
+    tampil()
+    await userEvent.click(screen.getByRole('switch', { name: 'Kartu ringkas' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Realisasi pekerjaan per proyek' }))
+    cleanup()
+    tampil()
+    expect(screen.getByRole('switch', { name: 'Kartu ringkas' })).toBeChecked()
+    expect(kartu('SLB Negeri Bogor').querySelector('a')).toHaveAttribute('data-ringkas', 'true')
+    expect(screen.queryByRole('figure', { name: 'Realisasi pekerjaan per proyek' })).toBeNull()
+  } finally { sesi.tl = true; localStorage.clear() }
 })
 
 const namaKartu = () => screen.getAllByRole('link').filter((a) => a.classList.contains('list-row')).map((a) => a.textContent)

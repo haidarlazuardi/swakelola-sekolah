@@ -54,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
         {proyekId ? (
           <div className="flex items-center gap-1.5 flex-1 min-w-0">
-            <Link to="/" className="btn shrink-0" style={{ height: 40, padding: '0 10px' }} aria-label="Kembali ke semua proyek"><ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" /></Link>
+            <Link to="/proyek" className="btn shrink-0" style={{ height: 40, padding: '0 10px' }} aria-label="Kembali ke semua proyek"><ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" /></Link>
             <PemilihProyek className="flex-1 min-w-0" label="Ganti proyek (HP)" />
           </div>
         ) : <span className="text-xs font-bold truncate flex-1">Revitalisasi Sekolah</span>}
