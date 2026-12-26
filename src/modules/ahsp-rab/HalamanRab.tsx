@@ -1,5 +1,6 @@
 // Halaman RAB: kepala (status, impor, ekspor, minta dicek), pita status, lalu tab per bangunan, Rekap, dan RPD.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { arahkan } from '../../layout/arahkan'
 import { tanya } from '../../layout/Tanya'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -13,6 +14,7 @@ import { useBackup } from '../cco/api-backup'
 import { useJabatan } from '../tim/useJabatan'
 import { hitungRab } from './ahsp-core'
 import { TabRpd } from '../perencanaan/TabRpd'
+import { daftarSumberDaya } from './api-pustaka'
 import { ajukanRab, bukaKembaliRab, kembalikanRab, sahkanRab, simpanPengaturan, simpanTkdnAktif, sinkronNilaiKontrak, tarikRab, useLapanganMulai, useRab, type DataRab } from './api-rab'
 import { ImporExcel } from './ImporExcel'
 import { LembarRab } from './LembarRab'
@@ -21,7 +23,7 @@ import { PengaturanHarga } from './PengaturanHarga'
 import { PitaStatusRab } from './PitaStatusRab'
 import { keBarisRab } from './rab-data'
 import { LABEL_KATEGORI, rekapRab } from './rab-tabel-core'
-import { BADGE_TAHAP, belumSiapDicek, hakRab, LABEL_TAHAP, tahapRab, tanpaVolume } from './status-rab-core'
+import { BADGE_TAHAP, belumSiapDicek, celahRab, hakRab, LABEL_TAHAP, tahapRab, tanpaVolume } from './status-rab-core'
 import { TabBangunan } from './TabBangunan'
 import { TabRekap } from './TabRekap'
 import { TombolEksporRab } from './TombolEksporRab'
@@ -121,24 +123,70 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
   }, [hak.ubah, hidup.kotor, nilai, server.proyek.nilai_bantuan, proyekId, qc])
 
   const berhasil = useRef(false)
+  /** Buka tab yang isinya kurang, lalu sorot sel yang perlu dilengkapi. true = ada yang kurang. */
+  const tunjukCelah = (d: DataRab, h: ReturnType<typeof hitungKontrak>['hasil']): boolean => {
+    const per = new Map(h.baris.map((b) => [b.id, b.kurang]))
+    const celah = celahRab({
+      bangunan: [...d.menu].sort((a, b) => a.urutan - b.urutan).map((m) => m.id), dibuka: dibuka?.id, item: d.item,
+      tanpaAnalisa: (i) => { const x = d.item.find((y) => y.id === i); return !!x && tanpaAnalisa(x) }, hargaKurang: (i) => !!per.get(i)?.length,
+    })
+    if (!celah) return false
+    // Selain perencana yang sedang menyusun, isinya hanya bisa dilihat: sebutkan jalannya
+    const perencana = tl || jabatan.includes('perencana')
+    const caraUbah = hak.ubah ? '' : perencana ? ' Tarik kembali RAB ini dulu supaya bisa diubah.' : ' Kembalikan ke perencana dengan catatan supaya dilengkapi.'
+    if (celah.jenis === 'bangunan') { arahkan(`RAB masih kosong. Tambah bangunan dulu, atau impor dari Excel.${caraUbah}`, '[aria-label="Tambah bangunan"]'); return true }
+    if (celah.bangunan !== dibuka?.id) keTab(celah.bangunan)
+    if (celah.jenis === 'item') { arahkan(`RAB masih kosong. Ketik pekerjaan pertamanya di sini.${caraUbah}`, '[data-baris-baru]'); return true }
+    const sel = celah.ids.map((x) => `[data-harga="${x}"]`)
+    const lain = celah.jumlah > celah.ids.length ? ` di bangunan ini, ${celah.jumlah - celah.ids.length} lagi di bangunan lain` : ''
+    if (celah.jenis === 'analisa') { arahkan(hak.ubah ? `Pilih analisa untuk ${celah.ids.length} pekerjaan ini dulu${lain}.` : `${celah.ids.length} pekerjaan ini belum punya analisa${lain}.${caraUbah}`, sel); return true }
+    const kosong = d.komponen.find((k) => k.rab_item_id === celah.ids[0] && k.harga === null)
+    if (!kosong) { arahkan(`Analisa pekerjaan ini belum ada isinya. Pilih analisa lain${lain}.${caraUbah}`, sel); return true }
+    arahkan(`Harga dasar ${kosong.nama} (${kosong.kode}) belum diisi untuk ${d.pengaturan?.daerah} ${d.pengaturan?.tahun}.`, sel, { aksi: { label: 'Isi harga dasar', jalankan: () => void keHargaDasar(kosong, d) } })
+    return true
+  }
+  const keHargaDasar = async (k: DataRab['komponen'][number], d: DataRab) => {
+    const semua = await qc.fetchQuery({ queryKey: ['sumber_daya'], queryFn: daftarSumberDaya, staleTime: 300_000 }).catch(() => [])
+    const kumpulan = semua.find((s) => s.id === k.sumber_daya_id)?.pustaka_id ?? d.pengaturan?.pustaka_id
+    navigate(`/proyek/${proyekId}/analisa${kumpulan ? `/${kumpulan}?${new URLSearchParams({ daerah: d.pengaturan?.daerah ?? '', tahun: String(d.pengaturan?.tahun ?? ''), cari: k.kode })}` : ''}`)
+    arahkan(`Isi harga ${k.nama} di sini, lalu kembali ke RAB.`, `[aria-label=${JSON.stringify(`Harga ${k.kode}`)}]`)
+  }
+  /** Ketikan terakhir disimpan dulu; false = gagal, dan pita penyimpanannya yang ditunjuk. */
+  const siapSimpan = async () => {
+    if (!hidup.kotor || await hidup.simpanDulu()) return true
+    arahkan('Perubahan terakhir belum tersimpan. Simpan dulu di sini.', '#rab-simpan-lagi')
+    return false
+  }
   /** Minta dicek dan kunci selalu memakai angka terbaru dari server, bukan yang tersimpan di layar. */
-  const denganNilaiTerbaru = (f: (nilai: number, volumeNol: number) => Promise<boolean>) => jalankan(async () => {
-    const terbaru = await muatUlang()
-    const k = hitungKontrak(terbaru)
-    if (k.belumSiap || k.nilai === null) throw new Error(`${k.belumSiap ?? 'Harga belum lengkap'}. Periksa RAB lagi.`)
-    berhasil.current = await f(k.nilai, tanpaVolume(terbaru.item))
-  })
+  const denganNilaiTerbaru = async (f: (nilai: number, item: DataRab['item']) => Promise<boolean>) => {
+    berhasil.current = false
+    if (!hidup.kotor && belumSiap && tunjukCelah(data, hasil)) return false
+    return await siapSimpan() && jalankan(async () => {
+      const terbaru = await muatUlang()
+      const k = hitungKontrak(terbaru)
+      if (tunjukCelah(terbaru, k.hasil)) return
+      if (k.belumSiap || k.nilai === null) throw new Error(`${k.belumSiap ?? 'Harga belum lengkap'}. Periksa RAB lagi.`)
+      berhasil.current = await f(k.nilai, terbaru.item)
+    })
+  }
+  /** Pekerjaan pertama yang volumenya 0, sesuai urutan di RAB. */
+  const keVolumeNol = (item: DataRab['item']) => {
+    const pertama = [...data.menu].sort((a, b) => a.urutan - b.urutan).flatMap((m) => item.filter((i) => i.menu_id === m.id && Number(i.volume) === 0).sort((a, b) => a.urutan - b.urutan)).at(0)
+    navigate(`/proyek/${proyekId}/rab/backup${pertama ? `?tab=${pertama.menu_id}#${pertama.id}` : ''}`)
+  }
   const minta = async () => {
-    const ok = await denganNilaiTerbaru(async (n, nol) => {
+    const ok = await denganNilaiTerbaru(async (n, item) => {
+      const nol = tanpaVolume(item)
       if (!await tanya(`Minta pengawas mengecek RAB ini? ${nol ? `${nol} pekerjaan volumenya masih 0, jadi belum terhitung di nilai kontrak. ` : ''}Nilai kontraknya ${formatRupiah(n)}. RAB tidak bisa diubah selama dicek, tapi bisa ditarik kembali.`,
-        nol ? { ya: 'Tetap kirim', lain: { label: 'Isi volume dulu', jalankan: () => navigate(`/proyek/${proyekId}/rab/backup`) } } : { ya: 'Kirim untuk dicek' })) return false
+        nol ? { ya: 'Tetap kirim', lain: { label: 'Isi volume dulu', jalankan: () => keVolumeNol(item) } } : { ya: 'Kirim untuk dicek' })) return false
       await ajukanRab(proyekId, n)
       return true
     })
     if (ok && berhasil.current) toast.tampilkan({ teks: 'RAB dikirim untuk dicek', durasi: 4000 })
   }
   const kunci = async () => {
-    const ok = await denganNilaiTerbaru(async (n, nol) => {
+    const ok = await denganNilaiTerbaru(async (n, item) => {
+      const nol = tanpaVolume(item)
       if (!await tanya(`Kunci RAB dengan nilai kontrak ${formatRupiah(n)} (${adaPpn ? 'termasuk' : 'tanpa'} PPN, dibulatkan)? ${nol ? `${nol} pekerjaan volumenya masih 0. ` : ''}Koefisien dan harga dibekukan. Sebelum pekerjaan lapangan mulai, perencana masih bisa membuka kuncinya.`)) return false
       await sahkanRab(proyekId, n)
       return true
@@ -151,7 +199,6 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
   const keTab = (t: string | null) => setSp((x) => { const y = new URLSearchParams(x); if (t) y.set('tab', t); else y.delete('tab'); return y }, { replace: true })
   const gantiKode = () => { const v = !tampilKode; setTampilKode(v); try { localStorage.setItem(KUNCI_KODE, v ? '1' : '0') } catch { /* tetap berlaku di halaman ini */ } }
   const nilaiTampil = tahap === 'terkunci' && Number(server.proyek.nilai_bantuan) > 0 ? Number(server.proyek.nilai_bantuan) : nilai
-  const sibuk = proses || hidup.menyimpan
 
   return (
     <section className="space-y-4">
@@ -162,10 +209,10 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
           <div className="ml-auto flex flex-wrap gap-2">
             {hak.ubah && (
               <ImporExcel proyekId={proyekId} kantorId={pengguna?.kantor_id ?? ''} daerah={atur.daerah} tahun={atur.tahun} pustaka={daftarPustaka} ahsp={ahspSiap ? ahsp : undefined}
-                kategoriBaru={atur.tkdn_aktif !== undefined} nonaktif={hidup.kotor} onSelesai={(t) => { toast.tampilkan({ teks: t, durasi: 5000 }); void muatUlang().catch(() => undefined) }} />
+                kategoriBaru={atur.tkdn_aktif !== undefined} siapBuka={siapSimpan} onSelesai={(t) => { toast.tampilkan({ teks: t, durasi: 5000 }); void muatUlang().catch(() => undefined) }} />
             )}
             {data.item.length > 0 && <TombolEksporRab proyekId={proyekId} teks="Ekspor" />}
-            {hak.minta && <button type="button" className="btn btn-primary" disabled={sibuk || hidup.kotor || !!belumSiap} title={belumSiap ?? undefined} onClick={() => void minta()}>Minta dicek</button>}
+            {hak.minta && <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void minta()}>Minta dicek</button>}
           </div>
         )}
       </div>
@@ -174,7 +221,7 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
         <div className="pita-status is-perhatian" role="alert">
           <div className="grow min-w-0"><p className="font-semibold">Perubahan terakhir belum tersimpan</p><p className="text-sm">{hidup.galat}</p></div>
           <button type="button" className="btn" onClick={async () => { if (await tanya('Buang perubahan yang belum tersimpan?')) hidup.buang() }}>Buang perubahan</button>
-          <button type="button" className="btn btn-primary" onClick={() => void hidup.cobaLagi()}>Coba simpan lagi</button>
+          <button id="rab-simpan-lagi" type="button" className="btn btn-primary" onClick={() => void hidup.cobaLagi()}>Coba simpan lagi</button>
         </div>
       )}
       <PitaStatusRab proyekId={proyekId} tahap={tahap} hak={hak} pengecek={tl || jabatan.includes('pengawas')} diajukanPada={server.proyek.rab_diajukan_pada} catatan={server.proyek.rab_catatan}

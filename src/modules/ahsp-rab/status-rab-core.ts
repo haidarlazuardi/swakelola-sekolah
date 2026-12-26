@@ -16,6 +16,29 @@ export function belumSiapDicek(o: { jumlahItem: number; tanpaAnalisa: number; ha
   return o.hargaLengkap ? null : 'Masih ada harga dasar yang belum diisi'
 }
 
+/** Tempat yang harus dilengkapi supaya RAB bisa dicek: satu bangunan beserta baris-barisnya. */
+export type CelahRab =
+  | { jenis: 'bangunan' }
+  | { jenis: 'item'; bangunan: string }
+  | { jenis: 'analisa' | 'harga'; bangunan: string; ids: string[]; jumlah: number }
+
+/** Celah pertama yang perlu ditunjuk. Bangunan yang sedang dibuka didahulukan supaya layar tidak berpindah tanpa perlu. */
+export function celahRab(o: {
+  bangunan: string[]; dibuka?: string
+  item: { id: string; menu_id: string; urutan: number }[]
+  tanpaAnalisa: (id: string) => boolean; hargaKurang: (id: string) => boolean
+}): CelahRab | null {
+  if (!o.bangunan.length) return { jenis: 'bangunan' }
+  const urut = o.dibuka && o.bangunan.includes(o.dibuka) ? [o.dibuka, ...o.bangunan.filter((b) => b !== o.dibuka)] : o.bangunan
+  if (!o.item.length) return { jenis: 'item', bangunan: urut[0] }
+  for (const [jenis, kena] of [['analisa', o.tanpaAnalisa], ['harga', o.hargaKurang]] as const) {
+    const semua = o.item.filter((i) => kena(i.id))
+    const bangunan = urut.find((b) => semua.some((i) => i.menu_id === b))
+    if (bangunan) return { jenis, bangunan, jumlah: semua.length, ids: semua.filter((i) => i.menu_id === bangunan).sort((a, b) => a.urutan - b.urutan).map((i) => i.id) }
+  }
+  return null
+}
+
 /** Banyaknya pekerjaan yang volumenya masih 0. Tidak menahan pengiriman, tapi selalu disebut sebelum RAB dikirim atau dikunci. */
 export const tanpaVolume = (item: { volume: number | string }[]): number => item.filter((i) => Number(i.volume) === 0).length
 

@@ -1,5 +1,6 @@
 // MC 0%: ukur ulang volume sebelum pekerjaan dimulai. Semua volume sudah terisi sama dengan RAB, jadi pengawas hanya
 // mengubah yang hasil ukurnya beda. Satu tab satu bangunan, sama seperti RAB.
+import { arahkan } from '../../layout/arahkan'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -80,7 +81,7 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
     setGalat(null)
     setPesan(null)
     const salah = rab.item.find((i) => bacaAngka(isian(i.id)).nilai === null)
-    if (salah) { setTab(salah.menu_id); setGalat(`Volume lapangan "${salah.uraian}" kosong atau tidak terbaca`); return false }
+    if (salah) { setTab(salah.menu_id); arahkan(`Volume lapangan "${salah.uraian}" kosong atau tidak terbaca`, `#mc-v-${salah.id}`); return false }
     setProses(true)
     try {
       await simpanMc0({ proyek_id: proyekId, tanggal, nomor: nomor.trim(), notulen: notulen.trim() },

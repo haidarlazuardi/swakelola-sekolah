@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { lengkapDulu } from '../../layout/arahkan'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Pustaka } from '../../lib/db-types'
 import { AnalisaTerpakai } from './AnalisaTerpakai'
 import { TabAhsp } from './TabAhsp'
@@ -79,8 +80,10 @@ function DetailPustaka({ pustakaId }: { pustakaId: string }) {
   const qc = useQueryClient()
   const boleh = useBolehKelolaPustaka()
   const qDt = useDaerahTahun()
-  const [daerah, setDaerah] = useState('')
-  const [tahun, setTahun] = useState(new Date().getFullYear())
+  // Dari RAB: daerah, tahun, dan item yang harganya kurang sudah terisi
+  const [sp] = useSearchParams()
+  const [daerah, setDaerah] = useState(sp.get('daerah') ?? '')
+  const [tahun, setTahun] = useState(Number(sp.get('tahun')) || new Date().getFullYear())
   const [tab, setTab] = useState<'sd' | 'ahsp'>('sd')
   const [tampilTkdn, setTampilTkdn] = useState(bacaTampilTkdn)
   const gantiTkdn = () => { const v = !tampilTkdn; setTampilTkdn(v); try { localStorage.setItem(KUNCI_TKDN, v ? '1' : '0') } catch { /* tetap berlaku di halaman ini */ } }
@@ -161,7 +164,7 @@ function DetailPustaka({ pustakaId }: { pustakaId: string }) {
       {!pustaka ? (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Memuat analisa</p>
       ) : tab === 'sd' ? (
-        <TabMaterialUpah pustaka={pustaka} sd={sdPustaka} semuaSd={semuaSd} resmiId={resmiId} ahsp={qA.data ?? []} harga={harga} hargaSiap={!!qH.data && !qH.isPlaceholderData} boleh={boleh} daerah={daerah} tahun={tahun} tkdn={tkdn} segarkan={segarkan} />
+        <TabMaterialUpah cariAwal={sp.get('cari') ?? undefined} pustaka={pustaka} sd={sdPustaka} semuaSd={semuaSd} resmiId={resmiId} ahsp={qA.data ?? []} harga={harga} hargaSiap={!!qH.data && !qH.isPlaceholderData} boleh={boleh} daerah={daerah} tahun={tahun} tkdn={tkdn} segarkan={segarkan} />
       ) : (
         <TabAhsp pustaka={pustaka} ahsp={ahspPustaka} sd={semuaSd} harga={harga} boleh={boleh} daerah={daerah.trim()} tahun={tahun} tkdn={tkdn} segarkan={segarkan} />
       )}
@@ -175,7 +178,7 @@ function PustakaBaru({ kantorId, onDibuat }: { kantorId: string; onDibuat: (p: P
   const [galat, setGalat] = useState<string | null>(null)
   if (!buka) return <button type="button" className="btn btn-sm" onClick={() => setBuka(true)}>Tambah kumpulan analisa resmi</button>
   async function simpan() {
-    if (!nama.trim()) return setGalat('Nama wajib diisi, mis. SE 30/2025 Jawa Barat')
+    if (!lengkapDulu([!nama.trim(), 'Nama wajib diisi, mis. SE 30/2025 Jawa Barat', '#pk-baru'])) return
     try {
       onDibuat(await buatPustaka(kantorId, nama.trim()))
       setBuka(false)

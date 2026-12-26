@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -236,7 +237,7 @@ test('AHSP baru di pustaka Custom: jendela analisa A–F, sumber daya acuan diru
   await userEvent.clear(op)
   await userEvent.type(op, '12')
   expect(within(d).getByText('Isi 0 sampai 10')).toBeInTheDocument()
-  expect(within(d).getByRole('button', { name: 'Simpan analisa' })).toBeDisabled()
+  await harusMengarahkan(within(d).getByRole('button', { name: 'Simpan analisa' }), 'Overhead dan keuntungan diisi 0 sampai 10', () => op)
   await userEvent.clear(op)
   await userEvent.type(op, '10')
   expect(within(d).getByTestId('analisa-E')).toHaveTextContent('260,00')
@@ -432,7 +433,8 @@ describe('Merapikan harga dasar', () => {
     tampil('/pustaka/pCustom')
     await userEvent.click(screen.getByRole('button', { name: 'Ubah M.01 Semen' }))
     const d = screen.getByRole('dialog', { name: 'Ubah M.01' })
-    expect(within(d).getByRole('button', { name: 'Hapus' })).toBeDisabled()
+    await harusMengarahkan(within(d).getByRole('button', { name: 'Hapus' }), /dipakai/i)
+    expect(api.hapusSumberDaya).not.toHaveBeenCalled()
     await userEvent.click(within(d).getByRole('button', { name: 'Gabungkan dengan yang lain' }))
     await userEvent.click(within(d).getByRole('button', { name: /^Semen M\.0100/ }))
     expect(d).toHaveTextContent('1 analisa yang memakai Semen beralih ke M.0100 Semen')
@@ -480,7 +482,8 @@ describe('Merapikan harga dasar', () => {
     expect(screen.getByLabelText('Kategori item')).toHaveValue('Semen dan agregat')
     await userEvent.selectOptions(screen.getByLabelText('Satuan'), 'kg')
     await userEvent.type(screen.getByLabelText('Harga dasar', { selector: 'input' }), '3000')
-    expect(screen.getByRole('button', { name: 'Simpan item' })).toBeDisabled()
+    await harusMengarahkan(screen.getByRole('button', { name: 'Simpan item' }), /mirip/)
+    expect(api.imporSumberDaya).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Tetap buat baru' }))
     await userEvent.click(screen.getByRole('button', { name: 'Simpan item' }))
     await waitFor(() => expect((api.imporSumberDaya as Mock).mock.calls[0][0]).toEqual([{ kode: 'M.03', nama: 'Semen putih', jenis: 'bahan', satuan: 'kg', harga: 3000n, kategori: 'Semen dan agregat' }]))

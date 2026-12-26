@@ -146,7 +146,7 @@ function DialogBangunan(p: { awal?: BarisRuang; kategoriBaru: boolean; onSimpan:
   const belumAda = (k: KategoriMenu) => !p.kategoriBaru && (k === 'management' || k === 'sanitasi')
   return (
     <Dialog judul={p.awal ? 'Ganti nama atau kategori' : 'Tambah bangunan'} lebar="max-w-md" onTutup={p.onTutup}>
-      <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); if (nama.trim()) p.onSimpan(nama, kategori); else setGalat(true) }}>
+      <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); if (nama.trim()) p.onSimpan(nama, kategori); else { setGalat(true); isian.current?.focus() } }}>
         <div>
           <label className="label" htmlFor="bg-nama">Nama bangunan</label>
           <input ref={isian} id="bg-nama" className="input" autoComplete="off" value={nama} placeholder="Mis. Ruang Kelas 1" aria-invalid={galat || undefined} aria-describedby={galat ? 'bg-nama-g' : undefined}

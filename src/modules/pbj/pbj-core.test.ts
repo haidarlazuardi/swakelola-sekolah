@@ -1,4 +1,4 @@
-import { langkahPbj, pbjKosong, penyediaTermurah, totalNego, totalPenawaran, validasiPbj, type Pbj } from './pbj-core'
+import { langkahPbj, pbjKosong, penyediaTermurah, periksaPbj, totalNego, totalPenawaran, validasiPbj, type Pbj } from './pbj-core'
 
 const dasar = (): Pbj => ({
   ...pbjKosong('p1', '2026-08-04'),
@@ -54,6 +54,7 @@ test('validasi: isian wajib, jumlah > 0, terpilih harus penyedia paket, dan tang
   expect(validasiPbj(dasar())).toEqual([])
   const p = dasar()
   expect(validasiPbj({ ...p, kategori: ' ' })).toContain('Kategori barang/jasa wajib diisi.')
+  expect(periksaPbj({ ...p, kategori: ' ', tanggal_pemesanan: '2026-08-03' }).map((x) => x.tujuan)).toEqual(['#pbj-kategori', '#ps-tanggal'])
   expect(validasiPbj({ ...p, item: [] })).toContain('Tambahkan minimal satu barang/jasa.')
   expect(validasiPbj({ ...p, item: [{ ...p.item[0], jumlah: 0 }] })).toContain('Jumlah "Semen PCC" harus lebih dari 0.')
   expect(validasiPbj({ ...p, penyedia_terpilih: 'Z' })).toContain('Penyedia terpilih tidak ada di daftar penyedia.')

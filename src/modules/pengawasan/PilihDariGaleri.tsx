@@ -1,4 +1,5 @@
 // Dialog memilih foto yang sudah ada di galeri, dipakai formulir harian dan backup volume. Yang belum dipakai ditaruh di atas.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Foto } from '../../lib/db-types'
@@ -52,7 +53,9 @@ export function PilihDariGaleri({ proyekId, judul, tanggalLaporan, kecuali, onPa
       {nJuga > 0 && <p className="form-ket" role="status"><span className="num">{nJuga}</span> foto sudah dipakai di tempat lain dan tetap ada di sana.</p>}
       {galat && <p className="field-error" role="alert">{galat}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" className="btn btn-primary" disabled={!pilih.size || proses} onClick={() => void pakai()}>{proses ? 'Menyimpan…' : pilih.size ? `Pakai ${pilih.size} foto` : 'Pakai foto'}</button>
+        <button type="button" className="btn btn-primary" disabled={proses} onClick={() => {
+          if (lengkapDulu([!foto.length, 'Tidak ada foto lain di galeri. Unggah fotonya dulu.', null], [!pilih.size, 'Ketuk dulu foto yang mau dipakai', '.ubin-pilih', { salahSatu: true }])) void pakai()
+        }}>{proses ? 'Menyimpan…' : pilih.size ? `Pakai ${pilih.size} foto` : 'Pakai foto'}</button>
       </div>
     </Dialog>
   )

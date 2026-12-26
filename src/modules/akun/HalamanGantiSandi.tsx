@@ -1,4 +1,6 @@
 // Ganti kata sandi sendiri. Kata sandi lama diperiksa dulu supaya HP yang tertinggal terbuka tidak bisa dipakai mengambil alih akun.
+import { flushSync } from 'react-dom'
+import { fokusGalat } from '../../lib/fokus-galat'
 import { useState, type FormEvent } from 'react'
 import { useSesi } from '../../auth/useSesi'
 import { supabase } from '../../lib/supabase'
@@ -20,13 +22,15 @@ export function HalamanGantiSandi() {
     e.preventDefault()
     setGalat(null); setPesan(null)
     const g = cekSandi(f)
-    setSalah(g)
+    const form = e.currentTarget as HTMLFormElement
+    flushSync(() => setSalah(g))
+    fokusGalat(form)
     if (Object.keys(g).length || !pengguna) return
     setProses(true)
     try {
       const masuk = await supabase.auth.signInWithPassword({ email: pengguna.email, password: f.lama })
       if (masuk.error) {
-        if (masuk.error.status === 400) setSalah({ lama: 'Kata sandi sekarang salah' })
+        if (masuk.error.status === 400) { flushSync(() => setSalah({ lama: 'Kata sandi sekarang salah' })); fokusGalat(form) }
         else setGalat(masuk.error.status === 429 ? 'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.' : 'Server tidak terjangkau. Periksa internet, lalu coba lagi.')
         return
       }

@@ -1,5 +1,8 @@
 // Data sekolah: kartu Identitas, Alamat, Kontrak, dan tabel pejabat. Tiap kartu diubah dan disimpan sendiri;
 // yang belum lengkap ditandai supaya jelas apa yang masih kurang.
+import { flushSync } from 'react-dom'
+import { fokusGalat } from '../../lib/fokus-galat'
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState, type FormEvent } from 'react'
 import { useLayarHp } from '../../layout/useLayarHp'
 import { tanya } from '../../layout/Tanya'
@@ -84,7 +87,8 @@ function FormKartu({ kartu, data, onSimpan, onTutup }: { kartu: KartuIsian; data
 
   const kirim = (e: FormEvent) => { e.preventDefault(); void simpan() }
   async function simpan(): Promise<boolean> {
-    setSudahKirim(true)
+    flushSync(() => setSudahKirim(true))
+    fokusGalat(document.querySelector(`form[aria-label="Ubah ${judul.toLowerCase()}"]`))
     return Object.keys(semuaGalat).length === 0 && s.jalankan(kartu, isian, awal.data, onTutup)
   }
 
@@ -179,7 +183,10 @@ function TabelPejabat({ data, bisaUbah, onSimpan }: Props) {
 
   const kirim = (e: FormEvent) => { e.preventDefault(); void simpan() }
   async function simpan(): Promise<boolean> {
-    setSudahKirim(true)
+    const kosong = PERAN_PEJABAT.find((p) => !data.pejabat[p].nama) ?? PERAN_PEJABAT[0]
+    if (!lengkapDulu([!berubah, 'Belum ada yang diubah. Isi atau ubah dulu datanya di sini.', `#${kosong}-nama`])) return false
+    flushSync(() => { l.atur(false); setSudahKirim(true) })
+    fokusGalat(document.querySelector('form[aria-label="Pejabat sekolah"]'))
     return Object.keys(galat).length === 0 && s.jalankan('pejabat', isian, data, () => { setKetikan({}); setSudahKirim(false) })
   }
 
@@ -228,7 +235,7 @@ function TabelPejabat({ data, bisaUbah, onSimpan }: Props) {
         {bisaUbah && (
           <div className="panel-kaki">
             {s.galat && <p className="field-error" role="alert">{s.galat}</p>}
-            <button type="submit" className="btn btn-primary ml-auto" disabled={s.proses || !berubah}>{s.proses ? 'Menyimpan…' : 'Simpan pejabat'}</button>
+            <button type="submit" className="btn btn-primary ml-auto" disabled={s.proses}>{s.proses ? 'Menyimpan…' : 'Simpan pejabat'}</button>
           </div>
         )}
       </div>

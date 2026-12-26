@@ -1,4 +1,5 @@
 // Kelengkapan buku per bulan lalu tutup buku: setelah ditutup, isi bulan itu tidak berubah lagi dan cetakannya selalu sama.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tanya } from '../../layout/Tanya'
@@ -65,7 +66,7 @@ export function TabTutup({ proyekId, d, boleh, tl, jalankan, lihat }: {
         <div className="flex flex-wrap gap-2 justify-end">
           <Link className="btn btn-ghost" to={`${dasar}/buku/bku/${bulan}`}>Cetak BKU</Link>
           {boleh && nomor.length > 0 && <button type="button" className="btn" disabled={proses} onClick={() => void rapikanNomor()}>Urutkan nomor bukti</button>}
-          {boleh && !sudah && <button type="button" className="btn btn-primary" disabled={proses || !selesai} onClick={() => void tutup()}>{proses ? 'Menyimpan…' : `Tutup buku ${namaBulan(bulan)}`}</button>}
+          {boleh && !sudah && <button type="button" className="btn btn-primary" disabled={proses} onClick={() => lengkapDulu([!selesai, `Buku ${namaBulan(bulan)} baru bisa ditutup mulai ${formatTanggal(akhirBulan(bulan))}. Pilih bulan lain kalau perlu.`, '#tb-bulan']) && void tutup()}>{proses ? 'Menyimpan…' : `Tutup buku ${namaBulan(bulan)}`}</button>}
         </div>
         {boleh && !sudah && !selesai && <p className="form-ket">Buku {namaBulan(bulan)} bisa ditutup mulai {formatTanggal(akhirBulan(bulan))}.</p>}
       </div>

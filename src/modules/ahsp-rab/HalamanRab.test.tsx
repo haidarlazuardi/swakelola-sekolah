@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -142,11 +143,11 @@ describe('tabel', () => {
   test('gagal menyimpan: ketikan tetap di layar dan bisa disimpan lagi', async () => {
     await tampil()
     const api = await import('./api-rab')
-    vi.spyOn(api, 'simpanLembarRab').mockRejectedValueOnce(new Error('Sinyal putus'))
+    vi.spyOn(api, 'simpanLembarRab').mockRejectedValueOnce(new Error('Sinyal putus')).mockRejectedValueOnce(new Error('Sinyal putus'))
     await ketik('Uraian Pasang plafon gypsum', 'Plafon PVC{Enter}')
     expect(await screen.findByText('Perubahan terakhir belum tersimpan')).toBeInTheDocument()
     expect(tombol('Uraian Plafon PVC')).toHaveTextContent('Plafon PVC')
-    expect(tombol('Minta dicek')).toBeDisabled()
+    await harusMengarahkan(tombol('Minta dicek'), /belum tersimpan/, () => tombol('Coba simpan lagi'))
     await userEvent.click(tombol('Coba simpan lagi'))
     await waitFor(() => expect(isi('Plafon PVC')).toBeDefined())
     expect(screen.queryByText('Sinyal putus')).toBeNull()
@@ -374,15 +375,23 @@ describe('harga satuan dari analisa', () => {
     await waitFor(() => expect(tombol('Minta dicek')).toBeEnabled())
   })
 
-  test('item berharga tanpa analisa (hasil impor) tetap dihitung tapi ditandai, dan menahan Minta dicek', async () => {
+  test('item berharga tanpa analisa (hasil impor) tetap dihitung tapi ditandai, dan ditunjuk Minta dicek', async () => {
     siapkan({ item: [plafon, papan] })
     await tampil()
     const baris = screen.getByRole('row', { name: 'Papan nama' })
     expect(within(baris).getByText('Pilih analisa')).toBeInTheDocument()
     expect(within(baris).getAllByText('500.000,00')).toHaveLength(2)
     expect(screen.getByText('1 item belum ada analisa')).toBeInTheDocument()
-    expect(tombol('Minta dicek')).toBeDisabled()
-    expect(tombol('Minta dicek')).toHaveAttribute('title', '1 pekerjaan belum punya analisa')
+    await harusMengarahkan(tombol('Minta dicek'), 'Pilih analisa untuk 1 pekerjaan ini dulu.', () => within(baris).getByText('Pilih analisa').closest('[data-harga]'))
+    expect(document.querySelectorAll('[data-perlu]')).toHaveLength(1)
+  })
+
+  test('Minta dicek pindah ke bangunan lain bila pekerjaan yang kurang ada di sana', async () => {
+    siapkan({ menu: [ruang, { ...ruang, id: 'm2', urutan: 2, nama: 'Ruang Kelas 2' }], item: [plafon, { ...papan, menu_id: 'm2' }] })
+    await tampil()
+    expect(screen.queryByRole('row', { name: 'Papan nama' })).toBeNull()
+    await harusMengarahkan(tombol('Minta dicek'), 'Pilih analisa untuk 1 pekerjaan ini dulu.')
+    expect(within(screen.getByRole('row', { name: 'Papan nama' })).getByText('Pilih analisa').closest('[data-harga]')).toHaveAttribute('data-perlu')
   })
 
   test('buat analisa baru: disalin dari yang mirip, kode otomatis dari kategori, langsung terpakai di baris', async () => {

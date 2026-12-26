@@ -59,7 +59,7 @@ export function BarisBackup({ nomor, uraian, satuan, baris, fokus, bolehUbah, pr
           {bolehUbah ? (
             <>
               <div className="flex items-center">
-                <input aria-label={`Perhitungan ${nama}`} className="sel sel-isian kiri min-w-0 flex-1" inputMode="decimal" placeholder={n === 0 ? petunjuk.isi : undefined} title={b.rumus ? undefined : `Contoh: ${petunjuk.contoh}`}
+                <input data-hitung={idBaris(n)} aria-label={`Perhitungan ${nama}`} className="sel sel-isian kiri min-w-0 flex-1" inputMode="decimal" placeholder={n === 0 ? petunjuk.isi : undefined} title={b.rumus ? undefined : `Contoh: ${petunjuk.contoh}`}
                   value={b.rumus} aria-invalid={!!h.galatRumus || undefined} autoFocus={barisBaru === n || (fokus && n === 0)} disabled={proses} onChange={(e) => ubah(n, { rumus: e.target.value })} />
                 {n === 0 ? (
                   <button type="button" className="btn btn-sm btn-icon btn-ghost shrink-0" aria-label={`Tambah baris perhitungan ${uraian}`} title="Tambah baris perhitungan" disabled={proses}

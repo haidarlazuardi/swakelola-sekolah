@@ -1,4 +1,5 @@
 // Alur status RAB di halaman RAB: Draf → Menunggu dicek → Terkunci, dan siapa yang boleh apa.
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -82,11 +83,12 @@ test('batal konfirmasi tidak mengirim', async () => {
   expect(screen.queryByText('RAB dikirim untuk dicek')).toBeNull()
 })
 
-test('Minta dicek tertahan bila RAB belum siap', async () => {
+test('Minta dicek menunjuk pekerjaan yang harga dasarnya kosong, lengkap dengan jalan mengisinya', async () => {
   siapkan({ harga: [] })
   await tampil()
-  expect(tombol('Minta dicek')).toBeDisabled()
-  expect(tombol('Minta dicek')).toHaveAttribute('title', 'Masih ada harga dasar yang belum diisi')
+  await harusMengarahkan(tombol('Minta dicek'), /Harga dasar .* belum diisi/, () => document.querySelector('[data-harga]'))
+  expect(tombol('Isi harga dasar')).toBeInTheDocument()
+  expect(log('ajukanRab')).toEqual([])
 })
 
 test('perencana boleh mengecek dan mengunci sendiri; nilai kontrak ikut, lalu diarahkan ke kurva S', async () => {
@@ -107,7 +109,8 @@ test('pengawas: melihat nilai kontrak, mengembalikan dengan catatan wajib; peren
   tanpaTombol('Tarik kembali', 'Kunci sendiri', 'Volume Pasang plafon gypsum')
   await userEvent.click(tombol('Kembalikan dengan catatan'))
   const d = screen.getByRole('dialog', { name: 'Kembalikan RAB' })
-  expect(within(d).getByRole('button', { name: 'Kembalikan' })).toBeDisabled()
+  await harusMengarahkan(within(d).getByRole('button', { name: 'Kembalikan' }), 'Tulis dulu apa yang perlu diperbaiki perencana', () => within(d).getByLabelText('Catatan untuk perencana'))
+  expect(log('kembalikanRab')).toEqual([])
   await userEvent.type(within(d).getByLabelText('Catatan untuk perencana'), 'Volume plafon cek lagi')
   await userEvent.click(within(d).getByRole('button', { name: 'Kembalikan' }))
   expect(await screen.findByText('RAB dikembalikan pengawas')).toBeInTheDocument()

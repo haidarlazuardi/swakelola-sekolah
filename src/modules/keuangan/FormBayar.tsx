@@ -1,4 +1,5 @@
 // Mencatat satu daftar (upah atau transport) ke buku kas: transaksi baru, atau tautan ke transaksi yang sudah terlanjur dicatat.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { formatTanggal } from '../../lib/format'
 import { hariIniIso } from '../pengawasan/ringkas'
@@ -19,15 +20,13 @@ export function FormBayar({ id, kategori, total, tanggal, uraian, penerima, d, k
   // Id tetap selama form terbuka: kirim ulang setelah galat jaringan tidak menggandakan transaksi
   const [idBaru, setIdBaru] = useState(() => crypto.randomUUID() as string)
   const [proses, setProses] = useState(false)
-  const [galat, setGalat] = useState<string | null>(null)
   const k = kaitanTransaksi(d)
   const ada = d.transaksi.filter((t) => t.jenis === 'keluar' && t.kategori === kategori && t.nominal === total && !k.upah.has(t.id) && !k.transport.has(t.id))
   const pakai = ada.some((t) => t.id === f.pakai) ? f.pakai : ''
   async function simpan() {
-    setGalat(null)
     if (!pakai) {
-      if (!f.tanggal || f.tanggal > hariIniIso()) return setGalat('Tanggal bayar belum tiba')
-      if (terkunci(f.tanggal, ditutupSampai(d.tutup))) return setGalat('Buku bulan itu sudah ditutup')
+      if (!lengkapDulu([!f.tanggal, 'Isi tanggal bayar dulu', `#${id}-tanggal`], [f.tanggal > hariIniIso(), 'Tanggal bayar belum tiba', `#${id}-tanggal`],
+        [terkunci(f.tanggal, ditutupSampai(d.tutup)), 'Buku bulan itu sudah ditutup', `#${id}-tanggal`])) return
       const kurang = kekuranganSaldo(d.transaksi, d.pajak, { id: idBaru, tanggal: f.tanggal, jenis: 'keluar', kas: f.kas, ke_kas: null, nominal: total })
       if (kurang > 0 && !await tanyaSaldo(f.kas, kurang)) return
     }
@@ -56,7 +55,6 @@ export function FormBayar({ id, kategori, total, tanggal, uraian, penerima, d, k
           </Bidang>
         </>}
       </div>
-      {galat && <p className="field-error" role="alert">{galat}</p>}
       <button type="button" className="btn btn-sm" disabled={proses} onClick={() => void simpan()}>{proses ? 'Menyimpan…' : pakai ? `Tautkan ${rp(total)}` : `Catat ${rp(total)} ke buku kas`}</button>
     </div>
   )

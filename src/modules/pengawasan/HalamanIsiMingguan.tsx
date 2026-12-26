@@ -1,5 +1,6 @@
 // Isi mingguan ala RumpakaSupervisor: pengawas mengisi volume seminggu sekali; aplikasi membaginya ke laporan
 // harian tiap hari kerja. Draf tersimpan di HP sampai terkirim; simpan saat tanpa sinyal masuk antrean.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -492,8 +493,8 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
             <div className="flex items-end gap-2">
               <div className="grow"><label className="label" htmlFor="mg-alat">Tambah alat</label>
                 <input id="mg-alat" className="input" value={alatBaru} onChange={(e) => setAlatBaru(e.target.value)} placeholder="Contoh: Molen" /></div>
-              <button type="button" className="btn" disabled={!alatBaru.trim()}
-                onClick={() => { setDraf((d) => ({ ...d, alat: [...d.alat, { nama: alatBaru.trim(), jumlah: '1' }] })); setAlatBaru('') }}>Tambah</button>
+              <button type="button" className="btn"
+                onClick={() => { if (!lengkapDulu([!alatBaru.trim(), 'Tulis nama alatnya dulu', '#mg-alat'])) return; setDraf((d) => ({ ...d, alat: [...d.alat, { nama: alatBaru.trim(), jumlah: '1' }] })); setAlatBaru('') }}>Tambah</button>
             </div>
           </section>
           <section className="grup-form space-y-2">
@@ -533,7 +534,12 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
 
       {boleh && <div className="bar-simpan">
         <span className="text-sm mr-auto" ><strong className="num">{nTerisi}</strong> item terisi · <span role="status">{proses ? 'Menyimpan…' : kotor ? 'belum disimpan, draf aman' : 'tidak ada perubahan'}</span></span>
-        <button type="button" className="btn btn-primary" disabled={proses || !kotor || !kerja.length} onClick={() => void simpan()}>{minggu ? `Simpan minggu ke-${minggu}` : `Simpan ${kerja.length} hari`}</button>
+        <button type="button" className="btn btn-primary" disabled={proses} onClick={() => {
+          if (!kerja.length || !kotor) setTab('progres')
+          if (lengkapDulu([!kerja.length && belumTiba, 'Tanggalnya belum tiba, jadi belum ada hari kerja yang bisa diisi.', '[role="group"][aria-label="Hari kerja"]'],
+            [!kerja.length, 'Pilih dulu minimal satu hari kerja', '[role="group"][aria-label="Hari kerja"] button:not([disabled])', { salahSatu: true }],
+            [!kotor, 'Belum ada yang diisi. Centang pekerjaan yang dikerjakan, lalu isi volumenya.', '[aria-label^="Dikerjakan "]', { salahSatu: true }])) void simpan()
+        }}>{minggu ? `Simpan minggu ke-${minggu}` : `Simpan ${kerja.length} hari`}</button>
       </div>}
 
       {pindahKe !== null && (

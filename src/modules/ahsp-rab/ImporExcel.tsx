@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Pustaka } from '../../lib/db-types'
 import { angkaRupiah } from '../../lib/format'
+import { lengkapDulu } from '../../layout/arahkan'
 import { Dialog } from '../../layout/Dialog'
 import type { AhspLengkap } from './api-pustaka'
 import { imporRab } from './api-rab'
@@ -19,7 +20,8 @@ export function ImporExcel(p: {
   ahsp: AhspLengkap[] | undefined
   /** false = database belum mengenal kategori Management dan Sanitasi. */
   kategoriBaru: boolean
-  nonaktif?: boolean
+  /** Dijalankan sebelum jendela dibuka; false = belum boleh (alasannya sudah ditampilkan pemanggil). */
+  siapBuka?: () => Promise<boolean>
   onSelesai: (ringkas: string) => unknown
 }) {
   const [buka, setBuka] = useState(false)
@@ -45,7 +47,7 @@ export function ImporExcel(p: {
 
   return (
     <>
-      <button type="button" className="btn" disabled={p.nonaktif} onClick={() => setBuka(true)}>Impor Excel</button>
+      <button type="button" className="btn" onClick={async () => { if (!p.siapBuka || await p.siapBuka()) setBuka(true) }}>Impor Excel</button>
       {buka && (
         <Dialog judul="Impor Excel" onTutup={tutup}>
           <div className="flex flex-wrap items-center gap-2">
@@ -77,6 +79,8 @@ function PratinjauRab({ proyekId, isi, onBatal, onSelesai }: { proyekId: string;
   const tanpa = item.filter((i) => !i.kode_ahsp).length
   const ringkas = `${menu.length} bangunan, ${item.length} item`
   async function impor() {
+    if (!lengkapDulu([isi.galat.length > 0, 'Belum bisa diimpor. Perbaiki baris-baris ini di Excel, lalu pilih filenya lagi.', '#impor-galat'],
+      [!item.length, 'File ini belum berisi pekerjaan. Isi dulu di Excel, lalu pilih filenya lagi.', '#impor-ringkas'])) return
     setProses(true)
     setGalat(null)
     try {
@@ -106,9 +110,9 @@ function PratinjauRab({ proyekId, isi, onBatal, onSelesai }: { proyekId: string;
           </table>
         </div>
       )}
-      <p className="text-sm">{ringkas} dari sheet {isi.sheet}.{tanpa > 0 && ` ${tanpa} item belum cocok dengan analisa mana pun; analisanya dipilih di tabel RAB setelah impor.`}</p>
+      <p id="impor-ringkas" className="text-sm">{ringkas} dari sheet {isi.sheet}.{tanpa > 0 && ` ${tanpa} item belum cocok dengan analisa mana pun; analisanya dipilih di tabel RAB setelah impor.`}</p>
       {isi.galat.length > 0 && (
-        <div className="list-row text-sm space-y-1" role="alert">
+        <div id="impor-galat" className="list-row text-sm space-y-1" role="alert">
           <p className="font-semibold">Perbaiki {isi.galat.length} baris ini di Excel, lalu pilih filenya lagi:</p>
           <ul className="list-disc pl-5">{isi.galat.slice(0, 50).map((g, i) => <li key={i}>Baris {g.baris}: {g.pesan}</li>)}</ul>
           {isi.galat.length > 50 && <p>dan {isi.galat.length - 50} baris lain.</p>}
@@ -117,7 +121,7 @@ function PratinjauRab({ proyekId, isi, onBatal, onSelesai }: { proyekId: string;
       {galat && <p className="field-error" role="alert">{galat}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn" disabled={proses} onClick={onBatal}>Batal</button>
-        <button type="button" className="btn btn-primary" disabled={proses || isi.galat.length > 0 || !item.length} onClick={() => void impor()}>{proses ? 'Mengimpor' : 'Impor ke RAB'}</button>
+        <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void impor()}>{proses ? 'Mengimpor' : 'Impor ke RAB'}</button>
       </div>
     </section>
   )

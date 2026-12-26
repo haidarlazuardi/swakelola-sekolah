@@ -1,6 +1,7 @@
 // Master TTD: satu daftar orang untuk semua kolom tanda tangan. Pejabat sekolah = Data sekolah proyek ini;
 // daftar kantor dipakai bersama semua sekolah. Mengubah nama di sini mengubah semua lembar yang memakai orangnya.
-import { useState } from 'react'
+import { arahkan } from '../../layout/arahkan'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSesi } from '../../auth/useSesi'
 import { Dialog } from '../../layout/Dialog'
@@ -32,6 +33,7 @@ function BarisOrang({ judul, ket, bidang, isi, bisaUbah, onSimpan, onHapus, baru
   const [proses, setProses] = useState(false)
   const [galat, setGalat] = useState<string | null>(null)
   const [tanyaHapus, setTanyaHapus] = useState(false)
+  const kotak = useRef<HTMLFieldSetElement>(null)
   const nilai = { ...isi, ...ketikan }
   const berubah = Object.keys(ketikan).some((k) => ketikan[k] !== isi[k])
   usePenjagaKeluar(berubah, { simpan: async () => simpan() })
@@ -41,17 +43,17 @@ function BarisOrang({ judul, ket, bidang, isi, bisaUbah, onSimpan, onHapus, baru
   }
   async function simpan(): Promise<boolean> {
     const kurang = bidang.find((b) => b.wajib && !nilai[b.kunci].trim())
-    if (kurang) { setGalat(`${kurang.label} wajib diisi.`); return false }
+    if (kurang) { arahkan(`Isi ${kurang.label.toLowerCase()} dulu`, kotak.current?.querySelector(`[data-bidang="${kurang.kunci}"]`)); return false }
     return jalankan(() => onSimpan(Object.fromEntries(bidang.map((b) => [b.kunci, nilai[b.kunci].trim()]))))
   }
   return (
-    <fieldset className="ttd-isian" disabled={proses}>
+    <fieldset ref={kotak} className="ttd-isian" disabled={proses}>
       <legend className="text-sm font-semibold">{judul}</legend>
       {ket && <p className="form-ket">{ket}</p>}
       <div className="grid sm:grid-cols-2 gap-2">
         {bidang.map((b) => (
           <label key={b.kunci} className="block"><span className="label">{b.label}</span>
-            <input className={b.angka ? 'input num' : 'input'} inputMode={b.angka ? 'numeric' : undefined} maxLength={b.angka ? 40 : 120} readOnly={!bisaUbah} aria-label={`${b.label} ${judul}`}
+            <input className={b.angka ? 'input num' : 'input'} inputMode={b.angka ? 'numeric' : undefined} maxLength={b.angka ? 40 : 120} readOnly={!bisaUbah} data-bidang={b.kunci} aria-label={`${b.label} ${judul}`}
               value={nilai[b.kunci]} onChange={(e) => setKetikan({ ...ketikan, [b.kunci]: e.target.value })} /></label>
         ))}
       </div>
@@ -67,7 +69,7 @@ function BarisOrang({ judul, ket, bidang, isi, bisaUbah, onSimpan, onHapus, baru
           ) : (
             <>
               {onHapus && <button type="button" className="btn btn-sm btn-ghost btn-danger" aria-label={`Hapus ${judul}`} onClick={() => setTanyaHapus(true)}>Hapus</button>}
-              {(berubah || baru) && <button type="button" className="btn btn-sm" disabled={!berubah} aria-label={`${baru ? 'Tambah' : 'Simpan'} ${judul}`} onClick={() => void simpan()}>{baru ? 'Tambah' : 'Simpan'}</button>}
+              {(berubah || baru) && <button type="button" className="btn btn-sm" aria-label={`${baru ? 'Tambah' : 'Simpan'} ${judul}`} onClick={() => void simpan()}>{baru ? 'Tambah' : 'Simpan'}</button>}
             </>
           )}
         </div>

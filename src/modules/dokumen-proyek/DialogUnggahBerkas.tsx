@@ -1,5 +1,6 @@
 // Popup unggah berkas: seret-lepas atau pilih banyak berkas sekaligus, kategori tujuan per berkas (tertebak dari jenisnya)
 // atau dicentang beberapa lalu diatur sekaligus.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState, type DragEvent } from 'react'
 import { Dialog } from '../../layout/Dialog'
 import { FOLDER_BERKAS, formatUkuran, tebakFolder, validasiBerkas, type FolderBerkas } from './berkas-core'
@@ -37,7 +38,7 @@ export function DialogUnggahBerkas(p: {
         style={{ border: `2px dashed ${sorot ? 'var(--accent-primary)' : 'var(--border-subtle)'}`, background: sorot ? 'var(--bg-hover)' : undefined }}
         onDragOver={(e) => { e.preventDefault(); setSorot(true) }} onDragLeave={() => setSorot(false)} onDrop={lepas}>
         <p>Seret berkas ke sini, atau</p>
-        <label className="btn btn-sm cursor-pointer focus-within:ring-2">
+        <label id="ub-pilih" className="btn btn-sm cursor-pointer focus-within:ring-2">
           Pilih berkas
           <input type="file" multiple className="sr-only" aria-label="Pilih berkas" disabled={proses}
             onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; tambah(f) }} />
@@ -59,12 +60,11 @@ export function DialogUnggahBerkas(p: {
                 {daftarFolder.map((f) => <option key={f} value={f}>{FOLDER_BERKAS[f]}</option>)}
               </select>
             </div>
-            <button type="button" className="btn" disabled={!terpilih.length}
-              onClick={() => setXs((a) => a.map((x) => (x.pilih && !x.galat ? { ...x, folder: massal, pilih: false } : x)))}>
+            <button type="button" className="btn" onClick={() => lengkapDulu([!terpilih.length, 'Centang berkasnya dulu', '#ub-daftar input:not([disabled])', { salahSatu: true }]) && setXs((a) => a.map((x) => (x.pilih && !x.galat ? { ...x, folder: massal, pilih: false } : x)))}>
               Terapkan ke {terpilih.length} berkas
             </button>
           </div>
-          <ul className="divide-y" aria-label="Berkas yang akan diunggah" style={{ borderColor: 'var(--border-subtle)' }}>
+          <ul id="ub-daftar" className="divide-y" aria-label="Berkas yang akan diunggah" style={{ borderColor: 'var(--border-subtle)' }}>
             {xs.map((x) => (
               <li key={x.kunci} className="flex flex-wrap items-center gap-2 py-2">
                 <input type="checkbox" aria-label={`Pilih ${x.file.name}`} checked={x.pilih} disabled={!!x.galat} onChange={(e) => ubah(x.kunci, { pilih: e.target.checked })} />
@@ -86,7 +86,7 @@ export function DialogUnggahBerkas(p: {
       )}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn" disabled={proses} onClick={p.onTutup}>Batal</button>
-        <button type="button" className="btn btn-primary" disabled={proses || !sah.length} onClick={() => void unggah()}>
+        <button type="button" className="btn btn-primary" disabled={proses} onClick={() => lengkapDulu([!sah.length, xs.length ? 'Belum ada berkas yang bisa diunggah. Pilih berkas lain.' : 'Pilih berkasnya dulu', '#ub-pilih']) && void unggah()}>
           {proses ? 'Mengunggah…' : `Unggah ${sah.length} berkas`}
         </button>
       </div>

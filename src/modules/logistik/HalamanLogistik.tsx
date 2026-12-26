@@ -1,4 +1,5 @@
 // Logistik: material masuk/keluar (format BUKU MATERIAL klien), nomor urut BPB, dan sisa stok. Dicatat Admin (atau TL).
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { tanya } from '../../layout/Tanya'
 import { Link, useParams } from 'react-router-dom'
@@ -72,7 +73,7 @@ export function HalamanLogistik() {
 
   async function catat(): Promise<boolean> {
     const v = bacaAngka(f.volume).nilai ?? NaN
-    if (!f.nama.trim() || !f.satuan.trim() || !(v > 0)) { setGalat('Isi material, satuan, dan volume lebih dari 0.'); return false }
+    if (!lengkapDulu([!f.nama.trim(), 'Isi nama materialnya dulu', '#lg-nama'], [!f.satuan.trim(), 'Pilih satuannya dulu', '#lg-satuan'], [!(v > 0), 'Isi volume lebih dari 0', '#lg-volume'])) return false
     const isi = {
       tanggal: f.tanggal, nama: f.nama.trim(), satuan: f.satuan.trim(), jenis: f.jenis, volume: v,
       keterangan: f.keterangan.trim(), nomor_bpb: f.jenis === 'masuk' ? bpb.trim() : '',
@@ -116,7 +117,7 @@ export function HalamanLogistik() {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-lg font-semibold mr-auto">Logistik</h1>
         <Link to={`/proyek/${proyekId}/keuangan/cetak/material`} className="btn btn-sm">Cetak buku material</Link>
-        <button type="button" className="btn btn-sm" disabled={!buku.length} onClick={() => void unduh()}>Unduh Excel</button>
+        <button type="button" className="btn btn-sm" onClick={() => { if (lengkapDulu([!buku.length, 'Belum ada mutasi material untuk diunduh. Catat dulu materialnya.', boleh ? '#lg-nama' : null])) void unduh() }}>Unduh Excel</button>
       </div>
 
       {boleh && (

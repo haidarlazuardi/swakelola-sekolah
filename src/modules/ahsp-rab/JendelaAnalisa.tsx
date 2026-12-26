@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import type { JenisSumberDaya, SumberDaya } from '../../lib/db-types'
 import { angkaRupiah, parseRupiah, satuanTampil } from '../../lib/format'
+import { lengkapDulu } from '../../layout/arahkan'
 import { Dialog } from '../../layout/Dialog'
 import { hitungAnalisa, KATEGORI_KODE, kategoriKode, kodeBerikut, kodeKategoriBerikut, tenagaBawaan } from './analisa-baru-core'
 import { cocokAhsp, saranDariUraian } from './cari-analisa-core'
@@ -149,10 +150,32 @@ export function JendelaAnalisa(p: {
     if (!b.sd && parseRupiah(b.hargaTeks) === null) return 'Isi harga dasarnya'
     return null
   }
-  const barisBaruKosong = baris.some((b) => !b.sd && !b.koefisien.trim() && (b.nama.trim() || b.hargaTeks.trim()))
   const terisi = disentuh || uraian !== p.uraianAwal
   // Salinan analisa resmi yang isinya masih sama tidak perlu disimpan
-  const siap = (!p.salinDari || terisi) && !!custom && !!kode.trim() && !kodeDipakai && !opSalah && !!uraian.trim() && !!satuan.trim() && dipakai.length > 0 && dipakai.every((b) => !kurang(b) && !mirip(b).length) && !barisBaruKosong
+  /** Tunjuk isian pertama yang belum beres, urut dari atas; true = siap disimpan. */
+  const siap = () => {
+    const pada = (b: Baris | undefined, isian: string) => (b ? `[data-baris="${b.kunci}"] ${isian}` : null)
+    const salah = dipakai.find((b) => kurang(b))
+    const kembar = dipakai.find((b) => mirip(b).length)
+    const tanpaKoef = baris.find((b) => !b.sd && !b.koefisien.trim() && (b.nama.trim() || b.hargaTeks.trim()))
+    const k = salah && parseDesKetik(salah.koefisien)
+    return lengkapDulu(
+      [!custom, 'Kumpulan analisa custom kantor belum tersedia. Hubungi Team Leader.', '#an-custom'],
+      [!uraian.trim(), 'Isi uraian analisa dulu', '#an-uraian'],
+      [!satuan.trim(), 'Pilih satuan analisa dulu', '#an-satuan'],
+      [!kode.trim(), 'Isi kode analisa dulu', '#an-kode'],
+      [kodeDipakai, 'Kode ini sudah dipakai. Ganti kodenya.', '#an-kode'],
+      [!!p.salinDari && !terisi, 'Belum ada yang diubah dari analisa resminya. Ubah koefisien atau isinya dulu.', '[data-koef]'],
+      [!!salah && (!k || k <= 0n), 'Koefisien harus angka lebih dari 0', pada(salah, '[data-koef]')],
+      [!!salah && !salah.sd && !salah.nama.trim(), 'Isi namanya dulu', pada(salah, '[aria-label^="Nama "]')],
+      [!!salah && !salah.sd && !salah.satuan.trim(), 'Pilih satuannya dulu', pada(salah, '[aria-label^="Satuan "]')],
+      [!!salah, 'Isi harga dasarnya dulu', pada(salah, '[aria-label^="Harga dasar "]')],
+      [!!kembar, 'Sudah ada yang mirip. Pakai yang ada, atau pilih Tetap buat baru.', pada(kembar, '[role="group"]')],
+      [!!tanpaKoef, 'Isi koefisiennya dulu', pada(tanpaKoef, '[data-koef]')],
+      [!dipakai.length, 'Isi koefisien tenaga, material, atau alat yang dipakai', baris.length ? '[data-koef]' : '[aria-label^="Cari "]'],
+      [opSalah, 'Overhead dan keuntungan diisi 0 sampai 10', '#an-op'],
+    )
+  }
 
   const tambahBaris = (jenis: JenisSumberDaya, sd: SumberDaya | null, nama = '') => {
     setCari((c) => ({ ...c, [jenis]: '' }))
@@ -180,7 +203,7 @@ export function JendelaAnalisa(p: {
   const tutup = async () => { if (!terisi || await tanya('Buang analisa yang sedang diisi?')) p.onTutup() }
 
   async function simpan() {
-    if (!siap || !custom) return
+    if (!siap() || !custom) return
     setProses(true)
     setGalat(null)
     try {
@@ -225,7 +248,7 @@ export function JendelaAnalisa(p: {
   const angkaHasil = { A: hasil.A, B: hasil.B, C: hasil.C }
   return (
     <Dialog judul={ubahan || p.salinDari ? 'Ubah analisa' : 'Analisa baru'} onTutup={tutup} lebar="max-w-5xl">
-      {!custom && <p className="field-error" role="alert">Kumpulan analisa custom kantor belum tersedia. Hubungi Team Leader.</p>}
+      {!custom && <p id="an-custom" className="field-error" role="alert">Kumpulan analisa custom kantor belum tersedia. Hubungi Team Leader.</p>}
       {p.catatan && <p className="form-ket">{p.catatan}</p>}
       {!!p.pekerjaan?.length && (
         <div><label className="label" htmlFor="an-pekerjaan">Dipakai untuk pekerjaan (boleh kosong)</label>
@@ -294,7 +317,7 @@ export function JendelaAnalisa(p: {
                     const miripBaris = mirip(b)
                     const hargaTetap = b.sd && harga.has(b.sd.id)
                     return (
-                      <tr key={b.kunci}>
+                      <tr key={b.kunci} data-baris={b.kunci}>
                         <td>{i + 1}</td>
                         <td className="kiri">
                           {b.sd ? <>{b.sd.nama} <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{b.sd.kode}</span></>
@@ -349,7 +372,7 @@ export function JendelaAnalisa(p: {
       <div className="flex flex-wrap items-center gap-2">
         <p className="form-ket mr-auto">{hasil.lengkap ? 'Harga dasar yang belum ada bisa diketik di sini, lalu tersimpan untuk daerah dan tahun ini.' : <span className="belum-diisi">Ada harga dasar yang belum diisi, jadi harga satuan belum lengkap.</span>}</p>
         <button type="button" className="btn" onClick={tutup}>Batal</button>
-        <button type="button" className="btn btn-primary" disabled={!siap || proses} onClick={() => void simpan()}>{proses ? 'Menyimpan' : p.pekerjaan && !pekerjaanId ? 'Simpan analisa' : p.labelSimpan ?? 'Simpan dan pakai di RAB'}</button>
+        <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void simpan()}>{proses ? 'Menyimpan' : p.pekerjaan && !pekerjaanId ? 'Simpan analisa' : p.labelSimpan ?? 'Simpan dan pakai di RAB'}</button>
       </div>
     </Dialog>
   )

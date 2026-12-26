@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -78,7 +79,8 @@ test('ubah analisa resmi: yang resmi tetap, salinan customnya menggantikan di se
   const koef = await d.findByLabelText('Koefisien Papan gypsum')
   expect(koef).toHaveValue('0,35')
   // Belum ada yang diubah: tidak membuat salinan yang sama persis
-  expect(d.getByRole('button', { name: 'Simpan dan pakai di RAB' })).toBeDisabled()
+  await harusMengarahkan(d.getByRole('button', { name: 'Simpan dan pakai di RAB' }), /Belum ada yang diubah/)
+  expect(S.sim.ahsp.some((a) => a.pustaka_id === 'pCustom')).toBe(false)
   await userEvent.clear(koef)
   await userEvent.type(koef, '0,4')
   await userEvent.click(d.getByRole('button', { name: 'Simpan dan pakai di RAB' }))

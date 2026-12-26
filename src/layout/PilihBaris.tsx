@@ -1,6 +1,7 @@
 // Klik kanan dan pilih banyak untuk tabel atau daftar apa pun. Satu tabel memakai satu `usePilihBaris` (atau komponen
 // `PilihBaris` bila datanya baru ada setelah halaman selesai memuat), lalu tiap barisnya memasang `t.baris(id)` dan `t.kotak(id)`.
 // Laptop: Ctrl + klik, Shift + klik, atau tombol "Pilih banyak". HP: tekan lama satu baris, lalu ketuk baris lain.
+import { arahkan, lengkapDulu } from './arahkan'
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
@@ -172,7 +173,7 @@ export function usePilihBaris(o: OpsiPilih) {
     tombol: (denganSemua = false): ReactNode => (
       <span className="inline-flex items-center gap-2">
         {denganSemua && aktif && <span className="inline-flex items-center gap-1 text-sm">{kotakSemua} Semua</span>}
-        <button type="button" role="switch" aria-checked={aktif} aria-labelledby={idTombol} className={`saklar${aktif ? ' is-on' : ''}`} disabled={!aktif && !o.urut.length} title="Atau Ctrl + klik di barisnya. Di HP, tekan lama." onClick={() => (aktif ? matikan() : setAktif(true))}><span /></button>
+        <button type="button" role="switch" aria-checked={aktif} aria-labelledby={idTombol} className={`saklar${aktif ? ' is-on' : ''}`} title="Atau Ctrl + klik di barisnya. Di HP, tekan lama." onClick={(e) => { if (aktif) matikan(); else if (lengkapDulu([!o.urut.length, `Belum ada ${o.sebutan} yang bisa dipilih`, e.currentTarget])) setAktif(true) }}><span /></button>
         <span id={idTombol} className="text-sm">Pilih banyak</span>
       </span>
     ),
@@ -183,8 +184,8 @@ export function usePilihBaris(o: OpsiPilih) {
           <div className="bilah-pilih no-print" role="toolbar" aria-label={`Aksi ${o.sebutan} terpilih`}>
             <strong className="num whitespace-nowrap" role="status">{terpilih.length} dipilih</strong>
             {aksiTerpilih(terpilih).map((a) => (
-              <button key={a.label} type="button" className={`btn btn-sm${a.bahaya ? ' btn-danger' : ''}`} disabled={!!a.mati} title={a.mati || undefined} aria-haspopup={a.anak ? 'menu' : undefined}
-                onClick={(e) => { if (a.anak) setMenuBilah({ jangkar: e.currentTarget, aksi: a }); else a.jalankan?.() }}>{a.label}</button>
+              <button key={a.label} type="button" className={`btn btn-sm${a.bahaya ? ' btn-danger' : ''}`} title={a.mati || undefined} aria-haspopup={a.anak ? 'menu' : undefined}
+                onClick={(e) => { if (a.mati) arahkan(a.mati, e.currentTarget); else if (a.anak) setMenuBilah({ jangkar: e.currentTarget, aksi: a }); else a.jalankan?.() }}>{a.label}</button>
             ))}
             <button type="button" className="btn btn-sm btn-icon btn-ghost" aria-label="Batal memilih" title="Batal (Esc)" onClick={matikan}><X {...IKON} /></button>
           </div>, document.body)}

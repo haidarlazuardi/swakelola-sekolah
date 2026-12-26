@@ -1,4 +1,5 @@
 // Upah harian: hari kerja diisi sekali, lalu dibayar per periode. Nominal transaksinya dihitung database dari daftar ini.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { aksiAda } from '../../layout/MenuAksi'
@@ -45,7 +46,7 @@ export function TabUpah({ proyekId, d, boleh, jalankan }: { proyekId: string; d:
           <Bidang id="pk-upah" label="Upah harian (Rp)"><InputRupiah id="pk-upah" value={baru.upah} onChange={(e) => setBaru({ ...baru, upah: e.target.value })} /></Bidang>
           <button type="button" className="btn" onClick={() => {
             const u = parseRupiah(baru.upah)
-            if (!baru.nama.trim() || u === null) return
+            if (!lengkapDulu([!baru.nama.trim(), 'Isi nama pekerja dulu', '#pk-nama'], [u === null, 'Isi upah hariannya dulu', '#pk-upah']) || u === null) return
             void jalankan(() => tambahPekerja({ proyek_id: proyekId, nama: baru.nama.trim(), jenis: baru.jenis, upah_harian: u })).then((ok) => { if (ok) setBaru({ nama: '', jenis: baru.jenis, upah: baru.upah }) })
           }}>Tambah pekerja</button>
         </div>

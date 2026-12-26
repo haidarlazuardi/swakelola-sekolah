@@ -2,6 +2,7 @@
 // di kanan. Hasil ukur jadi usulan volume CCO; item yang belum diukur memakai volume kontrak.
 // Backup volume rencana (Perencana) ada di HalamanBackupRencana (kolom perhitungan berupa rumus).
 import { useMemo, useState } from 'react'
+import { arahkan } from '../../layout/arahkan'
 import { tanya } from '../../layout/Tanya'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -89,7 +90,13 @@ export function HalamanBackup() {
     const salah = kotor.find((k) => draf[k].some(segmenSalah))
     if (salah) {
       buka(salah)
-      setPesan({ ok: false, teks: `Ukuran "${items.find((i) => i.id === salah)?.uraian ?? ''}" belum benar. Periksa isian yang ditandai.` })
+      setPesan(null)
+      arahkan(`Ukuran "${items.find((i) => i.id === salah)?.uraian ?? ''}" belum benar. Perbaiki isian ini dulu.`, '.panel-isi [aria-invalid="true"]')
+      return false
+    }
+    if (!kotor.length) {
+      setPesan(null)
+      arahkan(items.length ? 'Belum ada ukuran yang diubah. Isi ukurannya di sini dulu.' : 'Belum ada pekerjaan yang bisa diukur. RAB diisi perencana dulu.', aktif ? '.panel-isi [data-sel]' : '.daftar-ukur button')
       return false
     }
     setProses(true); setPesan(null)
@@ -189,7 +196,7 @@ export function HalamanBackup() {
           <p className="text-sm mr-auto min-w-0 truncate"><strong>{aktif ? aktif.uraian : dibuka?.nama}</strong>{kotor.length > 0 && <span className="num"> · {kotor.length} item belum disimpan</span>}</p>
           {pesan && <p className={pesan.ok ? 'badge ok' : 'field-error w-full'} role={pesan.ok ? 'status' : 'alert'}>{pesan.teks}</p>}
           {berikut && <button type="button" className="btn" onClick={() => { setCari(''); buka(berikut) }}>Item berikutnya</button>}
-          {boleh && <button type="button" className="btn btn-primary" disabled={!kotor.length || proses} onClick={() => void simpan()}>{proses ? 'Menyimpan…' : 'Simpan backup'}</button>}
+          {boleh && <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void simpan()}>{proses ? 'Menyimpan…' : 'Simpan backup'}</button>}
         </div>
       )}
     </section>

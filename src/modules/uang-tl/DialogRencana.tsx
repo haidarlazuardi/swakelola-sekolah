@@ -1,4 +1,6 @@
 // Tambah atau ubah rencana uang masuk/keluar; bisa berulang tiap bulan.
+import { flushSync } from 'react-dom'
+import { fokusGalat } from '../../lib/fokus-galat'
 import { useId, useState, type FormEvent } from 'react'
 import { Dialog } from '../../layout/Dialog'
 import { tanya } from '../../layout/Tanya'
@@ -24,8 +26,8 @@ export function DialogRencana({ proyek, uang, lama, proyekAwal, onTutup, onSimpa
   const tutup = async () => { if (!proses && (!kotor || await tanya('Tutup tanpa menyimpan?', { ya: 'Tutup' }))) onTutup() }
   async function simpan(): Promise<boolean> {
     const h = periksaUang(f)
-    setGalat(h.galat); setGagal(null)
-    if (!h.isi) return false
+    flushSync(() => { setGalat(h.galat); setGagal(null) })
+    if (!h.isi) { fokusGalat(document.getElementById(`${id}-nominal`)?.closest('form') ?? null); return false }
     const x = h.isi
     setProses(true)
     try { await simpanRencana(Array.from({ length: lama ? 1 : ulang }, (_, n) => ({ ...x, tanggal: tambahBulan(x.tanggal, n) })), lama); await onSimpan(); onTutup(); return true }

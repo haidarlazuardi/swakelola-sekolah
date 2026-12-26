@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -124,8 +125,7 @@ test('simpan draf: boleh belum lengkap, baris kosong tidak ikut', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Pekerjaan baru' }))
   await userEvent.click(screen.getByRole('button', { name: 'Pekerjaan baru' }))
   await userEvent.type(screen.getByLabelText('Uraian pekerjaan baru 1'), 'Talang air')
-  await userEvent.click(screen.getByRole('button', { name: 'Ajukan ke Team Leader' }))
-  expect(screen.getByRole('alert')).toHaveTextContent('Lengkapi satuan dan volume "Talang air"')
+  await harusMengarahkan(screen.getByRole('button', { name: 'Ajukan ke Team Leader' }), 'Pilih satuan "Talang air"', () => screen.getByLabelText('Satuan pekerjaan baru 1'))
   await userEvent.click(screen.getByRole('button', { name: 'Simpan draf' }))
   expect(apiCco.simpanCco).toHaveBeenCalledWith(expect.objectContaining({ alasan: '', status: 'draf' }),
     [{ rab_item_id: null, uraian: 'Talang air', satuan: '', volume_semula: 0, volume_menjadi: 0, harga_satuan: 0, menu_id: 'm1' }])

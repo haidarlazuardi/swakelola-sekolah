@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -103,7 +104,8 @@ test('tabel RAB biasa dikenali walau bukan template; baris salah menahan impor',
   tampil()
   await pilihFile()
   expect(await screen.findByRole('alert')).toHaveTextContent("Baris 3: Pasangan bata: volume 'dua' tidak terbaca")
-  expect(screen.getByRole('button', { name: 'Impor ke RAB' })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: 'Impor ke RAB' }), /Perbaiki baris-baris ini/, () => document.querySelector('#impor-galat'))
+  expect(rab.imporRab).not.toHaveBeenCalled()
 })
 
 test('file lain: diberi tahu apa yang kurang', async () => {

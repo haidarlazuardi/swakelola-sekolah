@@ -1,8 +1,10 @@
 // Pilih analisa dari sel Harga Satuan: sumbernya dulu (resmi atau custom), lalu cari, atau buat analisa baru.
 // Pekerjaan lumpsum tidak punya analisa: harganya diketik langsung di sini.
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { angkaRupiah, parseRupiah, satuanTampil } from '../../lib/format'
+import { fokusGalat } from '../../lib/fokus-galat'
 import { InputRupiah } from '../../layout/InputRupiah'
 import { Popover } from '../../layout/Popover'
 import { hargaSatuanAhsp } from './ahsp-core'
@@ -134,14 +136,18 @@ function HargaLs(p: { awal?: { harga: number; tkdn: string }; tkdn: boolean; onK
   const [harga, setHarga] = useState(p.awal?.harga ? String(p.awal.harga) : '')
   const [tkdn, setTkdn] = useState(p.awal?.tkdn ?? '')
   const [galat, setGalat] = useState<{ harga?: string; tkdn?: string }>({})
+  const form = useRef<HTMLFormElement>(null)
   const simpan = () => {
     const n = parseRupiah(harga)
     const t = bacaPersenTkdn(tkdn)
-    if (!n || t === undefined) return setGalat({ harga: n ? undefined : 'Isi harga lebih dari 0', tkdn: t === undefined ? 'Isi angka 0 sampai 100' : undefined })
+    if (!n || t === undefined) {
+      flushSync(() => setGalat({ harga: n ? undefined : 'Isi harga lebih dari 0', tkdn: t === undefined ? 'Isi angka 0 sampai 100' : undefined }))
+      return fokusGalat(form.current)
+    }
     p.onSimpan(n, t)
   }
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); simpan() }}>
+    <form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); simpan() }}>
       <div className="popover-kepala">
         <button type="button" className="btn btn-sm btn-ghost" onClick={p.onKembali}><ChevronLeft {...IKON} /> Kembali</button>
         <strong className="mr-auto">Harga lumpsum</strong>

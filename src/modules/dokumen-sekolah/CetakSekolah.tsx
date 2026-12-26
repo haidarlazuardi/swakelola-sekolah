@@ -1,4 +1,5 @@
 // Dokumen administrasi pihak sekolah, cetak A4 (PDF) + Excel: Kuitansi BOSP, Laporan Pendahuluan, Laporan Kemajuan, BAST.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { GalatMuat } from '../../layout/GalatMuat'
@@ -29,13 +30,14 @@ import type { Foto } from '../../lib/db-types'
 const Memuat = () => <div className="card animate-pulse h-40" aria-label="Memuat" />
 const xlsx = (nama: string) => nama.replace(/\.pdf$/, '.xlsx')
 
-function TombolExcel({ buat, siap = true }: { buat: () => Promise<{ buf: ArrayBuffer; nama: string }>; siap?: boolean }) {
+function TombolExcel({ buat, siap = true, kosong }: { buat: () => Promise<{ buf: ArrayBuffer; nama: string }>; siap?: boolean; /** Alasan belum ada isinya; tombol tetap bisa diklik dan menunjuk ke `#excel-kosong`. */ kosong?: string | false }) {
   const [proses, setProses] = useState(false)
   const [galat, setGalat] = useState<string | null>(null)
   return (
     <div className="no-print flex flex-wrap items-center justify-end gap-2 mb-2">
       {galat && <span className="field-error" role="alert">{galat}</span>}
       <button type="button" className="btn btn-sm" disabled={proses || !siap} onClick={async () => {
+        if (!lengkapDulu([!!kosong, kosong || '', '#excel-kosong'])) return
         setProses(true); setGalat(null)
         try { const { buf, nama } = await buat(); unduhBuffer(buf, nama) } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal membuat Excel') } finally { setProses(false) }
       }}>{proses ? 'Menyiapkan Excel…' : 'Unduh Excel'}</button>
@@ -105,8 +107,8 @@ export function HalamanCetakSemuaKuitansi() {
   const nama = namaFileDokumen('Semua Kuitansi', proyek.nama_sekolah, bulan)
   return (
     <HalamanA4 polos namaFile={nama}>
-      <TombolExcel siap={daftar.length > 0} buat={async () => ({ buf: await kuitansiKeExcel(daftar.map((x) => x.d)), nama: xlsx(nama) })} />
-      {daftar.length === 0 && <p>Tidak ada pengeluaran di bulan ini.</p>}
+      <TombolExcel kosong={!daftar.length && 'Tidak ada pengeluaran di bulan ini, jadi belum ada kuitansi untuk diunduh.'} buat={async () => ({ buf: await kuitansiKeExcel(daftar.map((x) => x.d)), nama: xlsx(nama) })} />
+      {daftar.length === 0 && <p id="excel-kosong">Tidak ada pengeluaran di bulan ini.</p>}
       {daftar.map((x, i) => <div key={x.id} style={i ? { breakBefore: 'page' } : undefined}><LembarKuitansi k={x.d} /></div>)}
     </HalamanA4>
   )

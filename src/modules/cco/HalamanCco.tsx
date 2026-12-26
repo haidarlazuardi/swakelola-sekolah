@@ -2,6 +2,7 @@ import { useFoto, useUrlTanda } from '../pengawasan/api-foto'
 import { usePengawasan } from '../pengawasan/api-pengawasan'
 import { PilihDariGaleri, teksFoto, UbinFoto } from '../pengawasan/PilihDariGaleri'
 import { aksiAda } from '../../layout/MenuAksi'
+import { arahkan, lengkapDulu } from '../../layout/arahkan'
 import { tanya } from '../../layout/Tanya'
 import { PilihBaris } from '../../layout/PilihBaris'
 import { ringkasHasil, satuPerSatu } from '../../layout/pilih-baris-core'
@@ -241,18 +242,27 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
   const berubah = (r: ItemTabel) => salahVol(vol[r.id] ?? '') || Math.abs(volCco(r) - r.volume) > 1e-9
   const isiBaru = baru.filter((b) => b.uraian.trim() || b.satuan.trim() || b.volume.trim() || b.harga.trim())
 
-  /** Galat isian; draf boleh belum lengkap. */
-  function periksa(draf: boolean): string | null {
+  /** Isian pertama yang belum benar beserta letaknya; draf boleh belum lengkap. */
+  function periksa(draf: boolean): [pesan: string, tujuan: string] | null {
     const salah = rab.find((r) => salahVol(vol[r.id] ?? ''))
-    if (salah) { onTab(salah.menu_id); return `Volume CCO "${salah.uraian}" belum benar` }
+    if (salah) { onTab(salah.menu_id); return [`Volume CCO "${salah.uraian}" belum benar`, `#cco-v-${salah.id}`] }
     const kurang = isiBaru.find((b) => !b.uraian.trim() || (draf ? b.volume.trim() && salahVol(b.volume) : !b.satuan.trim() || salahVol(b.volume)))
-    if (kurang) { onTab(bangunanBaru(kurang)); return kurang.uraian.trim() ? `Lengkapi satuan dan volume "${kurang.uraian.trim()}"` : 'Tulis uraian pekerjaan baru' }
-    return !draf && !rab.some(berubah) && !isiBaru.length ? 'Belum ada volume yang berubah' : null
+    if (kurang) {
+      onTab(bangunanBaru(kurang))
+      const isian = (nama: string) => `[aria-label="${nama} pekerjaan baru ${baru.indexOf(kurang) + 1}"]`
+      if (!kurang.uraian.trim()) return ['Tulis uraian pekerjaan baru', isian('Uraian')]
+      return !draf && !kurang.satuan.trim() ? [`Pilih satuan "${kurang.uraian.trim()}"`, isian('Satuan')] : [`Isi volume "${kurang.uraian.trim()}"`, isian('Volume')]
+    }
+    if (draf || rab.some(berubah) || isiBaru.length) return null
+    setBerubahSaja(false)
+    return ['Belum ada volume yang berubah. Ubah volume di sini dulu.', '[id^="cco-v-"]']
   }
   async function simpan(status: 'draf' | 'usulan'): Promise<boolean> {
-    const salah = periksa(status === 'draf') ?? (!tanggal ? 'Isi tanggal CCO' : status === 'usulan' && !alasan.trim() ? 'Tulis alasan perubahan' : null)
-    setGalat(salah)
-    if (salah) return false
+    const salah = periksa(status === 'draf')
+    setGalat(null)
+    if (salah) { setAjukan(false); arahkan(...salah); return false }
+    if (status === 'usulan' && !ajukan && (!tanggal || !alasan.trim())) setAjukan(true)
+    if (!lengkapDulu([status === 'usulan' && !alasan.trim(), 'Tulis alasan perubahan', '#cco-alasan'], [!tanggal, 'Isi tanggal CCO', '#cco-tanggal'])) return false
     setProses(true)
     const id = await onSimpan({ id: awal?.id, proyek_id: proyekId, nomor: nomor.trim(), tanggal, alasan: alasan.trim(), status, ...(fotoUbah ? { foto: fotoUbah } : {}) }, [
       ...rab.filter((r) => Math.abs(volCco(r) - r.volume) > 1e-9).map((r) => ({ rab_item_id: r.id, uraian: r.uraian, satuan: r.satuan, volume_semula: r.volume, volume_menjadi: volCco(r), harga_satuan: r.harga })),
@@ -262,7 +272,7 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
     setAjukan(false)
     return id !== null
   }
-  const bukaAjukan = () => { const s = periksa(false); setGalat(s); if (!s) setAjukan(true) }
+  const bukaAjukan = () => { const s = periksa(false); setGalat(null); if (s) arahkan(...s); else setAjukan(true) }
 
   // Susunan dan nomor sama dengan RAB; pekerjaan dari CCO sebelumnya menyusul di bawahnya
   const perId = new Map(rab.map((r) => [r.id, r]))
@@ -332,7 +342,7 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
             ))}
           </div>
           {adaUkur && <button type="button" className="btn btn-sm" onClick={ambilBackup}>Ambil dari Backup volume</button>}
-          <button type="button" className="btn btn-sm" disabled={!dibuka} onClick={() => setBaru([...baru, { kunci: ++k, uraian: '', satuan: '', volume: '', harga: '', menuId: dibuka?.id ?? '' }])}><Plus size={14} strokeWidth={1.75} aria-hidden="true" /> Pekerjaan baru</button>
+          <button type="button" className="btn btn-sm" onClick={() => lengkapDulu([!dibuka, 'RAB belum punya bangunan. Perencana mengisinya dulu di RAB.', null]) && setBaru([...baru, { kunci: ++k, uraian: '', satuan: '', volume: '', harga: '', menuId: dibuka?.id ?? '' }])}><Plus size={14} strokeWidth={1.75} aria-hidden="true" /> Pekerjaan baru</button>
           {rab.some(berubah) && <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setVol(Object.fromEntries(rab.map((r) => [r.id, teksVol(r.volume)]))); setDisentuh(new Set()) }}>Kembalikan ke kontrak</button>}
         </div>
         {info && <p className="px-4 pt-3 text-sm" role="status">{info}</p>}

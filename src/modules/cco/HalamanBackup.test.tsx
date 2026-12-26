@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -33,14 +34,15 @@ beforeEach(() => { vi.clearAllMocks(); segmen.data = [] })
 
 const P = (n: number) => screen.getByLabelText(`Panjang segmen ${n} ${item.uraian}`)
 
-test('item belum diukur: statusnya Belum dan hasil ukurnya kosong; tombol simpan belum aktif', () => {
+test('item belum diukur: statusnya Belum dan hasil ukurnya kosong; tombol simpan menunjuk ukuran yang perlu diisi', async () => {
   tampil(['pengawas'])
   const baris = screen.getByRole('button', { name: new RegExp(`^${item.uraian}`) })
   expect(baris).toHaveTextContent('0 dari 12,5')
   expect(baris).toHaveTextContent('Belum')
   expect(screen.getByTestId('vol-kontrak')).toHaveTextContent('12,5')
   expect(screen.getByTestId('vol-realisasi')).toHaveTextContent('Belum diukur')
-  expect(screen.getByRole('button', { name: 'Simpan backup' })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: 'Simpan backup' }), /Isi ukurannya/)
+  expect(document.querySelector('.panel-isi [data-perlu]')).not.toBeNull()
 })
 
 test('mengetik di baris kosong jadi segmen baru dan muncul baris kosong berikutnya; volume dan deviasi langsung dihitung, lalu disimpan', async () => {

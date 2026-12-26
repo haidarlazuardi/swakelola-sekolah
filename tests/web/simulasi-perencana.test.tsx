@@ -1,4 +1,5 @@
 // Simulasi alur perencana dari proyek kosong sampai kurva S terkunci, dengan "server" di memori (sim-server.ts).
+import { harusMengarahkan } from '../../src/test-arahan'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -72,7 +73,7 @@ test('perencana: RAB kosong → tambah bangunan, ketik pekerjaan → analisa res
   // 3. Pekerjaan tanpa analisa di daftar: buat analisa baru dari kosong
   await userEvent.type(barisBaru(), 'Lisplang GRC{Enter}')
   await waitFor(() => expect(item('Lisplang GRC')).toBeDefined())
-  expect(tombol('Minta dicek')).toBeDisabled()
+  await harusMengarahkan(tombol('Minta dicek'), 'Pilih analisa untuk 1 pekerjaan ini dulu.')
   await userEvent.click(tombol('Harga satuan Lisplang GRC'))
   await userEvent.click(tombol(/Analisa custom/))
   await userEvent.click(tombol('Buat analisa baru'))

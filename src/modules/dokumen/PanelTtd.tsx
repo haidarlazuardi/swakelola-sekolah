@@ -1,4 +1,5 @@
 // Panel Atur TTD: susunan tanda tangan satu jenis dokumen. Pratinjau di kertas ikut berubah selama diatur; tersimpan lewat tombol Simpan.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -83,8 +84,8 @@ export function PanelTtd({ proyekId, sasaran, awal, draf, setDraf, sumber, boleh
       return true
     } catch (e) { setGalat(e instanceof Error ? e.message : 'Gagal menyimpan'); setProses(false); return false }
   }
-  const periksa = () => { if (kosong >= 0) setGalat(`Jabatan kolom ${kosong + 1} belum diisi.`); return kosong < 0 }
-  const simpan = async () => periksa() && jalankan(() => simpanTtdDokumen(proyekId, [dokumen], s), 'Tanda tangan tersimpan')
+  const periksa = () => lengkapDulu([kosong >= 0, `Isi jabatan kolom ${kosong + 1} dulu`, `#ttd-j${kosong}`])
+  const simpan = async () => lengkapDulu([!draf, 'Belum ada yang diubah. Pilih dulu orang yang tanda tangan.', '#ttd-o0']) && periksa() && jalankan(() => simpanTtdDokumen(proyekId, [dokumen], s), 'Tanda tangan tersimpan')
   const simpanSemua = () => void jalankan(async () => {
     // Dokumen ini tetap memakai susunannya sendiri; yang lain memakai orang yang sama tanpa rujukan ke kolom bawaan
     await simpanTtdDokumen(proyekId, lain, { ...s, kolom: lepasBawaan(s.kolom, bawaan, sumber) })
@@ -146,7 +147,7 @@ export function PanelTtd({ proyekId, sasaran, awal, draf, setDraf, sumber, boleh
                 <div><label className="label" htmlFor={`ttd-p${i}`}>Pengantar kolom {i + 1}</label>
                   <input id={`ttd-p${i}`} className="input" placeholder="Mengetahui," maxLength={120} value={k.pengantar ?? ''} onChange={(e) => ubah(i, { ...k, pengantar: e.target.value || undefined })} /></div>
                 <div><label className="label" htmlFor={`ttd-j${i}`}>Jabatan kolom {i + 1}</label>
-                  <input id={`ttd-j${i}`} className={`input${galat && !k.judul.trim() ? ' input-error' : ''}`} maxLength={160} value={k.judul} onChange={(e) => ubah(i, { ...k, judul: e.target.value })} /></div>
+                  <input id={`ttd-j${i}`} className="input" maxLength={160} value={k.judul} onChange={(e) => ubah(i, { ...k, judul: e.target.value })} /></div>
                 {k.sumber === 'tulis' && (
                   <>
                     <div><label className="label" htmlFor={`ttd-n${i}`}>Nama kolom {i + 1}</label>
@@ -185,7 +186,7 @@ export function PanelTtd({ proyekId, sasaran, awal, draf, setDraf, sumber, boleh
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-primary" disabled={proses || !draf} onClick={simpan}>{proses ? 'Menyimpan…' : 'Simpan'}</button>
+          <button type="button" className="btn btn-primary" disabled={proses} onClick={simpan}>{proses ? 'Menyimpan…' : 'Simpan'}</button>
           {lain.length > 0 && <button type="button" className="btn" disabled={proses} onClick={() => { if (periksa()) setTanya('semua') }}>Pakai di semua lembar</button>}
           <button type="button" className="btn btn-ghost" disabled={proses || (!awal && !draf)}
             onClick={() => { if (awal) void jalankan(() => hapusTtdDokumen(proyekId, dokumen), 'Tanda tangan kembali ke awal'); else setDraf(null) }}>Kembali ke awal</button>

@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -51,7 +52,7 @@ test('chip mengurangi isi bundel; Ikut cetak per lembar; Kosongkan / Centang sem
   expect(screen.getByText('8 dari 8 lembar ikut dicetak')).toBeInTheDocument()
   await userEvent.click(within(isi).getByRole('button', { name: 'Kosongkan' }))
   expect(screen.getByText('0/9 dipilih')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Cetak PDF' })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: 'Cetak PDF' }), /minimal satu dokumen/, () => within(isi).getByText('BOQ').closest('.chip-pilih'))
   await userEvent.click(within(isi).getByRole('button', { name: 'Centang semua' }))
   expect(screen.getByText('9/9 dipilih')).toBeInTheDocument()
 })

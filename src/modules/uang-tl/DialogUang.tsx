@@ -1,4 +1,6 @@
 // Catat atau ubah satu uang masuk/keluar Team Leader. Dibuat secepat mungkin: foto nota, nominal, simpan.
+import { flushSync } from 'react-dom'
+import { fokusGalat } from '../../lib/fokus-galat'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Camera, FileText, Paperclip, X } from 'lucide-react'
 import { Dialog } from '../../layout/Dialog'
@@ -68,9 +70,8 @@ export function DialogUang({ proyek, uang, pengguna, lama, awal: mulai, onTutup,
 
   async function simpan(lagi: boolean): Promise<boolean> {
     const h = periksaUang(f)
-    setGalat(h.galat); setGagal(null)
-    if (h.galat.tanggal) setRincian(true)
-    if (!h.isi) return false
+    flushSync(() => { setGalat(h.galat); setGagal(null); if (h.galat.tanggal) setRincian(true) })
+    if (!h.isi) { fokusGalat(document.getElementById(`${id}-nominal`)?.closest('form') ?? null); return false }
     setProses(true)
     try {
       await simpanUang({ ...h.isi, ...(r ? { rencana_id: r.id } : {}), ...(m ? { email_id: m.id } : {}) }, lama, bukti)

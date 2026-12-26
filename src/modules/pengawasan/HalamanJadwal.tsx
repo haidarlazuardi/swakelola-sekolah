@@ -1,8 +1,9 @@
 // Kurva S rencana ala Rumpaka: perencana menyusun (usulan otomatis + klik minggu / isi persen) lalu mengesahkan;
 // setelah sah, perubahan lewat revisi jadwal yang diajukan pengawas dan diputus Team Leader.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { tanya } from '../../layout/Tanya'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Redo2, Undo2 } from 'lucide-react'
 import { GalatMuat } from '../../layout/GalatMuat'
@@ -75,7 +76,7 @@ function IsiJadwal({ proyek, rab, pg, r }: { proyek: Proyek; rab: DataRab; pg: D
   const [depan, setDepan] = useState<JadwalBaru[][]>([])
   const [revisi, setRevisi] = useState<JadwalBaru[] | null>(null)
   const [alasan, setAlasan] = useState('')
-  const [galatAlasan, setGalatAlasan] = useState<string | null>(null)
+  const pindah = useNavigate()
   const [mode, setMode] = useState<'batang' | 'klik' | 'angka'>('batang')
   // Usulan yang sedang dilihat (belum mengubah jadwal) dan usulan yang baru saja dipakai (keterangan dasarnya)
   const [pratinjau, setPratinjau] = useState<HasilUsulan | null>(null)
@@ -192,6 +193,10 @@ function IsiJadwal({ proyek, rab, pg, r }: { proyek: Proyek; rab: DataRab; pg: D
     setPratinjau(null)
   }
   const sahkan = async () => {
+    if (!lengkapDulu(
+      [proyek.status_rab !== 'disahkan', 'RAB harus dikunci dulu, baru kurva S bisa dikunci.', null, { aksi: { label: 'Buka RAB', jalankan: () => void pindah(`/proyek/${proyekId}/rab`) } }],
+      [tanpa.length > 0, `${tanpa.length} item belum dijadwalkan. Tentukan dulu minggu kerjanya.`, '[data-kosong]'],
+    )) return
     if (!(await otomatis.simpanSekarang())) {
       setGalat('Perubahan terakhir belum tersimpan. Periksa sinyal, tunggu tersimpan, lalu kunci lagi.')
       return
@@ -200,8 +205,7 @@ function IsiJadwal({ proyek, rab, pg, r }: { proyek: Proyek; rab: DataRab; pg: D
     await jalankan(() => sahkanJadwal(proyekId))
   }
   const kirimRevisi = async () => {
-    if (!alasan.trim()) { setGalatAlasan('Isi alasan revisi'); return }
-    setGalatAlasan(null)
+    if (!lengkapDulu([!alasan.trim(), 'Isi alasan revisi', '#rv-alasan'])) return
     const ok = await jalankan(() => ajukanRevisiJadwal(proyekId, alasan, revisi ?? []))
     if (ok) { aturRevisi(null); setAlasan('') }
   }
@@ -284,7 +288,7 @@ function IsiJadwal({ proyek, rab, pg, r }: { proyek: Proyek; rab: DataRab; pg: D
               <button type="button" className="btn btn-sm" title="Ctrl+Y" disabled={!depan.length} onClick={ulangi}><Redo2 aria-hidden="true" size={15} strokeWidth={1.75} /> Ulangi</button>
             </>
           )}
-          {bisaUbah && !pratinjau && <button type="button" className="btn btn-sm" disabled={!rab.item.length} onClick={() => setPratinjau(usulan())}>Usulan otomatis</button>}
+          {bisaUbah && !pratinjau && <button type="button" className="btn btn-sm" onClick={() => setPratinjau(usulan())}>Usulan otomatis</button>}
         </div>
       )}
       <p className="form-ket">
@@ -306,7 +310,7 @@ function IsiJadwal({ proyek, rab, pg, r }: { proyek: Proyek; rab: DataRab; pg: D
         <div className="flex flex-wrap items-center gap-2 justify-end">
           {otomatis.status === 'galat' && <p className="field-error mr-auto">{otomatis.pesan}</p>}
           {alasanSahkan && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{alasanSahkan}</p>}
-          <button type="button" className="btn btn-primary" disabled={!!alasanSahkan || proses} onClick={() => void sahkan()}>Kunci kurva S</button>
+          <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void sahkan()}>Kunci kurva S</button>
         </div>
       )}
 
@@ -321,11 +325,10 @@ function IsiJadwal({ proyek, rab, pg, r }: { proyek: Proyek; rab: DataRab; pg: D
           <p className="form-ket">Digunakan untuk: mengusulkan perubahan jadwal setelah kurva S dikunci. Ubah sel di tabel, tulis alasannya, lalu kirim ke Team Leader untuk disetujui.</p>
           <div>
             <label className="label" htmlFor="rv-alasan">Alasan revisi</label>
-            <textarea id="rv-alasan" className="input" rows={2} value={alasan} onChange={(e) => setAlasan(e.target.value)} aria-invalid={!!galatAlasan} />
-            {galatAlasan && <p className="field-error">{galatAlasan}</p>}
+            <textarea id="rv-alasan" className="input" rows={2} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" className="btn" onClick={async () => { if (await tanya('Buang usulan revisi ini?')) { aturRevisi(null); setAlasan(''); setGalatAlasan(null) } }}>Batal</button>
+            <button type="button" className="btn" onClick={async () => { if (await tanya('Buang usulan revisi ini?')) { aturRevisi(null); setAlasan('') } }}>Batal</button>
             <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void kirimRevisi()}>Kirim ke Team Leader</button>
           </div>
         </section>

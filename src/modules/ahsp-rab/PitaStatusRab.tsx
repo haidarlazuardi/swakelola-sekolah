@@ -1,6 +1,7 @@
 // Pita status RAB sesuai peran: dikembalikan dengan catatan, menunggu dicek (tarik, kembalikan, kunci), atau terkunci.
 import { useState } from 'react'
 import { formatRupiah, formatTanggal } from '../../lib/format'
+import { lengkapDulu } from '../../layout/arahkan'
 import { Dialog } from '../../layout/Dialog'
 import { PitaKunci } from './PitaKunci'
 import type { HakRab, TahapRab } from './status-rab-core'
@@ -56,7 +57,7 @@ export function PitaStatusRab(p: {
       </div>
       {p.hak.tarik && <button type="button" className="btn" disabled={p.proses} onClick={p.onTarik}>Tarik kembali</button>}
       {p.hak.kembalikan && <button type="button" className="btn" disabled={p.proses} onClick={() => setKembalikan(true)}>Kembalikan dengan catatan</button>}
-      {p.hak.kunci && <button type="button" className={`btn${p.pengecek ? ' btn-primary' : ''}`} disabled={p.proses || !!p.belumSiap} onClick={p.onKunci}>{p.pengecek ? 'Kunci RAB' : 'Kunci sendiri'}</button>}
+      {p.hak.kunci && <button type="button" className={`btn${p.pengecek ? ' btn-primary' : ''}`} disabled={p.proses} onClick={p.onKunci}>{p.pengecek ? 'Kunci RAB' : 'Kunci sendiri'}</button>}
       {kembalikan && <DialogKembalikan onTutup={() => setKembalikan(false)} onKirim={(c) => { setKembalikan(false); p.onKembalikan(c) }} />}
     </div>
   )
@@ -73,7 +74,7 @@ function DialogKembalikan({ onKirim, onTutup }: { onKirim: (catatan: string) => 
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" className="btn" onClick={onTutup}>Batal</button>
-        <button type="button" className="btn btn-primary" disabled={!catatan.trim()} onClick={() => onKirim(catatan.trim())}>Kembalikan</button>
+        <button type="button" className="btn btn-primary" onClick={() => { if (lengkapDulu([!catatan.trim(), 'Tulis dulu apa yang perlu diperbaiki perencana', '#kb-catatan'])) onKirim(catatan.trim()) }}>Kembalikan</button>
       </div>
     </Dialog>
   )

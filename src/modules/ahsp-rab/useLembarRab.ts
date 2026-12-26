@@ -128,6 +128,6 @@ export function useLembarRab(data: DataRab, muatUlang: () => Promise<DataRab>) {
     return new Set(tampil.item.filter((i) => i.ahsp_id && s.get(i.id) !== i.ahsp_id).map((i) => i.id))
   }, [tampil.item, dataKini.item])
 
-  return { lembar, tampil, menungguHarga, terapkan, urungkan, bisaUrung: urungan.length > 0, menyimpan, kotor: lokal !== null, galat, cobaLagi, buang }
+  return { lembar, tampil, menungguHarga, terapkan, urungkan, bisaUrung: urungan.length > 0, menyimpan, kotor: lokal !== null, galat, cobaLagi, simpanDulu, buang }
 }
 export type LembarRabHidup = ReturnType<typeof useLembarRab>

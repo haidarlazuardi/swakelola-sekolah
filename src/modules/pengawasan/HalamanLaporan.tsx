@@ -1,5 +1,6 @@
 // Panel cetak per peran ala RumpakaSupervisor: tab jenis laporan, periode (mingguan boleh beberapa minggu sekaligus),
 // kelompok "Isi bundel PDF", ukuran & arah kertas, pratinjau per lembar dengan centang "Ikut cetak", lalu satu tombol Cetak PDF.
+import { lengkapDulu } from '../../layout/arahkan'
 import { Fragment, memo, useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { GalatMuat } from '../../layout/GalatMuat'
@@ -165,7 +166,10 @@ export function HalamanLaporan() {
             {tab === 'keuangan' && <Link to={`/proyek/${proyekId}/keuangan/cetak`} className="btn btn-sm btn-ghost">Kuitansi, bukti &amp; transport</Link>}
             {tab === 'keuangan' && <Link to={`/proyek/${proyekId}/pbj`} className="btn btn-sm btn-ghost">Dokumen PBJ</Link>}
             <button type="button" className="btn ml-auto" onClick={() => setMaster(true)}>Master TTD</button>
-            <button type="button" className="btn btn-primary" disabled={!ikut.length} onClick={() => void cetakArea(judulBerkas)}>Cetak PDF</button>
+            <button type="button" className="btn btn-primary" onClick={() => {
+              if (lengkapDulu([!dok.length, 'Belum ada dokumen untuk periode ini.', '[aria-label="Isi bundel PDF"]'],
+                [!ikut.length, 'Centang dulu minimal satu dokumen yang mau dicetak', ['[aria-label="Isi bundel PDF"] .chip-pilih', '[aria-label^="Ikut cetak"]'], { salahSatu: true }])) void cetakArea(judulBerkas)
+            }}>Cetak PDF</button>
           </div>
         </div>
       )}

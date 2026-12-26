@@ -1,4 +1,5 @@
 // Panel riwayat laporan: per tanggal (dengan kelengkapan), per minggu, dan per bulan.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { aksiAda } from '../../layout/MenuAksi'
@@ -66,7 +67,7 @@ export function RiwayatHarian({ proyekId, mulai, urut, rekap, aktif, hariIni, bo
                       <option value="">Pilih tanggal</option>
                       {urut.map((h) => <option key={h.id} value={h.tanggal}>{formatTanggal(h.tanggal)}</option>)}
                     </select></div>
-                  <button type="button" className="btn btn-sm" disabled={!salinPilih} onClick={() => { onBuka(aktif, salinPilih); setSalinPilih('') }}>Salin</button>
+                  <button type="button" className="btn btn-sm" onClick={() => { if (!lengkapDulu([!salinPilih, 'Pilih dulu tanggal yang mau disalin', '#hr-salin'])) return; onBuka(aktif, salinPilih); setSalinPilih('') }}>Salin</button>
                 </div>
                 <p className="form-ket pt-1">Mengisi tenaga, cuaca, jam kerja, dan alat ke tanggal yang sedang dibuka (bila belum ada laporannya).</p>
               </details>

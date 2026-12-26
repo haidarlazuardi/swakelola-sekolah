@@ -1,5 +1,6 @@
 // Bundel cetak: beberapa dokumen A4 dalam satu PDF (ala "Isi bundel PDF" RumpakaSupervisor).
 // Tiap dokumen dirender lewat rutenya sendiri (parameter dari path), dipisah ganti halaman.
+import { lengkapDulu } from '../../layout/arahkan'
 import { Link, Routes, Route, UNSAFE_RouteContext as KonteksRute, useParams, useSearchParams } from 'react-router-dom'
 import { useProyek } from '../proyek/api'
 import { AreaCetak, cetakArea } from './AreaCetak'
@@ -37,8 +38,8 @@ export function HalamanBundel() {
     <section className="space-y-3">
       <div className="no-print flex flex-wrap items-center gap-2">
         <h1 className="text-lg font-semibold mr-auto">Bundel {judul} · {path.length} dokumen</h1>
-        <Link to={`/proyek/${id}/laporan`} className="btn btn-sm">Kembali ke cetak</Link>
-        <button type="button" className="btn btn-sm btn-primary" disabled={!path.length} onClick={() => void cetakArea(namaFileDokumen(`Bundel ${judul}`, sekolah).replace(/\.pdf$/, ''))}>Cetak / simpan PDF</button>
+        <Link id="bundel-kembali" to={`/proyek/${id}/laporan`} className="btn btn-sm">Kembali ke cetak</Link>
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => { if (lengkapDulu([!path.length, 'Bundelnya masih kosong. Pilih dulu dokumennya di halaman cetak.', '#bundel-kembali'])) void cetakArea(namaFileDokumen(`Bundel ${judul}`, sekolah).replace(/\.pdf$/, '')) }}>Cetak / simpan PDF</button>
       </div>
       <AreaCetak keterangan={sekolah}>
         <IsiBundel proyekId={id!} path={path} />

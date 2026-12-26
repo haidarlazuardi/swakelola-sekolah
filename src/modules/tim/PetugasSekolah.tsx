@@ -1,5 +1,6 @@
 // Siapa bertugas di sekolah mana: satu tabel untuk semua sekolah. Seret orang ke kotak tugas,
 // seret antar kotak untuk memindahkan, atau pilih orang lalu ketuk kotaknya. Sekolah yang dicentang diisi sekaligus.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Dialog } from '../../layout/Dialog'
@@ -132,19 +133,17 @@ export function PetugasSekolah({ pilihan, seret, onSeret, susun }: { pilihan: st
 function TugaskanBanyak({ peran, jumlah, kandidat, beban, onTugaskan, onBatal }: { peran: (id: string) => Jabatan | null; jumlah: number; kandidat: Pengguna[]; beban: (id: string) => number; onTugaskan: (id: string, j: Jabatan) => void; onBatal: () => void }) {
   const [id, setId] = useState('')
   const [j, setJ] = useState<Jabatan>('pengawas')
-  const [galat, setGalat] = useState<string | null>(null)
   function kirim(e: FormEvent) {
     e.preventDefault()
-    if (!id) return setGalat('Pilih orangnya dulu')
+    if (!lengkapDulu([!id, kandidat.length ? 'Pilih orangnya dulu' : 'Belum ada anggota. Tambahkan dulu lewat tombol Tambah anggota.', '#tb-orang'])) return
     onTugaskan(id, j)
   }
   return (
     <form className="grup-form grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end" aria-label="Tugaskan ke sekolah terpilih" noValidate onSubmit={kirim}>
       <p className="font-semibold text-sm sm:col-span-3" role="status">{jumlah} sekolah dipilih</p>
-      <div><label className="label" htmlFor="tb-orang">Orang</label><select id="tb-orang" className="input" value={id} onChange={(e) => { setId(e.target.value); setGalat(null); const p = peran(e.target.value); if (p) setJ(p) }}><option value="">Pilih orang</option>{kandidat.map((o) => <option key={o.id} value={o.id}>{o.nama} ({beban(o.id)} sekolah)</option>)}</select></div>
+      <div><label className="label" htmlFor="tb-orang">Orang</label><select id="tb-orang" className="input" value={id} onChange={(e) => { setId(e.target.value); const p = peran(e.target.value); if (p) setJ(p) }}><option value="">Pilih orang</option>{kandidat.map((o) => <option key={o.id} value={o.id}>{o.nama} ({beban(o.id)} sekolah)</option>)}</select></div>
       <div><label className="label" htmlFor="tb-jabatan">Sebagai</label><select id="tb-jabatan" className="input" value={j} onChange={(e) => setJ(e.target.value as Jabatan)}>{JABATAN.map((x) => <option key={x} value={x}>{LABEL_JABATAN[x]}</option>)}</select></div>
       <div className="flex gap-2"><button type="submit" className="btn btn-primary" >Tugaskan</button><button type="button" className="btn" onClick={onBatal}>Batal</button></div>
-      {galat && <p className="field-error sm:col-span-3" role="alert">{galat}</p>}
     </form>
   )
 }
@@ -158,6 +157,7 @@ function DialogPetugas({ peran, proyek, jabatan, kandidat, tugas, lama, beban, o
   const daftar = [...kandidat, ...lama.filter((o) => !kandidat.some((k) => k.id === o.id))].sort((a, b) => urut(a) - urut(b))
   function kirim(e: FormEvent) {
     e.preventDefault()
+    if (!lengkapDulu([!daftar.length, 'Tutup jendela ini, lalu tambahkan anggota dulu.', '#ptg-kosong'])) return
     const { tambah, cabut } = bedaPetugas(tugas, proyek.id, jabatan, pilih)
     if (tambah.length || cabut.length) void susun(tambah, cabut, `${LABEL_JABATAN[jabatan]} ${proyek.nama_sekolah} diperbarui`)
     onTutup()
@@ -165,7 +165,7 @@ function DialogPetugas({ peran, proyek, jabatan, kandidat, tugas, lama, beban, o
   return (
     <Dialog judul={`${LABEL_JABATAN[jabatan]} ${proyek.nama_sekolah}`} lebar="max-w-md" onTutup={onTutup}>
       <form className="space-y-3" onSubmit={kirim}>
-        {daftar.length === 0 ? <p className="text-sm">Belum ada anggota. Tambahkan dulu lewat tombol Tambah anggota.</p> : (
+        {daftar.length === 0 ? <p id="ptg-kosong" className="text-sm">Belum ada anggota. Tambahkan dulu lewat tombol Tambah anggota.</p> : (
           <ul className="space-y-1">{daftar.map((o) => (
             <li key={o.id}><label className="list-row flex items-center gap-3 cursor-pointer text-sm">
               <input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent-primary)' }} checked={pilih.includes(o.id)} onChange={(e) => setPilih((x) => (e.target.checked ? [...x, o.id] : x.filter((y) => y !== o.id)))} />
@@ -173,7 +173,7 @@ function DialogPetugas({ peran, proyek, jabatan, kandidat, tugas, lama, beban, o
             </label></li>
           ))}</ul>
         )}
-        <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={onTutup}>Batal</button><button type="submit" className="btn btn-primary" disabled={!daftar.length}>Simpan</button></div>
+        <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={onTutup}>Batal</button><button type="submit" className="btn btn-primary">Simpan</button></div>
       </form>
     </Dialog>
   )

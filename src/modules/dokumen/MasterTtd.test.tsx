@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -41,8 +42,7 @@ test('daftar kantor: pemakaian terlihat, nama wajib, hapus bertanya dulu; tanpa 
   await userEvent.click(orang.getByRole('button', { name: 'Ya, hapus' }))
   expect(apiTtd.hapusPenandaTangan).toHaveBeenCalledWith('t1')
   await userEvent.type(screen.getByLabelText('Jabatan Orang baru'), 'Pengawas Dinas')
-  await userEvent.click(screen.getByRole('button', { name: 'Tambah Orang baru' }))
-  expect(screen.getByRole('alert')).toHaveTextContent('Nama wajib diisi.')
+  await harusMengarahkan(screen.getByRole('button', { name: 'Tambah Orang baru' }), 'Isi nama dulu', () => screen.getByLabelText('Nama Orang baru'))
   await userEvent.type(screen.getByLabelText('Nama Orang baru'), 'Pak Dinas')
   await userEvent.click(screen.getByRole('button', { name: 'Tambah Orang baru' }))
   expect(apiTtd.simpanPenandaTangan).toHaveBeenCalledWith({ id: undefined, nama: 'Pak Dinas', jabatan: 'Pengawas Dinas', nip: '', instansi: '' })

@@ -31,7 +31,7 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
   const buangKetik = (id: string) => setPctKetik(({ [id]: _, ...p }) => p)
   const isian = (r: BarisRealisasi) => ({
     volume: {
-      value: vol[r.id] ?? '', inputMode: 'decimal' as const, 'aria-label': `Volume ${r.uraian}`,
+      value: vol[r.id] ?? '', inputMode: 'decimal' as const, 'aria-label': `Volume ${r.uraian}`, 'data-volume': r.id,
       onChange: (e: { target: { value: string } }) => { onVolume(r.id, bersih(e.target.value)); buangKetik(r.id) },
     },
     persen: {

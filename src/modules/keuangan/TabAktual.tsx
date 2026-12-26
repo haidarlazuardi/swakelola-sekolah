@@ -1,3 +1,4 @@
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { PilihBaris } from '../../layout/PilihBaris'
 import { InputRupiah } from '../../layout/InputRupiah'
@@ -11,8 +12,6 @@ import { LABEL_KATEGORI_TRX, sisaPlafon, type KategoriTrx } from './keuangan-cor
 export function TabAktual({ proyekId, d, jalankan }: { proyekId: string; d: DataKeuangan; jalankan: Jalankan }) {
   const [pl, setPl] = useState({ nama: '', plafon: '' })
   const [f, setF] = useState({ pelaksana_id: '', tanggal: hariIniIso(), uraian: '', kategori: 'bahan', nominal: '' })
-  const [galatPl, setGalatPl] = useState<string | null>(null)
-  const [galatAk, setGalatAk] = useState<string | null>(null)
   const urut = [...d.aktual].sort((a, b) => b.tanggal.localeCompare(a.tanggal))
   const per = new Map(urut.map((a) => [a.id, a]))
   const pelaksana = (id: string) => d.pelaksana.find((p) => p.id === id)?.nama
@@ -25,11 +24,9 @@ export function TabAktual({ proyekId, d, jalankan }: { proyekId: string; d: Data
         <Bidang id="pl-plafon" label="Plafon (Rp)"><InputRupiah id="pl-plafon" value={pl.plafon} onChange={(e) => setPl({ ...pl, plafon: e.target.value })} /></Bidang>
         <button type="button" className="btn" onClick={() => {
           const n = parseRupiah(pl.plafon)
-          if (!pl.nama.trim() || n === null) return setGalatPl(!pl.nama.trim() ? 'Isi nama pelaksana' : 'Isi plafon')
-          setGalatPl(null)
+          if (!lengkapDulu([!pl.nama.trim(), 'Isi nama pelaksana', '#pl-nama'], [n === null, 'Isi plafon', '#pl-plafon']) || n === null) return
           void jalankan(() => tambahPelaksana({ proyek_id: proyekId, nama: pl.nama.trim(), plafon: n })).then((ok) => { if (ok) setPl({ nama: '', plafon: '' }) })
         }}>Tambah pelaksana</button>
-        {galatPl && <p className="field-error sm:col-span-3" role="alert">{galatPl}</p>}
       </div>
       {d.pelaksana.map((p) => {
         const s = sisaPlafon(p, d.aktual)
@@ -57,11 +54,9 @@ export function TabAktual({ proyekId, d, jalankan }: { proyekId: string; d: Data
           </Bidang>
           <Bidang id="ak-nominal" label="Nominal (Rp)"><InputRupiah id="ak-nominal" value={f.nominal} onChange={(e) => setF({ ...f, nominal: e.target.value })} /></Bidang>
           <div className="sm:col-span-5 flex flex-wrap items-center justify-end gap-2">
-            {galatAk && <p className="field-error mr-auto" role="alert">{galatAk}</p>}
             <button type="button" className="btn" onClick={() => {
               const n = parseRupiah(f.nominal)
-              if (!f.uraian.trim() || !n) return setGalatAk(!f.uraian.trim() ? 'Isi uraian' : 'Isi nominal lebih dari 0')
-              setGalatAk(null)
+              if (!lengkapDulu([!f.tanggal, 'Isi tanggal', '#ak-tanggal'], [!f.uraian.trim(), 'Isi uraian', '#ak-uraian'], [!n, 'Isi nominal lebih dari 0', '#ak-nominal']) || !n) return
               void jalankan(() => tambahAktual({ proyek_id: proyekId, pelaksana_id: pilih, tanggal: f.tanggal, uraian: f.uraian.trim(), kategori: f.kategori, nominal: n }))
                 .then((ok) => { if (ok) setF({ ...f, uraian: '', nominal: '' }) })
             }}>Catat pengeluaran aktual</button>

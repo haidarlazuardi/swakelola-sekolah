@@ -1,5 +1,6 @@
 // Impor RAB lengkap dari file Excel tim: harga material/upah/alat per kategori dan analisa masuk pustaka acuan baru
 // (nama file/sekolah), pustaka itu jadi acuan RAB proyek, lalu sheet RAB terpilih menjadi bangunan di RAB.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Pustaka } from '../../lib/db-types'
@@ -76,7 +77,7 @@ export function PratinjauTim(p: {
             <input id="iw-nama" className="input" value={nama} maxLength={80} disabled={sibuk} onChange={(e) => setNama(e.target.value)} />
             <p className="form-ket">Harga dasar dan analisa dari file disimpan dengan nama ini lalu dipakai untuk RAB proyek. Nama yang sudah ada diperbarui.</p>
           </div>
-          <fieldset className="space-y-1">
+          <fieldset id="iw-sheet" className="space-y-1">
             <legend className="label">Sheet RAB yang diimpor (satu sheet = satu bangunan)</legend>
             {hasil.sheetRab.map((s) => (
               <label key={s.sheet} className="flex items-start gap-2 text-sm list-row cursor-pointer">
@@ -103,7 +104,9 @@ export function PratinjauTim(p: {
           {galat && <p className="field-error" role="alert">{galat}</p>}
           <div className="flex gap-2 justify-end">
             <button type="button" className="btn" disabled={sibuk} onClick={p.onBatal}>Batal</button>
-            <button type="button" className="btn btn-primary" disabled={sibuk || !pilih.size || !nama.trim()} onClick={() => void impor()}>Impor ke RAB</button>
+            <button type="button" className="btn btn-primary" disabled={sibuk} onClick={() => {
+              if (lengkapDulu([!nama.trim(), 'Isi nama kumpulan analisa dulu', '#iw-nama'], [!pilih.size, 'Centang sheet RAB yang mau diimpor', '#iw-sheet input', { salahSatu: true }])) void impor()
+            }}>Impor ke RAB</button>
           </div>
         </section>
   )

@@ -99,7 +99,7 @@ export function GridJadwal(p: {
                     <tr key={i.id} aria-label={i.uraian}>
                       <td className="p-2">
                         {i.uraian}
-                        {!j && <> <span className="badge warn">Belum dijadwalkan</span></>}
+                        {!j && <> <span className="badge warn" data-kosong="">Belum dijadwalkan</span></>}
                         {j && p.mode !== 'baca' && j.minggu.length > 1 && (
                           <select className="input mt-1" aria-label={`Pola ${i.uraian}`} value={polaJadwal(j)}
                             onChange={(e) => { const pola = e.target.value as Pola; p.onUbah({ ...j, porsi: polaPorsi(j.minggu, pola) }) }}>

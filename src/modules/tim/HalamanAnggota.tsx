@@ -1,4 +1,5 @@
 // Papan tim: anggota di kiri, sekolah di kanan. Menugaskan = menyeret orang ke kotak tugas.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useEffect, useState, type FormEvent } from 'react'
 import { UserPlus } from 'lucide-react'
 import { tanya } from '../../layout/Tanya'
@@ -132,7 +133,7 @@ function DialogGanti({ orang, jumlah, pilihan, onTutup, onSelesai }: { orang: Pe
   async function kirim(e: FormEvent) {
     e.preventDefault()
     const baru = pilihan.find((o) => o.id === ke)
-    if (!baru) return setGalat('Pilih penggantinya')
+    if (!lengkapDulu([!baru, 'Pilih penggantinya', '#ganti-ke']) || !baru) return
     setGalat(null); setProses(true)
     try { await gantiPetugas(orang.id, baru.id); await onSelesai(baru.nama) }
     catch (err) { setGalat(err instanceof Error ? err.message : 'Gagal mengganti'); setProses(false) }
@@ -159,7 +160,7 @@ function DialogSandi({ orang, onTutup, onSelesai }: { orang: Pengguna; onTutup: 
   const [proses, setProses] = useState(false)
   async function kirim(e: FormEvent) {
     e.preventDefault()
-    if (sandi.length < 8) return setGalat('Minimal 8 karakter')
+    if (!lengkapDulu([sandi.length < 8, 'Minimal 8 karakter', '#reset-sandi'])) return
     setGalat(null); setProses(true)
     try { await aturSandi(orang.id, sandi); onSelesai() }
     catch (err) { setGalat(err instanceof Error ? err.message : 'Gagal mengatur kata sandi') }
@@ -189,16 +190,17 @@ function DialogTambah({ onTutup, onSelesai }: { onTutup: () => void; onSelesai: 
   const [galat, setGalat] = useState<string | null>(null)
   async function kirim(e: FormEvent) {
     e.preventDefault()
-    if (!jabatan) return
+    if (!lengkapDulu([!nama.trim(), 'Isi nama dulu', '#ang-nama'], [!jabatan, 'Pilih peran utamanya dulu', '#ang-peran'],
+      [!/^\S+@\S+$/.test(email.trim()), 'Isi alamat email yang lengkap', '#ang-email'], [sandi.length < 8, 'Isi kata sandi sementara, minimal 8 karakter', '#ang-sandi']) || !jabatan) return
     setGalat(null); setProses(true)
     try { await tambahAnggota({ jabatan, nama: nama.trim(), email: email.trim(), passwordSementara: sandi }); await onSelesai(nama.trim()) }
     catch (err) { setGalat(err instanceof Error ? err.message : 'Gagal menambah anggota'); setProses(false) }
   }
   return (
     <Dialog judul="Tambah anggota" lebar="max-w-md" onTutup={onTutup}>
-      <form onSubmit={(e) => void kirim(e)} className="space-y-3">
+      <form onSubmit={(e) => void kirim(e)} className="space-y-3" noValidate>
         <div><label className="label" htmlFor="ang-nama">Nama</label><input id="ang-nama" className="input" value={nama} onChange={(e) => setNama(e.target.value)} /></div>
-        <fieldset>
+        <fieldset id="ang-peran">
           <legend className="label">Peran utama</legend>
           <div className="grid grid-cols-3 gap-2">{JABATAN.map((j) => <label key={j} className={`seg-btn cursor-pointer${jabatan === j ? ' is-active' : ''}`}><input type="radio" name="ang-peran" className="sr-only" checked={jabatan === j} onChange={() => setJabatan(j)} />{LABEL_JABATAN[j]}</label>)}</div>
           <p className="form-ket mt-1">Bisa diganti kapan saja, dan boleh ditugaskan sebagai peran lain di sekolah tertentu.</p>
@@ -206,7 +208,7 @@ function DialogTambah({ onTutup, onSelesai }: { onTutup: () => void; onSelesai: 
         <div><label className="label" htmlFor="ang-email">Email</label><input id="ang-email" type="email" className="input" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         <div><label className="label" htmlFor="ang-sandi">Kata sandi sementara</label><input id="ang-sandi" className="input" autoComplete="new-password" value={sandi} onChange={(e) => setSandi(e.target.value)} /></div>
         {galat && <p className="field-error" role="alert">{galat}</p>}
-        <div className="flex justify-end"><button type="submit" className="btn btn-primary" disabled={proses || !jabatan || !nama.trim() || !email || !sandi}>{proses ? 'Memproses…' : 'Simpan anggota'}</button></div>
+        <div className="flex justify-end"><button type="submit" className="btn btn-primary" disabled={proses}>{proses ? 'Memproses…' : 'Simpan anggota'}</button></div>
       </form>
     </Dialog>
   )

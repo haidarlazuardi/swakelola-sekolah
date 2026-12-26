@@ -2,6 +2,7 @@
 // diterima dari Logistik, peralatan), 4 jam kerja & cuaca 4 waktu, 5 instruksi pengawas & rencana besok, tabel realisasi
 // volume/persen hari ini per item RAB, dokumentasi foto, lalu Simpan / Simpan & kirim WA.
 // Tanggal baru terisi otomatis dari laporan sebelumnya; isian yang belum terkirim disimpan sebagai draf di HP.
+import { arahkan } from '../../layout/arahkan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { tanya } from '../../layout/Tanya'
 import { Link } from 'react-router-dom'
@@ -237,14 +238,17 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
 
   async function simpan(wa: boolean) {
     setGalat(null)
-    if (salahTanggal) return setGalat(salahTanggal)
-    if (status === 'sebagian' && !f.kendala.trim()) { setTab('detail'); return setGalat('Tulis alasan hambatan hari ini') }
+    if (salahTanggal) return arahkan(salahTanggal, '#hr-tanggal')
+    if (status === 'sebagian' && !f.kendala.trim()) { setTab('detail'); return arahkan('Tulis alasan hambatan hari ini', '#hr-kendala') }
     const salah = Object.entries(vol).filter(([, v]) => v.trim() && angka(v) === null)
-    if (salah.length) setTab('progres')
-    if (salah.length) return setGalat(`Volume ${item.find((i) => i.id === salah[0][0])?.uraian ?? ''} tidak terbaca`)
+    if (salah.length) {
+      setTab('progres')
+      return arahkan(`Volume ${item.find((i) => i.id === salah[0][0])?.uraian ?? ''} tidak terbaca`, salah.map(([id]) => `[data-volume="${id}"]`))
+    }
     const kegiatan = item.flatMap((i) => (vol[i.id]?.trim() && Number(angka(vol[i.id])) > 0 ? [{ rab_item_id: i.id, volume: angka(vol[i.id])! }] : []))
     const al = alat.filter((a) => a.nama || a.jumlah)
-    if (al.some((a) => !a.nama.trim() || !/^\d+$/.test(a.jumlah) || Number(a.jumlah) <= 0)) { setTab('detail'); return setGalat('Setiap alat perlu nama dan jumlah') }
+    const alatKurang = alat.flatMap((a, i) => (!a.nama && !a.jumlah ? [] : [...(a.nama.trim() ? [] : [`#hr-a-${i}`]), ...(/^\d+$/.test(a.jumlah) && Number(a.jumlah) > 0 ? [] : [`#hr-aj-${i}`])]))
+    if (alatKurang.length) { setTab('detail'); return arahkan('Setiap alat perlu nama dan jumlah', alatKurang) }
     // Jendela WhatsApp dibuka langsung saat diklik (Safari iPhone memblokir jendela yang dibuka setelah menunggu).
     const w = wa ? window.open('', '_blank') : null
     setProses(true)

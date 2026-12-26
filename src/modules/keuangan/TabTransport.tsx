@@ -1,4 +1,5 @@
 // Transport P2SP: daftar penerima sekaligus transaksi buku kasnya.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { aksiAda } from '../../layout/MenuAksi'
@@ -23,18 +24,18 @@ export function TabTransport({ proyekId, d, boleh, jalankan }: { proyekId: strin
   const orang = (id: string) => d.penerima.filter((p) => p.transport_id === id).length
   const kosong = () => ({ id: crypto.randomUUID() as string, idTrx: crypto.randomUUID() as string, tanggal: hariIniIso(), kegiatan: '', nominal: '', penerima: '', catat: true, kas: 'tunai' as Kas })
   const [f, setF] = useState(kosong)
-  const [galat, setGalat] = useState<string | null>(null)
   const [buka, setBuka] = useState<string | null>(null)
   const kunci = ditutupSampai(d.tutup)
   const penerima = f.penerima.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const [nama, ...j] = x.split(' - '); return { nama: nama.trim(), jabatan: j.join(' - ').trim() } })
   const total = (parseRupiah(f.nominal) ?? 0) * penerima.length
 
   async function simpan() {
-    setGalat(null)
     const n = parseRupiah(f.nominal)
-    if (!f.kegiatan.trim() || !n || !penerima.length) return setGalat('Isi kegiatan, transport per orang, dan minimal satu penerima')
-    if (f.catat && f.tanggal > hariIniIso()) return setGalat('Tanggalnya belum tiba, jadi belum bisa dicatat di buku kas')
-    if (terkunci(f.tanggal, kunci)) return setGalat('Buku bulan itu sudah ditutup')
+    if (!lengkapDulu([!f.tanggal, 'Isi tanggalnya dulu', '#tp-tanggal'],
+      [f.catat && f.tanggal > hariIniIso(), 'Tanggalnya belum tiba, jadi belum bisa dicatat di buku kas', '#tp-tanggal'],
+      [terkunci(f.tanggal, kunci), 'Buku bulan itu sudah ditutup', '#tp-tanggal'],
+      [!f.kegiatan.trim(), 'Isi kegiatan dulu', '#tp-kegiatan'], [!n, 'Isi transport per orang dulu', '#tp-nominal'],
+      [!penerima.length, 'Isi minimal satu penerima, satu per baris', '#tp-penerima']) || !n) return
     const kurang = f.catat ? kekuranganSaldo(d.transaksi, d.pajak, { id: f.idTrx, tanggal: f.tanggal, jenis: 'keluar', kas: f.kas, ke_kas: null, nominal: total }) : 0
     if (kurang > 0 && !await tanyaSaldo(f.kas, kurang)) return
     const ok = await jalankan(() => simpanTransport({ id: f.id, proyek_id: proyekId, tanggal: f.tanggal, kegiatan: f.kegiatan.trim(), nominal_per_orang: n }, penerima,
@@ -61,7 +62,6 @@ export function TabTransport({ proyekId, d, boleh, jalankan }: { proyekId: strin
               <select id="tp-kas" className="input" value={f.kas} onChange={(e) => setF({ ...f, kas: e.target.value as Kas })}><option value="tunai">Kas tunai</option><option value="bank">Bank</option></select>
             </Bidang>
           ) : <div />}
-          {galat && <p className="field-error sm:col-span-3" role="alert">{galat}</p>}
           <div className="sm:col-span-3 flex justify-end">
             <button type="button" className="btn" onClick={() => void simpan()}>Simpan daftar transport</button>
           </div>

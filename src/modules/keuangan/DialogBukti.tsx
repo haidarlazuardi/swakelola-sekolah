@@ -1,4 +1,5 @@
 // Lampiran satu pengeluaran: foto nota/bukti setor, serta tanggal setor dan NTPN tiap pajaknya.
+import { lengkapDulu } from '../../layout/arahkan'
 import { useRef, useState } from 'react'
 import { Dialog } from '../../layout/Dialog'
 import { tanya } from '../../layout/Tanya'
@@ -22,7 +23,7 @@ function BarisSetor({ p, kunci, boleh, simpan }: { p: Pajak; kunci: string | nul
         <Bidang id={`st-tgl-${p.id}`} label="Tanggal setor"><input id={`st-tgl-${p.id}`} type="date" className="input" max={hariIniIso()} disabled={!!p.disetor_pada && terkunci(p.disetor_pada, kunci)} value={tanggal} onChange={(e) => setTanggal(e.target.value)} /></Bidang>
         <Bidang id={`st-ntpn-${p.id}`} label="NTPN (dari bukti setor)"><input id={`st-ntpn-${p.id}`} className="input" maxLength={40} autoCapitalize="characters" value={ntpn} onChange={(e) => setNtpn(e.target.value.toUpperCase())} /></Bidang>
       </div>
-      {boleh && <button type="button" className="btn btn-sm" disabled={!berubah} onClick={() => void simpan({ disetor_pada: tanggal || null, ntpn: ntpn.trim() })}>Simpan setoran</button>}
+      {boleh && <button type="button" className="btn btn-sm" onClick={() => lengkapDulu([!berubah, tanggal ? 'Belum ada yang diubah. Isi tanggal setor atau NTPN dulu.' : 'Isi tanggal setor dulu', `#st-tgl-${p.id}`]) && void simpan({ disetor_pada: tanggal || null, ntpn: ntpn.trim() })}>Simpan setoran</button>}
     </fieldset>
   )
 }

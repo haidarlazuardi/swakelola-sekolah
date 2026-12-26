@@ -1,3 +1,4 @@
+import { lengkapDulu } from '../layout/arahkan'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -32,6 +33,7 @@ export function HalamanMasuk() {
 
   async function kirim(e: FormEvent) {
     e.preventDefault()
+    if (!lengkapDulu([!online, 'Tidak ada koneksi. Sambungkan internet, lalu coba lagi.', '#masuk-putus'], [!email.trim(), 'Isi email dulu', '#email'], [!sandi, 'Isi kata sandi dulu', '#sandi'])) return
     setGalat(null)
     setProses(true)
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: sandi })
@@ -48,7 +50,7 @@ export function HalamanMasuk() {
         </div>
         {pesan && <p className="badge warn" role="status">{pesan}</p>}
         {!online && (
-          <div className="list-row text-sm space-y-2" role="alert">
+          <div id="masuk-putus" className="list-row text-sm space-y-2" role="alert">
             <p>Tidak ada koneksi. Masuk butuh internet.</p>
             <button type="button" className="btn btn-sm" onClick={() => setOnline(navigator.onLine)}>Coba lagi</button>
           </div>
@@ -65,7 +67,7 @@ export function HalamanMasuk() {
             aria-describedby={galat ? 'galat-masuk' : undefined} />
           {galat && <p id="galat-masuk" className="field-error">{galat}</p>}
         </div>
-        <button type="submit" className="btn btn-primary w-full" disabled={proses || !online || !email || !sandi}>
+        <button type="submit" className="btn btn-primary w-full" disabled={proses}>
           {proses ? 'Memproses…' : 'Masuk'}
         </button>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Lupa kata sandi? Minta Team Leader memberi kata sandi sementara yang baru.</p>

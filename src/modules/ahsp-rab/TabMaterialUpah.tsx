@@ -17,6 +17,7 @@ import { DialogMaterial } from './DialogMaterial'
 import { parseSumberDaya } from './excel-core'
 import { cariMirip, CONTOH_NAMA, kategoriTampil, kelompokkanSd, kodeSdBerikut, LABEL_JENIS_SD, perluDirapikan, pilihanKategori, rapikanNama, tebakKategori } from './material-core'
 import { PanelImpor } from './PanelImpor'
+import { lengkapDulu } from '../../layout/arahkan'
 import { PilihKategori } from './PilihKategori'
 import { SudahAda } from './SudahAda'
 import { bacaPersenTkdn } from './tkdn-core'
@@ -41,11 +42,13 @@ export function TabMaterialUpah(p: {
   tahun: number
   /** Kolom TKDN ditampilkan. */
   tkdn?: boolean
+  /** Pencarian yang sudah terisi waktu halaman dibuka dari tautan. */
+  cariAwal?: string
   segarkan: () => Promise<unknown> | void
 }) {
   const toast = useToast()
   const [galat, setGalat] = useState<string | null>(null)
-  const [cari, setCari] = useState('')
+  const [cari, setCari] = useState(p.cariAwal ?? '')
   const [jenis, setJenis] = useState<JenisSumberDaya | 'semua'>('semua')
   const [kategori, setKategori] = useState('')
   const [baru, setBaru] = useState<Baru | null>(null)
@@ -159,10 +162,12 @@ export function TabMaterialUpah(p: {
   }
 
   async function simpanBaru() {
-    if (!baru || mirip.length) return
+    if (!baru) return
     const n = parseRupiah(baru.harga)
-    if (!baru.kode.trim() || !baru.nama.trim() || !baru.satuan.trim() || n === null) return setGalat('Lengkapi kode, uraian, satuan, dan harga')
-    if (kodeAda.some((k) => k.toLowerCase() === baru.kode.trim().toLowerCase())) return setGalat(`Kode ${baru.kode.trim()} sudah dipakai`)
+    if (!lengkapDulu([!baru.kode.trim(), 'Isi kode dulu', '#sd-kode'],
+      [kodeAda.some((k) => k.toLowerCase() === baru.kode.trim().toLowerCase()), `Kode ${baru.kode.trim()} sudah dipakai`, '#sd-kode'],
+      [!baru.nama.trim(), 'Isi uraian dulu', '#sd-nama'], [!baru.satuan.trim(), 'Pilih satuan dulu', '#sd-satuan'], [n === null, 'Isi harga dasar dulu', '#sd-harga'],
+      [mirip.length > 0, 'Sudah ada yang mirip. Periksa dulu, lalu pilih Tetap buat baru bila memang berbeda.', '[aria-label="Item baru"] [role="group"]']) || n === null) return
     setProses(true)
     try {
       const kat = baru.kategori.trim().slice(0, 80)
@@ -244,7 +249,7 @@ export function TabMaterialUpah(p: {
           {mirip.length > 0 && <SudahAda daftar={mirip} label={baru.nama.trim()} onTetapBaru={() => setBaru({ ...baru, tetapBaru: baru.nama.trim() })} />}
           <div className="flex gap-2 justify-end">
             <button type="button" className="btn" onClick={() => setBaru(null)}>Batal</button>
-            <button type="button" className="btn btn-primary" disabled={proses || mirip.length > 0} onClick={() => void simpanBaru()}>{proses ? 'Menyimpan' : 'Simpan item'}</button>
+            <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void simpanBaru()}>{proses ? 'Menyimpan' : 'Simpan item'}</button>
           </div>
         </div>
       )}

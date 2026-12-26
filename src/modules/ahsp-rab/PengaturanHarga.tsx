@@ -1,6 +1,7 @@
 // Daerah, tahun, dan kumpulan analisa resmi yang dipakai RAB satu proyek.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { lengkapDulu } from '../../layout/arahkan'
 import { useDaerahTahun, usePustaka } from './api-pustaka'
 
 export function PengaturanHarga({ boleh, awal, onSimpan, onBatal }: {
@@ -55,8 +56,8 @@ export function PengaturanHarga({ boleh, awal, onSimpan, onBatal }: {
               </select>
             </div>
           )}
-          <button type="button" className="btn btn-primary" disabled={!daerah.trim() || !/^\d{4}$/.test(tahun)}
-            onClick={() => onSimpan(daerah.trim(), Number(tahun), pustakaTerpilih || null)}>Simpan</button>
+          <button type="button" className="btn btn-primary"
+            onClick={() => { if (lengkapDulu([!daerah.trim(), 'Isi daerah harga dasar dulu', '#rab-daerah'], [!/^\d{4}$/.test(tahun), 'Isi tahun harga empat angka, misalnya 2026', '#rab-tahun'])) onSimpan(daerah.trim(), Number(tahun), pustakaTerpilih || null) }}>Simpan</button>
           {onBatal && <button type="button" className="btn" onClick={onBatal}>Batal</button>}
         </div>
       ) : (

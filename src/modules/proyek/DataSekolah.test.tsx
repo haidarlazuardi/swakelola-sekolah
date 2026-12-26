@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
@@ -52,10 +53,11 @@ test('pejabat: enam baris; nama kepala sekolah tidak boleh kosong; galat server 
   const u = userEvent.setup()
   render(<DataSekolah data={data()} bisaUbah onSimpan={onSimpan} />)
   expect(within(screen.getByRole('table', { name: 'Pejabat sekolah' })).getAllByRole('row')).toHaveLength(7)
-  expect(screen.getByRole('button', { name: 'Simpan pejabat' })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: 'Simpan pejabat' }), /Belum ada yang diubah/)
   await u.clear(screen.getByLabelText('Nama Kepala Sekolah'))
   await u.click(screen.getByRole('button', { name: 'Simpan pejabat' }))
   expect(screen.getByText('Nama kepala sekolah wajib diisi')).toBeInTheDocument()
+  expect(screen.getByLabelText('Nama Kepala Sekolah')).toHaveFocus()
   expect(onSimpan).not.toHaveBeenCalled()
   await u.type(screen.getByLabelText('Nama Kepala Sekolah'), 'Nining')
   await u.type(screen.getByLabelText('Nama Bendahara'), 'Sari')

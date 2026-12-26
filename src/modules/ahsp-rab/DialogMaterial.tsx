@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { tanya } from '../../layout/Tanya'
 import type { SumberDaya } from '../../lib/db-types'
 import { angkaRupiah, satuanTampil } from '../../lib/format'
+import { lengkapDulu } from '../../layout/arahkan'
 import { Dialog } from '../../layout/Dialog'
 import { gabungSumberDaya, hapusSumberDaya, ubahSumberDaya, type AhspLengkap } from './api-pustaka'
 import { cariMirip, CONTOH_NAMA, kategoriTampil, LABEL_JENIS_SD, rapikanNama, samaNama } from './material-core'
@@ -43,7 +44,6 @@ export function DialogMaterial(p: {
   const calon = sejenis.filter((s) => samaSatuan(s.satuan, sd.satuan))
   const q = cari.trim().toLowerCase()
   const tampil = q ? calon.filter((s) => s.nama.toLowerCase().includes(q) || s.kode.toLowerCase().includes(q)).slice(0, 8) : cariMirip(sd.nama, sd.jenis, calon, 5)
-  const siap = !!nama.trim() && !!satuan.trim() && !!kategori.trim()
   const berubah = nama !== sd.nama || satuan !== sd.satuan || kategori !== kategoriAwal
   const rp = (id: string) => { const h = p.harga.get(id); return h === undefined ? 'belum ada harga' : `Rp ${angkaRupiah(h)}` }
 
@@ -58,11 +58,15 @@ export function DialogMaterial(p: {
       setProses(false)
     }
   }
-  const simpan = () => jalankan(() => ubahSumberDaya(sd.id, {
+  const siap = () => lengkapDulu(
+    [!nama.trim(), 'Isi uraian dulu', '#um-nama'], [!kategori.trim(), 'Pilih kategori dulu', '#um-kategori'], [!satuan.trim(), 'Pilih satuan dulu', '#um-satuan'],
+    [!berubah, 'Belum ada yang diubah', p.resmi ? '#um-kategori' : '#um-nama'])
+  const simpan = () => siap() && jalankan(() => ubahSumberDaya(sd.id, {
     ...(p.resmi ? {} : { nama: rapikanNama(nama), satuan: satuan.trim() }),
     ...(kategori !== kategoriAwal ? { kategori: kategori.trim() } : {}),
   }), `${rapikanNama(nama)} tersimpan`)
   const hapus = async () => {
+    if (!lengkapDulu([pemakai.length > 0, `Masih dipakai di ${pemakai.length} analisa. Gabungkan dengan yang lain dulu supaya analisanya beralih.`, '#um-gabung'])) return
     if (await tanya(`Hapus ${sd.nama} beserta harga dasarnya di semua daerah dan tahun?`)) void jalankan(() => hapusSumberDaya(sd.id), `${sd.nama} dihapus`)
   }
 
@@ -116,12 +120,11 @@ export function DialogMaterial(p: {
       <div className="flex flex-wrap items-center gap-2">
         {!p.resmi && (
           <>
-            <button type="button" className="btn" aria-expanded={gabung} disabled={proses} onClick={() => { setGabung(!gabung); setTujuan(null) }}>{gabung ? 'Batal gabung' : 'Gabungkan dengan yang lain'}</button>
-            <button type="button" className="btn btn-ghost btn-danger" disabled={proses || pemakai.length > 0} title={pemakai.length ? 'Masih dipakai di analisa' : undefined} onClick={hapus}>Hapus</button>
-            {pemakai.length > 0 && <span className="form-ket">Tidak bisa dihapus karena masih dipakai di analisa.</span>}
+            <button id="um-gabung" type="button" className="btn" aria-expanded={gabung} disabled={proses} onClick={() => { setGabung(!gabung); setTujuan(null) }}>{gabung ? 'Batal gabung' : 'Gabungkan dengan yang lain'}</button>
+            <button type="button" className="btn btn-ghost btn-danger" disabled={proses} onClick={hapus}>Hapus</button>
           </>
         )}
-        {!gabung && <button type="button" className="btn btn-primary ml-auto" disabled={!siap || !berubah || proses} onClick={() => void simpan()}>{proses ? 'Menyimpan' : 'Simpan'}</button>}
+        {!gabung && <button type="button" className="btn btn-primary ml-auto" disabled={proses} onClick={() => void simpan()}>{proses ? 'Menyimpan' : 'Simpan'}</button>}
       </div>
     </Dialog>
   )

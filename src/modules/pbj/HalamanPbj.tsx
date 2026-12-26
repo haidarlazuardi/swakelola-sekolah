@@ -1,4 +1,5 @@
 // Rantai PBJ per pembelian: daftar paket + editor tujuh langkah (perencanaan s.d. bukti bayar).
+import { lengkapDulu } from '../../layout/arahkan'
 import { useMemo, useState, type ReactNode } from 'react'
 import { tanya } from '../../layout/Tanya'
 import { InputRupiah } from '../../layout/InputRupiah'
@@ -23,7 +24,7 @@ import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
 import { hapusPbj, simpanPbj, usePbj } from './api-pbj'
 import {
-  barangUntukLogistik, hargaAkhir, langkahPbj, pbjKosong, penyediaTermurah, totalNego, totalPenawaran, validasiPbj,
+  barangUntukLogistik, hargaAkhir, langkahPbj, pbjKosong, penyediaTermurah, periksaPbj, totalNego, totalPenawaran,
   type KunciLangkah, type Pbj, type PbjItem,
 } from './pbj-core'
 
@@ -172,9 +173,9 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
    * `tetap`: paket baru tidak dibukakan halamannya, karena pengguna sedang menuju halaman lain. */
   async function simpan(o: { paket?: Pbj; sebelum?: () => Promise<unknown>; sesudah?: () => Promise<unknown>; teks?: string; tetap?: boolean } = {}): Promise<boolean> {
     const paket = o.paket ?? p
-    const g = validasiPbj(paket)
-    setGalat(g); setPesan(null)
-    if (g.length) return false
+    const [g, ...lain] = periksaPbj(paket)
+    setGalat([]); setPesan(null)
+    if (!lengkapDulu([!!g, `${g?.pesan}${lain.length ? ` Setelah ini masih ada ${lain.length} isian lain.` : ''}`, g?.tujuan])) return false
     setProses(true)
     try {
       if (o.sebelum) { await o.sebelum(); await qc.invalidateQueries({ queryKey: ['keuangan', p.proyek_id] }) }
@@ -300,7 +301,7 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
           </table>
         </div>
         {boleh && (
-          <button type="button" className="btn btn-sm" onClick={() => setP((s) => ({ ...s, item: [...s.item, { id: crypto.randomUUID(), urutan: s.item.length + 1, nama: '', satuan: '', jumlah: 1, spesifikasi: '', sesuai: null, kondisi_baik: null, harga: [] }] }))}>Tambah barang</button>
+          <button id="pbj-tambah-barang" type="button" className="btn btn-sm" onClick={() => setP((s) => ({ ...s, item: [...s.item, { id: crypto.randomUUID(), urutan: s.item.length + 1, nama: '', satuan: '', jumlah: 1, spesifikasi: '', sesuai: null, kondisi_baik: null, harga: [] }] }))}>Tambah barang</button>
         )}
       </Bagian>
 
@@ -356,7 +357,7 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
           return (
             <div key={i.id} className="flex flex-wrap items-center gap-2 text-sm">
               <label className="grow" htmlFor={`ng-${i.id}`}>Harga nego {i.nama} (penawaran {rp(h?.harga ?? null)})</label>
-              <InputRupiah id={`ng-${i.id}`} className="input w-44" disabled={dis || !h} placeholder="Sama dengan penawaran"
+              <InputRupiah id={`ng-${i.id}`} className="input w-44" disabled={dis} readOnly={!h} onClick={() => lengkapDulu([!h && !dis, `Isi harga penawaran ${i.nama || 'barang ini'} dulu`, `#hg-${p.penyedia_terpilih}-${i.id}`])} placeholder="Sama dengan penawaran"
                 value={h?.harga_nego ?? ''}
                 onChange={(e) => setHarga(i.id, p.penyedia_terpilih!, 'harga_nego', rupiahKetik(e.target.value))} />
               <span className="num w-40 text-right">{rp(hargaAkhir(i, p.penyedia_terpilih!) === null ? null : Math.round(i.jumlah * hargaAkhir(i, p.penyedia_terpilih!)!))}</span>
@@ -398,7 +399,7 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
         <Bidang id="bast-tanggal" label="Tanggal serah terima"><input id="bast-tanggal" type="date" className="input sm:w-56" disabled={dis} value={p.tanggal_bast ?? ''} onChange={(e) => ubah({ tanggal_bast: e.target.value || null })} /></Bidang>
         {untukLogistik.sudah > 0 && <p className="text-sm"><span className="badge ok">{untukLogistik.sudah} barang sudah masuk Logistik</span> <Link to={`/proyek/${p.proyek_id}/logistik`} className="underline">Buka Logistik</Link></p>}
         {boleh && keu && p.tanggal_bast && untukLogistik.belum.length > 0 && (
-          <fieldset className="grup-form space-y-2">
+          <fieldset id="pbj-logistik" className="grup-form space-y-2">
             <legend className="label">Barang yang masuk ke Logistik</legend>
             {untukLogistik.belum.map((i) => (
               <label key={i.id} className="flex items-center gap-2 text-sm min-h-[40px]">
@@ -406,7 +407,7 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
                 <span>{i.nama} · <span className="num">{teksAngka(i.jumlah)}</span> {satuanTampil(i.satuan)}</span>
               </label>
             ))}
-            <button type="button" className="btn btn-sm" disabled={proses || !pilihLogistik.length} onClick={() => void kirimLogistik()}>Masukkan ke Logistik</button>
+            <button type="button" className="btn btn-sm" disabled={proses} onClick={() => lengkapDulu([!pilihLogistik.length, 'Centang barang yang masuk ke Logistik dulu', '#pbj-logistik input', { salahSatu: true }]) && void kirimLogistik()}>Masukkan ke Logistik</button>
           </fieldset>
         )}
       </Bagian>
@@ -433,7 +434,7 @@ function FormPbj({ awal, baru, boleh, rab, keu }: { awal: Pbj; baru: boolean; bo
                   {(['bahan', 'alat', 'operasional', 'lainnya'] as KategoriTrx[]).map((k) => <option key={k} value={k}>{LABEL_KATEGORI_TRX[k]}</option>)}
                 </select></Bidang>
               </div>
-              <button type="button" className="btn btn-sm" disabled={proses || !bayar.tanggal} onClick={() => void catatBayar()}>Catat {rp(nego)} ke Keuangan</button>
+              <button type="button" className="btn btn-sm" disabled={proses} onClick={() => lengkapDulu([!bayar.tanggal, 'Isi tanggal bayar dulu', '#by-tanggal']) && void catatBayar()}>Catat {rp(nego)} ke Keuangan</button>
               <p className="form-ket">Pajak dan kode rekening kuitansinya dilengkapi di Keuangan.</p>
             </fieldset>
           ))}

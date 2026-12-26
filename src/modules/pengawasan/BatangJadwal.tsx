@@ -53,7 +53,7 @@ export function BatangJadwal(p: {
           ) : <span>{nama}</span>}
           {r && kosong.length > 0 && (p.baca
             ? <span className="badge warn">{kosong.length} belum dijadwalkan</span>
-            : <button type="button" className="btn btn-sm" onClick={() => p.onUbah(kosong.map((id) => ({ rab_item_id: id, minggu: minggu.slice(r.awal - 1, r.akhir), porsi: null })))}>Isi {kosong.length} item kosong</button>)}
+            : <button type="button" className="btn btn-sm" data-kosong="" onClick={() => p.onUbah(kosong.map((id) => ({ rab_item_id: id, minggu: minggu.slice(r.awal - 1, r.akhir), porsi: null })))}>Isi {kosong.length} item kosong</button>)}
         </th>
         <td className="num kolom-lebar">{angka(ids.reduce((s, id) => s + (item.get(id)?.bobot ?? 0), 0))}</td>
         {p.longgar && <td className="text-center kolom-lebar">{longgar === undefined ? '—' : longgar === 0 ? <span className="badge bad">Kritis</span> : <span className="num">{longgar} minggu</span>}</td>}
@@ -63,7 +63,7 @@ export function BatangJadwal(p: {
               ? <span key={m} className="petak" style={{ gridColumn: m }} />
               : <button key={m} type="button" className="petak petak-isi" style={{ gridColumn: m }} aria-label={`Jadwalkan ${nama} di minggu ${m}`}
                   onClick={() => p.onUbah(ids.map((id) => ({ rab_item_id: id, minggu: [m], porsi: null })))} />))}
-            {!r && <span className="badge warn petak-kosong">Belum dijadwalkan{p.baca ? '' : ', klik minggunya'}</span>}
+            {!r && <span className="badge warn petak-kosong" data-kosong="">Belum dijadwalkan{p.baca ? '' : ', klik minggunya'}</span>}
             {r && <Batang nama={nama} js={js} nilai={bobotMinggu(ids)} n={n} baca={p.baca} kritis={longgar === 0} onSeret={p.onSeret} onUbah={p.onUbah} />}
           </div>
         </td>

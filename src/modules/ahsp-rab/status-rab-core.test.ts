@@ -1,4 +1,4 @@
-import { belumSiapDicek, hakRab, tahapRab, tanpaVolume } from './status-rab-core'
+import { belumSiapDicek, celahRab, hakRab, tahapRab, tanpaVolume } from './status-rab-core'
 
 test('tahap RAB dari kolom proyek', () => {
   expect(tahapRab({ status_rab: 'draf' })).toBe('draf')
@@ -11,6 +11,20 @@ test('RAB siap dicek bila berisi, semua beranalisa, dan harganya lengkap', () =>
   expect(belumSiapDicek({ jumlahItem: 3, tanpaAnalisa: 2, hargaLengkap: true })).toBe('2 pekerjaan belum punya analisa')
   expect(belumSiapDicek({ jumlahItem: 3, tanpaAnalisa: 0, hargaLengkap: false })).toBe('Masih ada harga dasar yang belum diisi')
   expect(belumSiapDicek({ jumlahItem: 3, tanpaAnalisa: 0, hargaLengkap: true })).toBeNull()
+})
+
+test('celah RAB: bangunan yang dibuka didahulukan, analisa sebelum harga', () => {
+  const item = [{ id: 'a2', menu_id: 'A', urutan: 2 }, { id: 'a1', menu_id: 'A', urutan: 1 }, { id: 'b1', menu_id: 'B', urutan: 1 }]
+  const c = (analisa: string[], harga: string[] = [], dibuka?: string) =>
+    celahRab({ bangunan: ['A', 'B'], dibuka, item, tanpaAnalisa: (i) => analisa.includes(i), hargaKurang: (i) => harga.includes(i) })
+  expect(c([])).toBeNull()
+  expect(c(['a2', 'a1', 'b1'])).toEqual({ jenis: 'analisa', bangunan: 'A', ids: ['a1', 'a2'], jumlah: 3 })
+  expect(c(['a1', 'b1'], [], 'B')).toEqual({ jenis: 'analisa', bangunan: 'B', ids: ['b1'], jumlah: 2 })
+  expect(c(['b1'], ['a1'], 'A')).toMatchObject({ jenis: 'analisa', bangunan: 'B' })
+  expect(c([], ['a1'], 'B')).toEqual({ jenis: 'harga', bangunan: 'A', ids: ['a1'], jumlah: 1 })
+  const kosong = { item: [], tanpaAnalisa: () => false, hargaKurang: () => false }
+  expect(celahRab({ bangunan: [], ...kosong })).toEqual({ jenis: 'bangunan' })
+  expect(celahRab({ bangunan: ['A', 'B'], dibuka: 'B', ...kosong })).toEqual({ jenis: 'item', bangunan: 'B' })
 })
 
 test('hak tiap peran per tahap', () => {

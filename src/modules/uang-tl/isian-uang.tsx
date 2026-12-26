@@ -1,4 +1,5 @@
 // Potongan isian yang dipakai catatan uang dan rencana uang.
+import { lengkapDulu } from '../../layout/arahkan'
 import type { ReactNode } from 'react'
 import { InputRupiah } from '../../layout/InputRupiah'
 import type { Proyek } from '../../lib/db-types'
@@ -33,7 +34,7 @@ export function IsianNominal({ id, nilai, galat, isi }: { id: string; nilai: str
       <div className="flex gap-2">
         <InputRupiah {...atribut(id, galat)} className="input min-w-0 grow" value={nilai} onChange={(e) => isi({ nominal: e.target.value })} />
         {([['Ribu', '000'], ['Juta', '000000']] as const).map(([l, nol]) => (
-          <button key={l} type="button" className="btn shrink-0" disabled={!Number(nilai) || nilai.length + nol.length > 13} aria-label={`Kalikan seribu${l === 'Juta' ? ' ribu' : ''}`} title={`Ketik angkanya, lalu ketuk ${l}`} onClick={() => isi({ nominal: nilai + nol })}>{l}</button>
+          <button key={l} type="button" className="btn shrink-0" disabled={!!Number(nilai) && nilai.length + nol.length > 13} aria-label={`Kalikan seribu${l === 'Juta' ? ' ribu' : ''}`} title={`Ketik angkanya, lalu ketuk ${l}`} onClick={() => { if (lengkapDulu([!Number(nilai), `Ketik angkanya dulu, misalnya 25, lalu ketuk ${l}`, document.getElementById(id)])) isi({ nominal: nilai + nol }) }}>{l}</button>
         ))}
       </div>
     </Isian>

@@ -1,4 +1,5 @@
 // Dokumen keuangan A4. Semua buku dihitung dari transaksi tercatat (anti-tujuan spec: buku tidak dirancang dari RAB).
+import { lengkapDulu } from '../../layout/arahkan'
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { GalatMuat } from '../../layout/GalatMuat'
@@ -335,13 +336,14 @@ export function HalamanCetakMaterial() {
         return (
           <div>
             <div className="no-print flex justify-end mb-2">
-              <button type="button" className="btn btn-sm" disabled={!buku.length} onClick={async () => {
+              <button type="button" className="btn btn-sm" onClick={async () => {
+                if (!lengkapDulu([!buku.length, 'Belum ada mutasi material. Catat dulu di Logistik.', '#material-kosong'])) return
                 const buf = await bukuMaterialKeExcel({ buku, lokasi: d.proyek.kabupaten ?? '', jabatanKepala: `Kepala ${d.proyek.nama_sekolah}`,
                   pejabat: { kepala_sekolah: cari('kepala_sekolah')?.nama, nip_kepala: cari('kepala_sekolah')?.nip, pelaksana: cari('pelaksana')?.nama, sekretaris: cari('sekretaris')?.nama } })
                 unduhBuffer(buf, namaFileDokumen('Buku Material', d.proyek.nama_sekolah).replace(/\.pdf$/, '.xlsx'))
               }}>Unduh Excel</button>
             </div>
-            {!buku.length && <p>Belum ada mutasi material.</p>}
+            {!buku.length && <p id="material-kosong">Belum ada mutasi material. <Link className="no-print underline" to={`/proyek/${d.proyek.id}/logistik`}>Catat di Logistik</Link></p>}
             {buku.map((b, i) => (
               <div key={b.kunci} style={i ? { breakBefore: 'page' } : undefined}>
                 <KopSekolah proyek={d.proyek} />

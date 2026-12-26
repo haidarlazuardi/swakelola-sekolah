@@ -1,5 +1,6 @@
 // Smart Gallery ala RumpakaSupervisor: panel samping berisi grup (minggu proyek, grup sendiri) dan tujuan kirim; foto
 // bisa dipilih banyak atau diseret ke laporan harian, laporan mingguan, grup, atau backup volume.
+import { arahkan, lengkapDulu } from '../../layout/arahkan'
 import { useState, type DragEvent, type ReactNode } from 'react'
 import { simpanCco } from '../cco/api-cco'
 import { nomorCco } from '../cco/cco-core'
@@ -138,8 +139,8 @@ export function GaleriPintar(p: {
             <p className="form-ket">Seret foto ke sini, atau centang lalu tap tujuannya.</p>
             {/* Satu tujuan per baris, berbentuk kotak tujuan seret (tidak lagi mengalir dua per baris) */}
             {TUJUAN.map((t) => (
-              <button key={t.jenis} type="button" className="btn btn-sm zona-kirim" onClick={() => kirimKe(t.jenis, terpilih)}
-                disabled={!terpilih.length && !seret} {...target((ids) => kirimKe(t.jenis, ids))}>{t.teks}</button>
+              <button key={t.jenis} type="button" className="btn btn-sm zona-kirim" onClick={() => { if (lengkapDulu([!terpilih.length, 'Centang dulu fotonya, lalu klik lagi tujuannya', '[aria-label^="Pilih foto "]', { salahSatu: true }])) kirimKe(t.jenis, terpilih) }}
+                {...target((ids) => kirimKe(t.jenis, ids))}>{t.teks}</button>
             ))}
           </div>
         )}
@@ -269,7 +270,7 @@ function DialogTujuan(p: {
     judul = `Masukkan ${n} foto ke grup`
     const buat = () => {
       const nama = namaBaru.trim()
-      if (!nama) return setGalat('Tulis nama grup baru')
+      if (!nama) return arahkan('Tulis nama grup baru dulu', '#gp-baru')
       void p.jalankan(async () => { await masukGrup(p.proyekId, await buatGrup(p.proyekId, nama), ids) }, `${n} foto masuk grup ${nama}.`)
     }
     isi = (

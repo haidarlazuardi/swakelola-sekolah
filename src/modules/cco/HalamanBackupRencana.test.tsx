@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -62,7 +63,7 @@ test('mengosongkan rumus membuat volume di RAB menjadi 0', async () => {
   expect(api.simpanBackup).toHaveBeenCalledWith('p1', item.id, 'rencana', [{ label: 'B1', rumus: '0', qty: 0, p: null, l: null, t: null, koef: null }])
 })
 
-test('data lama per segmen tampil sebagai satu baris rumus per segmen', () => {
+test('data lama per segmen tampil sebagai satu baris rumus per segmen', async () => {
   segmen.data = [
     { id: 's1', rab_item_id: item.id, jenis: 'rencana', urutan: 1, label: 'A', qty: 1, p: 10, l: 3, t: null, koef: null },
     { id: 's2', rab_item_id: item.id, jenis: 'rencana', urutan: 2, label: 'B', qty: 2, p: 1.5, l: null, t: null, koef: null },
@@ -70,7 +71,8 @@ test('data lama per segmen tampil sebagai satu baris rumus per segmen', () => {
   tampil()
   expect(screen.getByLabelText(`Perhitungan ${item.uraian}`)).toHaveValue('1 × 10 × 3')
   expect(screen.getByLabelText(`Perhitungan 2 ${item.uraian}`)).toHaveValue('2 × 1,5')
-  expect(screen.getByRole('button', { name: /Simpan perubahan \(0 item\)/ })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: /Simpan perubahan \(0 item\)/ }), /Belum ada yang diubah/)
+  expect(api.simpanBackup).not.toHaveBeenCalled()
 })
 
 test('RAB disahkan: hanya baca', () => {
@@ -110,7 +112,8 @@ test('menambah baris kosong belum dianggap perubahan; baris tambahan bisa dihapu
   segmen.data = [{ id: 's1', rab_item_id: item.id, jenis: 'rencana', urutan: 1, label: '', qty: 20, p: null, l: null, t: null, koef: null, rumus: '4 × 5' }]
   tampil()
   await userEvent.click(screen.getByRole('button', { name: `Tambah baris perhitungan ${item.uraian}` }))
-  expect(screen.getByRole('button', { name: /Simpan perubahan/ })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: /Simpan perubahan/ }), /Belum ada yang diubah/, () => screen.getByLabelText(`Perhitungan ${item.uraian}`))
+  expect(api.simpanBackup).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('button', { name: `Hapus baris perhitungan 2 ${item.uraian}` }))
   expect(screen.queryByLabelText(`Perhitungan 2 ${item.uraian}`)).toBeNull()
 })
@@ -142,7 +145,8 @@ test('nama baris: terisi otomatis, bisa diganti, baris berikutnya melanjutkan na
   tampil()
   const nama = screen.getByLabelText(`Nama baris ${item.uraian}`)
   expect(nama).toHaveValue('B1')
-  expect(screen.getByRole('button', { name: /Simpan perubahan/ })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: /Simpan perubahan/ }), /Belum ada yang diubah/, () => screen.getByLabelText(`Perhitungan ${item.uraian}`))
+  expect(api.simpanBackup).not.toHaveBeenCalled()
   await userEvent.clear(nama)
   await userEvent.type(nama, 'L1')
   await userEvent.click(screen.getByRole('button', { name: `Tambah baris perhitungan ${item.uraian}` }))
@@ -171,12 +175,13 @@ test('keterangan: disimpan sendiri tanpa menyentuh hitungan; kolomnya tidak tamp
   } finally { delete i.keterangan_volume }
 })
 
-test('volume dari impor Excel tampil sebagai perhitungan awal dan belum dianggap perubahan; tidak ada kolom deviasi', () => {
+test('volume dari impor Excel tampil sebagai perhitungan awal dan belum dianggap perubahan; tidak ada kolom deviasi', async () => {
   item.volume = '12.5'
   tampil()
   expect(screen.getByLabelText(`Perhitungan ${item.uraian}`)).toHaveValue('12,5')
   expect(screen.getByTestId('vol-backup')).toHaveTextContent('12,5')
-  expect(screen.getByRole('button', { name: /Simpan perubahan/ })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: /Simpan perubahan/ }), /Belum ada yang diubah/, () => screen.getByLabelText(`Perhitungan ${item.uraian}`))
+  expect(api.simpanBackup).not.toHaveBeenCalled()
   expect(screen.queryByRole('columnheader', { name: /Deviasi|Volume RAB/ })).toBeNull()
 })
 

@@ -1056,3 +1056,15 @@ button.kartu-orang-isi:focus-visible, .chip-lepas:focus-visible { outline: 2px s
   .bagan-orang > li:not(:last-child)::after { display: none; }
   .bagan-cabang .simpul-peran { padding: 8px 4px; }
 }
+
+/* Pengarah isian (src/layout/arahkan.ts): isian yang kurang disorot, balonnya menyebut apa yang perlu dilakukan */
+[data-perlu] { outline: 2px solid var(--warning) !important; outline-offset: 2px; animation: denyut-perlu 1.1s ease-in-out 3; }
+td[data-perlu], tr[data-perlu], .sel[data-perlu], td [data-perlu].input { outline-offset: -2px; }
+td[data-perlu], .sel[data-perlu] { background: var(--mild-bg); }
+@keyframes denyut-perlu { 50% { box-shadow: 0 0 0 7px var(--mild-border); } }
+.balon-arahan { position: fixed; z-index: 65; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: max-content; max-width: min(340px, calc(100vw - 16px)); padding: 10px 12px; background: var(--bg-surface-solid); color: var(--text-primary); border: 1px solid var(--warning); border-radius: var(--radius-card); box-shadow: var(--shadow-dock); font-size: 13px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.balon-arahan::before { content: ''; position: absolute; top: -6px; left: var(--panah, 16px); width: 10px; height: 10px; background: inherit; border: solid var(--warning); border-width: 1px 0 0 1px; transform: rotate(45deg); }
+.balon-arahan.is-atas::before { top: auto; bottom: -6px; border-width: 0 1px 1px 0; }
+.balon-arahan.is-bawah { left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); }
+.balon-arahan.is-bawah::before { display: none; }
+@media (prefers-reduced-motion: reduce) { [data-perlu] { animation: none; } }

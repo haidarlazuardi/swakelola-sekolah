@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -67,7 +68,7 @@ test('tanda tangan bawaan: Petugas Survei (perencana), Kepala Sekolah, Dinas; di
   expect(screen.getByText('Ir. Perencana')).toBeInTheDocument()
   expect(screen.getByText('Bu Kepala')).toBeInTheDocument()
   const panel = await bukaPanel()
-  expect(panel.getByRole('button', { name: 'Simpan' })).toBeDisabled()
+  await harusMengarahkan(panel.getByRole('button', { name: 'Simpan' }), /Belum ada yang diubah/, () => panel.getByLabelText('Orang kolom 1'))
   await userEvent.selectOptions(panel.getByLabelText('Orang kolom 3'), 'daftar:t1')
   expect(screen.getByText('Drs. Dinas')).toBeInTheDocument()
   expect(screen.getByText('NIP. 1965')).toBeInTheDocument()
@@ -93,8 +94,7 @@ test('susunan tersimpan versi lama tetap terbaca; jabatan kosong ditolak; tutup 
   expect(screen.getByText('Pak Saksi')).toBeInTheDocument()
   const panel = await bukaPanel()
   await userEvent.click(panel.getByRole('button', { name: 'Tambah kolom' }))
-  await userEvent.click(panel.getByRole('button', { name: 'Simpan' }))
-  expect(panel.getByRole('alert')).toHaveTextContent('Jabatan kolom 3 belum diisi.')
+  await harusMengarahkan(panel.getByRole('button', { name: 'Simpan' }), 'Isi jabatan kolom 3 dulu', () => panel.getByLabelText('Jabatan kolom 3'))
   expect(apiTtd.simpanTtdDokumen).not.toHaveBeenCalled()
   await userEvent.click(panel.getByRole('button', { name: 'Tutup Atur TTD' }))
   await userEvent.click(panel.getByRole('button', { name: 'Buang' }))

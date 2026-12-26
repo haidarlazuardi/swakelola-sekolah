@@ -1,6 +1,7 @@
 // Backup volume RAB (Perencana): kolom "Perhitungan" per item, diketik seperti rumus Excel (6,97 × 8,12 + 0,232 × 3,335),
 // bisa beberapa baris dan bisa memakai koefisien besi. Begitu disimpan, volume item RAB = jumlah semua barisnya. Tanpa foto.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { arahkan } from '../../layout/arahkan'
 import { tanya } from '../../layout/Tanya'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -71,7 +72,14 @@ export function HalamanBackupRencana() {
     if (salah) {
       const it = items.find((i) => i.id === salah)
       if (it) keTab(it.menu_id)
-      setPesan({ ok: false, teks: `Perhitungan "${it?.uraian ?? ''}" belum benar. Periksa isian yang ditandai.` })
+      setPesan(null)
+      arahkan(`Perhitungan "${it?.uraian ?? ''}" belum benar. Perbaiki isian ini dulu.`, '.lembar-backup [aria-invalid="true"]')
+      return false
+    }
+    if (!kotor.length) {
+      setPesan(null)
+      if (tampil.some((x) => x.baris.jenis === 'item')) arahkan('Belum ada yang diubah. Isi perhitungan volumenya di sini dulu.', `[data-hitung="${kosongPertama ?? tampil.find((x) => x.baris.jenis === 'item')!.baris.id}|0"]`)
+      else arahkan('Belum ada pekerjaan di bangunan ini. Tambahkan dulu di RAB.', '#bk-ke-rab')
       return false
     }
     setProses(true); setPesan(null)
@@ -120,6 +128,7 @@ export function HalamanBackupRencana() {
   const terisi = (itemId: string) => barisItem(itemId).some(barisTerisi)
   const kurang = new Map<string, number>()
   for (const i of items) if (!terisi(i.id)) kurang.set(i.menu_id, (kurang.get(i.menu_id) ?? 0) + 1)
+  const kosongPertama = tampil.find((x) => x.baris.jenis === 'item' && !terisi(x.baris.id))?.baris.id
   const kolom = adaKet ? 9 : 8
   // Satu baris yang bisa dipilih = satu baris hitungan: "<id item>|<urutan>"
   const isiHitung = (itemId: string) => { const b = barisItem(itemId); return b.length ? b : [BARIS_KOSONG] }
@@ -136,9 +145,9 @@ export function HalamanBackupRencana() {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-lg font-semibold mr-auto">Backup volume RAB</h1>
         <p className="form-ket w-full order-last">Digunakan untuk: mengisi volume semua pekerjaan di RAB, dengan rumus seperti lembar perhitungan volume di Excel.</p>
-        <Link to={`/proyek/${proyekId}/rab${dibuka ? `?tab=${dibuka.id}` : ''}`} className="btn btn-sm">Ke RAB</Link>
+        <Link to={`/proyek/${proyekId}/rab${dibuka ? `?tab=${dibuka.id}` : ''}`} id="bk-ke-rab" className="btn btn-sm">Ke RAB</Link>
         {boleh && (
-          <button type="button" className="btn btn-primary btn-sm" disabled={!kotor.length || proses} onClick={() => void simpan()}>
+          <button type="button" className="btn btn-primary btn-sm" disabled={proses} onClick={() => void simpan()}>
             {proses ? 'Menyimpan…' : `Simpan perubahan (${kotor.length} item)`}
           </button>
         )}

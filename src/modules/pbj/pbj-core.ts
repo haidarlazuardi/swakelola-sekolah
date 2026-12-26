@@ -91,31 +91,41 @@ const URUT_TANGGAL: { kunci: keyof Pbj; label: string }[] = [
 ]
 const awalKapital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-export function validasiPbj(p: Pbj): string[] {
-  const g: string[] = []
-  if (!p.kategori.trim()) g.push('Kategori barang/jasa wajib diisi.')
-  if (!p.tanggal_perencanaan) g.push('Tanggal perencanaan wajib diisi.')
-  if (!p.item.length) g.push('Tambahkan minimal satu barang/jasa.')
-  for (const i of p.item) {
-    if (!i.nama.trim()) g.push('Nama barang/jasa wajib diisi.')
-    if (!(i.jumlah > 0)) g.push(`Jumlah "${i.nama}" harus lebih dari 0.`)
-    if (i.harga.some((h) => h.harga < 0 || (h.harga_nego ?? 0) < 0)) g.push(`Harga "${i.nama}" tidak boleh negatif.`)
-  }
-  if (p.penyedia.some((s) => !s.nama.trim())) g.push('Nama penyedia wajib diisi.')
+/** Letak isian tanggal di halaman PBJ. */
+const ISIAN_TANGGAL: Partial<Record<keyof Pbj, string>> = {
+  tanggal_perencanaan: '#pbj-tanggal', tanggal_negosiasi: '#ng-tanggal', tanggal_pemesanan: '#ps-tanggal', tanggal_pemeriksaan: '#pr-tanggal', tanggal_bast: '#bast-tanggal',
+}
+export interface GalatPbj { pesan: string; tujuan: string }
+/** Kesalahan paket beserta isian yang perlu diperbaiki, urut dari atas halaman. */
+export function periksaPbj(p: Pbj): GalatPbj[] {
+  const g: GalatPbj[] = []
+  const tambah = (pesan: string, tujuan: string) => { if (!g.some((x) => x.pesan === pesan)) g.push({ pesan, tujuan }) }
+  if (!p.kategori.trim()) tambah('Kategori barang/jasa wajib diisi.', '#pbj-kategori')
+  if (!p.tanggal_perencanaan) tambah('Tanggal perencanaan wajib diisi.', '#pbj-tanggal')
+  if (!p.item.length) tambah('Tambahkan minimal satu barang/jasa.', '#pbj-tambah-barang')
+  p.item.forEach((i, n) => {
+    if (!i.nama.trim()) tambah('Nama barang/jasa wajib diisi.', `[aria-label="Nama barang ${n + 1}"]`)
+    if (!(i.jumlah > 0)) tambah(`Jumlah "${i.nama}" harus lebih dari 0.`, `[aria-label="Jumlah barang ${n + 1}"]`)
+    const minus = i.harga.find((h) => h.harga < 0 || (h.harga_nego ?? 0) < 0)
+    if (minus) tambah(`Harga "${i.nama}" tidak boleh negatif.`, minus.harga < 0 ? `#hg-${minus.penyedia_id}-${i.id}` : `#ng-${i.id}`)
+  })
   const nama = p.penyedia.map((s) => s.nama.trim().toLowerCase())
-  if (new Set(nama).size !== nama.length) g.push('Nama penyedia tidak boleh sama.')
-  if (p.penyedia_terpilih && !p.penyedia.some((s) => s.id === p.penyedia_terpilih)) g.push('Penyedia terpilih tidak ada di daftar penyedia.')
+  if (nama.includes('')) tambah('Nama penyedia wajib diisi.', `#py-nama-${nama.indexOf('')}`)
+  const kembar = nama.findIndex((x, n) => nama.indexOf(x) !== n)
+  if (kembar >= 0) tambah('Nama penyedia tidak boleh sama.', `#py-nama-${kembar}`)
+  if (p.penyedia_terpilih && !p.penyedia.some((s) => s.id === p.penyedia_terpilih)) tambah('Penyedia terpilih tidak ada di daftar penyedia.', '#ng-pilih')
   // tanggal tiap langkah tidak boleh sebelum langkah terisi mana pun sebelumnya
   for (let k = 1; k < URUT_TANGGAL.length; k++) {
     const t = p[URUT_TANGGAL[k].kunci] as string | null
     if (!t) continue
     for (let j = k - 1; j >= 0; j--) {
       const s = p[URUT_TANGGAL[j].kunci] as string | null
-      if (s && t < s) { g.push(`${awalKapital(URUT_TANGGAL[k].label)} tidak boleh sebelum ${URUT_TANGGAL[j].label}.`); break }
+      if (s && t < s) { tambah(`${awalKapital(URUT_TANGGAL[k].label)} tidak boleh sebelum ${URUT_TANGGAL[j].label}.`, ISIAN_TANGGAL[URUT_TANGGAL[k].kunci] ?? '#pbj-tanggal'); break }
     }
   }
-  return [...new Set(g)]
+  return g
 }
+export const validasiPbj = (p: Pbj): string[] => periksaPbj(p).map((x) => x.pesan)
 
 /** Barang paket yang layak masuk Logistik: lolos pemeriksaan dan belum pernah dicatat dari paket ini (dicocokkan nama + satuan). */
 export function barangUntukLogistik(p: Pbj, mutasi: { pbj_id?: string | null; nama: string; satuan: string }[]) {

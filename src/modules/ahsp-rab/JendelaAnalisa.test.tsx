@@ -1,3 +1,4 @@
+import { harusMengarahkan } from '../../test-arahan'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -58,7 +59,8 @@ test('bahan yang belum ada disimpan dulu dengan kode SDK, lalu dipakai analisany
   await userEvent.type(screen.getByLabelText('Koefisien Sekrup GRC'), '8')
   // Harga dasar bahan baru wajib diisi
   expect(screen.getByText('Isi harga dasarnya')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Simpan dan pakai di RAB' })).toBeDisabled()
+  await harusMengarahkan(screen.getByRole('button', { name: 'Simpan dan pakai di RAB' }), 'Isi harga dasarnya dulu', () => screen.getByLabelText('Harga dasar Sekrup GRC'))
+  expect(onSimpan).not.toHaveBeenCalled()
   await userEvent.type(screen.getByLabelText('Harga dasar Sekrup GRC'), '300')
   await simpan()
   await waitFor(() => expect(onSimpan).toHaveBeenCalled())
@@ -106,11 +108,10 @@ test('material baru yang mirip dengan yang ada: ditawari yang ada, dan belum bis
   await userEvent.type(screen.getByLabelText('Koefisien semen'), '2')
   await userEvent.type(screen.getByLabelText('Harga dasar semen'), '1400')
   const tombol = screen.getByRole('button', { name: 'Simpan dan pakai di RAB' })
-  expect(tombol).toBeDisabled()
+  await harusMengarahkan(tombol, /Sudah ada yang mirip/)
   await userEvent.click(screen.getByRole('button', { name: 'Tetap buat baru' }))
-  expect(tombol).toBeEnabled()
   await userEvent.type(screen.getByLabelText('Nama material baru'), ' portlan')
-  expect(tombol).toBeDisabled()
+  await harusMengarahkan(tombol, /Sudah ada yang mirip/)
   await userEvent.click(screen.getByRole('button', { name: 'Semen Portland (kg)' }))
   expect(screen.getByLabelText('Koefisien Semen Portland')).toHaveValue('2')
   expect(screen.getByTestId('analisa-D')).toHaveTextContent('3.000,00')

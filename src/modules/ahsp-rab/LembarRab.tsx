@@ -316,7 +316,7 @@ export function LembarRab({ hidup, bangunan, hasil, bolehUbah, dariBackup, semua
           <Link ref={pasang(sel(b.id, 'volume'))} to={`/proyek/${proyekId}/rab/backup?tab=${bangunan}#${b.id}`} className="sel" aria-label={`Volume ${b.uraian} dari backup volume`}
             title="Volume diisi di backup volume, klik untuk membukanya" onKeyDown={tombolSel(b.id, 'volume')}>{vol}</Link>
         </td>
-        <td className="p-0">
+        <td className="p-0" data-harga={b.id}>
           {bolehUbah || b.ahsp_id ? (
             <button type="button" ref={pasang(sel(b.id, 'harga'))} className="sel sel-harga" aria-label={`Harga satuan ${b.uraian}`} aria-haspopup="dialog" aria-expanded={pilih === b.id}
               title={bolehUbah ? 'Pilih analisa atau ketik harga lumpsum' : 'Lihat rincian analisa'} onClick={() => (bolehUbah ? setPilih(b.id) : setRincian(b.id))} onKeyDown={tombolSel(b.id, 'harga')}>
@@ -503,7 +503,7 @@ function BarisKosong(p: {
       </td>
       {p.kode && <td />}
       <td className="p-0 kiri">
-        <input ref={(e) => { isian.current = e; p.pasang(e) }} className="sel sel-isian kiri" style={jenis === 'sub' ? { paddingLeft: 'calc(1.25rem + 10px)' } : undefined} aria-label={`Uraian ${p.label}`} autoComplete="off" value={teks} onChange={(e) => setTeks(e.target.value)}
+        <input ref={(e) => { isian.current = e; p.pasang(e) }} className="sel sel-isian kiri" style={jenis === 'sub' ? { paddingLeft: 'calc(1.25rem + 10px)' } : undefined} aria-label={`Uraian ${p.label}`} data-baris-baru={p.sela ? undefined : ''} autoComplete="off" value={teks} onChange={(e) => setTeks(e.target.value)}
           placeholder={jenis === 'item' ? p.placeholder : `Ketik nama ${nama}, ${CONTOH[jenis]}`}
           onPaste={(e) => { if (p.onTempel(e)) setTeks('') }}
           onKeyDown={(e) => {

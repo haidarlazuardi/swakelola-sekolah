@@ -1,4 +1,6 @@
 // Tab Transaksi: catat, cari, dan lengkapi bukti setiap transaksi buku kas.
+import { lengkapDulu } from '../../layout/arahkan'
+import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { aksiAda } from '../../layout/MenuAksi'
@@ -36,7 +38,6 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
   const panduan = usePanduan()
   const [proses, setProses] = useState(false)
   const [pajak, setPajak] = useState<{ jenis: JenisPajak; nominal: string; disetor_pada?: string | null; ntpn?: string }[]>([])
-  const [galat, setGalat] = useState<string | null>(null)
   /** Isi form saat dibuka lewat Ubah; pembanding untuk "ada isian yang belum disimpan". */
   const [asli, setAsli] = useState('')
   /** Transaksi yang dibuka lewat Ubah dan sudah punya data kuitansi: lipatannya langsung terbuka. */
@@ -67,19 +68,21 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
   const sedangUbah = d.transaksi.some((t) => t.id === f.id)
   const kotor = asli ? JSON.stringify([f, pajak]) !== asli : !!(f.uraian.trim() || f.penerima.trim() || f.nominal.trim() || pajak.length)
   usePenjagaKeluar(kotor, { simpan: () => simpan() })
-  const kosongkan = (tanggal = hariIniIso()) => { setF({ ...kosong(), tanggal }); setPajak([]); setAsli(''); setAdaKuitansi(false); setGalat(null); setGalatNomor(null) }
+  const kosongkan = (tanggal = hariIniIso()) => { setF({ ...kosong(), tanggal }); setPajak([]); setAsli(''); setAdaKuitansi(false); setGalatNomor(null) }
 
   async function simpan(): Promise<boolean> {
-    setGalat(null); setGalatNomor(null)
+    setGalatNomor(null)
     const n = parseRupiah(f.nominal)
-    if (!f.uraian.trim() || !n || n <= 0) { setGalat('Isi uraian dan nominal'); return false }
-    if (f.tanggal > hariIniIso()) { setGalat('Tanggal transaksi belum tiba. Buku kas hanya berisi transaksi yang sudah terjadi.'); return false }
-    if (terkunci(f.tanggal, kunci)) { setGalat(`Buku sampai ${formatTanggal(kunci!)} sudah ditutup. Pilih tanggal sesudahnya.`); return false }
+    if (!lengkapDulu([!f.tanggal, 'Isi tanggal transaksi dulu', '#tr-tanggal'],
+      [f.tanggal > hariIniIso(), 'Tanggal transaksi belum tiba. Buku kas hanya berisi transaksi yang sudah terjadi.', '#tr-tanggal'],
+      [terkunci(f.tanggal, kunci), `Buku sampai ${kunci ? formatTanggal(kunci) : ''} sudah ditutup. Pilih tanggal sesudahnya.`, '#tr-tanggal'],
+      [f.jenis === 'pindah' && f.ke_kas === f.kas, 'Kas tujuan harus berbeda dengan kas asal', '#tr-ke'],
+      [!f.uraian.trim(), 'Isi uraian dulu', '#tr-uraian'], [!n || n <= 0, 'Isi nominal dulu', '#tr-nominal']) || !n) return false
     const pemakai = f.jenis === 'keluar' ? pemakaiNomor(d.transaksi, f.id, f.nomor_bukti) : undefined
-    if (pemakai) { setGalatNomor(`Sudah dipakai untuk "${pemakai.uraian}"`); return false }
+    if (pemakai) { flushSync(() => setGalatNomor(`Sudah dipakai untuk "${pemakai.uraian}"`)); document.getElementById('tr-bukti')?.focus(); return false }
     const pj = pajak.map((p) => ({ jenis: p.jenis, nominal: parseRupiah(p.nominal) ?? 0, disetor_pada: p.disetor_pada ?? null, ...(p.ntpn ? { ntpn: p.ntpn } : {}) }))
-    if (pj.some((p) => p.nominal <= 0)) { setGalat('Nominal pajak harus diisi'); return false }
-    if (f.jenis === 'pindah' && f.ke_kas === f.kas) { setGalat('Kas tujuan harus berbeda dengan kas asal'); return false }
+    const pajakKosong = pj.findIndex((p) => p.nominal <= 0)
+    if (!lengkapDulu([f.jenis === 'keluar' && pajakKosong >= 0, 'Nominal pajak harus diisi', `#tr-pjn-${pajakKosong}`])) return false
     const kurang = kekuranganSaldo(d.transaksi, d.pajak, { id: f.id, tanggal: f.tanggal, jenis: f.jenis, kas: f.kas, ke_kas: f.jenis === 'pindah' ? f.ke_kas : null, nominal: n }, f.jenis === 'keluar' ? pj : [])
     if (kurang > 0 && !await tanyaSaldo(f.kas, kurang)) return false
     setProses(true)
@@ -108,7 +111,7 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
       uraian: t.uraian, penerima: t.penerima, nominal: t.nominal.toLocaleString('id-ID'), nomor_bukti: t.nomor_bukti,
       kode_rekening: t.kode_rekening ?? '', kode_kegiatan: t.kode_kegiatan ?? '', penerima_wakil: t.penerima_wakil ?? '', penerima_jabatan: t.penerima_jabatan ?? '' }
     const pj = d.pajak.filter((p) => p.transaksi_id === t.id).map((p) => ({ jenis: p.jenis, nominal: p.nominal.toLocaleString('id-ID'), disetor_pada: p.disetor_pada, ...(p.ntpn ? { ntpn: p.ntpn } : {}) }))
-    setF(isi); setPajak(pj); setAsli(JSON.stringify([isi, pj])); setAdaKuitansi(!!(isi.kode_rekening || isi.kode_kegiatan || isi.penerima_wakil || isi.penerima_jabatan)); setGalat(null); setGalatNomor(null)
+    setF(isi); setPajak(pj); setAsli(JSON.stringify([isi, pj])); setAdaKuitansi(!!(isi.kode_rekening || isi.kode_kegiatan || isi.penerima_wakil || isi.penerima_jabatan)); setGalatNomor(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -198,7 +201,6 @@ export function TabTransaksi({ proyekId, d, boleh, jalankan, segarkan, fokus, le
               <button type="button" className="btn btn-sm" onClick={() => setPajak([...pajak, { jenis: 'pph22', nominal: '' }])}>Tambah pajak dipungut</button>
             </div>
           )}
-          {galat && <p className="field-error" role="alert">{galat}</p>}
           <div className="flex justify-end gap-2">
             {sedangUbah && <button type="button" className="btn" onClick={() => kosongkan()}>Batal</button>}
             <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void simpan()}>{proses ? 'Menyimpan…' : 'Simpan transaksi'}</button>
