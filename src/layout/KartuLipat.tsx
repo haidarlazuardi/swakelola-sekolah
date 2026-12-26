@@ -14,7 +14,9 @@ export function useLipat(kunci: string) {
   return { lipat, atur, idIsi, kelas: `card panel${lipat ? ' is-lipat' : ''}` }
 }
 
-export function JudulLipat({ judul, l }: { judul: string; l: ReturnType<typeof useLipat> }) {
+export type Lipat = ReturnType<typeof useLipat>
+
+export function JudulLipat({ judul, l }: { judul: string; l: Lipat }) {
   return (
     <h2 className="font-semibold">
       <button type="button" className="judul-lipat" aria-expanded={!l.lipat} aria-controls={l.idIsi} onClick={() => l.atur(!l.lipat)}>

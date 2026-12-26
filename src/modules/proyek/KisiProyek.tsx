@@ -16,7 +16,7 @@ import { arsipkanProyek } from './api'
 import { geserUrutan, keUjung } from './urutan-core'
 import type { useUrutanProyek } from './useUrutanProyek'
 
-export function KisiProyek({ proyek, urutSemua, urutan, penugasan, persiapan }: {
+export function KisiProyek({ proyek, urutSemua, urutan, penugasan, persiapan, ringkas, onRingkas }: {
   /** Yang sedang tampil, sudah urut dan tersaring. */
   proyek: Proyek[]
   /** Id semua proyek menurut urutan sekarang, termasuk yang tersaring keluar. */
@@ -24,6 +24,9 @@ export function KisiProyek({ proyek, urutSemua, urutan, penugasan, persiapan }: 
   urutan: ReturnType<typeof useUrutanProyek>
   penugasan: Map<string, Jabatan[]>
   persiapan: (id: string) => string[]
+  /** Kartu hanya menampilkan nama, realisasi, dan jumlah catatan. */
+  ringkas: boolean
+  onRingkas: (v: boolean) => void
 }) {
   const { pengguna } = useSesi()
   const tl = !!pengguna?.team_leader
@@ -98,7 +101,7 @@ export function KisiProyek({ proyek, urutSemua, urutan, penugasan, persiapan }: 
         onDragOver={(e: DragEvent) => { if (!tujuan) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (atas !== p.id) setAtas(p.id) }}
         onDragLeave={(e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAtas((x) => (x === p.id ? null : x)) }}
         onDrop={(e: DragEvent) => { if (!tujuan) return; e.preventDefault(); simpan(geserUrutan(urutSemua, seret.ids, p.id, sesudah), seret.ids); lepas() }}>
-        <KartuRingkasanProyek proyek={p} tanda={persiapan(p.id)} centang={t.centangan(p.id)} />
+        <KartuRingkasanProyek proyek={p} tanda={persiapan(p.id)} centang={t.centangan(p.id)} ringkas={ringkas} />
       </div>
     )
   }
@@ -106,6 +109,10 @@ export function KisiProyek({ proyek, urutSemua, urutan, penugasan, persiapan }: 
     <>
       {proyek.length > 0 && <div className="flex flex-wrap items-center gap-2">
         <p className="form-ket mr-auto"><span className="ket-tetikus">Seret kartu untuk mengatur urutan, klik kanan untuk pilihan lain.</span><span className="ket-sentuh">Tekan lama kartu untuk mengatur atau memindahkannya.</span></p>
+        <div className="flex items-center gap-2">
+          <button type="button" role="switch" aria-checked={ringkas} aria-labelledby="dp-ringkas" className={`saklar${ringkas ? ' is-on' : ''}`} onClick={() => onRingkas(!ringkas)}><span /></button>
+          <span id="dp-ringkas" className="text-sm">Kartu ringkas</span>
+        </div>
         {t.tombol(true)}
       </div>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{proyek.map(kartu)}</div>

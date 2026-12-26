@@ -20,7 +20,7 @@ const R = (progres: number, deviasi: number, peringatan: string[] = []) => ({ ri
 const ringkasSemua = vi.hoisted(() => ({ lengkap: true }))
 vi.mock('../dashboard/RingkasanProyek', () => ({
   useRingkasanSemua: () => ({ memuat: !ringkasSemua.lengkap, ringkas: new Map([['a', R(100, 0)], ...(ringkasSemua.lengkap ? [['b', R(40, -10.13, ['Terlambat 10,13%'])], ['c', R(10, 0)]] as const : [])]) }),
-  KartuRingkasanProyek: ({ proyek }: { proyek: { nama_sekolah: string } }) => <a href="#" className="list-row">{proyek.nama_sekolah}</a>,
+  KartuRingkasanProyek: ({ proyek, ringkas }: { proyek: { nama_sekolah: string }; ringkas?: boolean }) => <a href="#" className="list-row" data-ringkas={ringkas}>{proyek.nama_sekolah}</a>,
 }))
 
 const kendali = vi.hoisted(() => ({ tanda: [] as string[] }))
@@ -143,6 +143,33 @@ test('beranda Team Leader: keputusan, proyek bermasalah dengan penanggung jawabn
   cleanup()
   kendali.tanda = []; sesi.tl = false
   try { tampil(); expect(screen.queryByText('Daftar keputusan')).toBeNull(); expect(screen.queryByRole('link', { name: 'Buka keuangan' })).toBeNull() } finally { sesi.tl = true }
+})
+
+test('bagian beranda bisa dilipat satu per satu atau sekaligus; pilihannya diingat', async () => {
+  localStorage.clear()
+  kendali.tanda = ['Belum ada admin']
+  try {
+    tampil()
+    const judul = (nama: string) => screen.getByRole('button', { name: nama })
+    await userEvent.click(judul('Proyek bermasalah'))
+    expect(judul('Proyek bermasalah')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('link', { name: 'Atur tim', hidden: true })).not.toBeVisible()
+    expect(screen.getByText('2 proyek')).toBeVisible()
+    expect(judul('Keuangan Team Leader')).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(judul('Ringkas semua'))
+    cleanup()
+    tampil()
+    expect(screen.getByRole('link', { name: 'Uang keluar', hidden: true })).not.toBeVisible()
+    expect(screen.getByText(/^Sisa/)).toBeVisible()
+    expect(screen.getByText(/Uang kurang mulai/)).toBeVisible()
+    expect(screen.queryByRole('figure', { name: 'Realisasi pekerjaan per proyek' })).toBeNull()
+    expect(screen.getByRole('switch', { name: 'Kartu ringkas' })).toBeChecked()
+    expect(namaKartu()).toHaveLength(3)
+    expect(kartu('SLB Negeri Bogor').querySelector('a')).toHaveAttribute('data-ringkas', 'true')
+    await userEvent.click(judul('Buka semua'))
+    expect(screen.getByRole('link', { name: 'Uang keluar' })).toBeVisible()
+    expect(screen.getByRole('switch', { name: 'Kartu ringkas' })).not.toBeChecked()
+  } finally { kendali.tanda = []; localStorage.clear() }
 })
 
 const namaKartu = () => screen.getAllByRole('link').filter((a) => a.classList.contains('list-row')).map((a) => a.textContent)

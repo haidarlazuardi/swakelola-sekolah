@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { GalatMuat } from '../../layout/GalatMuat'
+import { JudulLipat, useLipat } from '../../layout/KartuLipat'
 import { useSesi } from '../../auth/useSesi'
 import { formatRupiah } from '../../lib/format'
 import { useRingkasanSemua } from '../dashboard/RingkasanProyek'
@@ -53,6 +54,10 @@ export function DaftarProyek() {
   const diawasi = tl ? [] : semua.filter((p) => penugasan.get(p.id)?.includes('pengawas'))
   const [cari, setCari] = useState('')
   const [saring, setSaring] = useState('semua')
+  const lipat = { keputusan: useLipat('beranda-keputusan'), uang: useLipat('beranda-uang'), masalah: useLipat('beranda-masalah') }
+  const lipatGrafik = useLipat('beranda-grafik'), kartuRingkas = useLipat('beranda-kartu')
+  const bagian = [...(tl ? Object.values(lipat) : []), lipatGrafik, kartuRingkas]
+  const serbaRingkas = bagian.every((l) => l.lipat)
   const daftar = useRef<HTMLDivElement>(null)
 
   const tim = useTimSemua(semua, tl)
@@ -78,11 +83,12 @@ export function DaftarProyek() {
           <h1 className="text-xl font-semibold">Daftar proyek revitalisasi</h1>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Klik kartu proyek untuk membuka ruang kerja{bolehBuat ? ', atau tambah proyek baru' : ''}.</p>
         </div>
+        {semua.length > 0 && <button type="button" className="btn" onClick={() => bagian.forEach((l) => l.atur(!serbaRingkas))}>{serbaRingkas ? 'Buka semua' : 'Ringkas semua'}</button>}
         {bolehBuat && <Link to="/proyek/baru" className="btn btn-primary"><Plus aria-hidden="true" /> Proyek baru</Link>}
       </div>
 
       {tl && semua.length > 0 && (
-        <KendaliBeranda proyek={semua} tim={tim} tanda={tanda} memuat={memuat || !tim}
+        <KendaliBeranda proyek={semua} tim={tim} tanda={tanda} memuat={memuat || !tim} lipat={lipat}
           onSemua={() => { setSaring('perhatian'); setCari(''); daftar.current?.scrollIntoView({ block: 'start' }) }} />
       )}
 
@@ -111,7 +117,7 @@ export function DaftarProyek() {
       {saring === 'perhatian' && memuat
         ? <p className="text-sm" role="status" style={{ color: 'var(--text-secondary)' }}>Memuat ringkasan proyek…</p>
         : semua.length > 0 && tampil.length === 0 && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Tidak ada proyek yang cocok.</p>}
-      <KisiProyek proyek={tampil} urutSemua={terurut.map((p) => p.id)} urutan={urutan} penugasan={penugasan} persiapan={persiapan} />
+      <KisiProyek proyek={tampil} urutSemua={terurut.map((p) => p.id)} urutan={urutan} penugasan={penugasan} persiapan={persiapan} ringkas={kartuRingkas.lipat} onRingkas={kartuRingkas.atur} />
       {semua.length > 0 && (
         <div className="kisi-uang">
           <Angka judul="Total paket proyek"><p className="num font-semibold text-left angka-sedang">{semua.length} proyek</p></Angka>
@@ -127,14 +133,16 @@ export function DaftarProyek() {
       {!memuat && siap.length > 0 && (() => {
         const ada = semua.filter((p) => ringkas.has(p.id))
         return (
-          <div className="card space-y-2">
-            <h2 className="font-semibold">Realisasi pekerjaan per proyek</h2>
-            <GrafikBatang judul="Realisasi pekerjaan per proyek" maks={100} kategori={ada.map((p) => p.nama_sekolah)} labelSumbu={namaPendekSekolah} format={formatPersen}
+          <div className={lipatGrafik.kelas}>
+            <div className="panel-kepala"><JudulLipat judul="Realisasi pekerjaan per proyek" l={lipatGrafik} /></div>
+            <div id={lipatGrafik.idIsi} hidden={lipatGrafik.lipat} className="panel-isi">
+            {!lipatGrafik.lipat && <GrafikBatang judul="Realisasi pekerjaan per proyek" maks={100} kategori={ada.map((p) => p.nama_sekolah)} labelSumbu={namaPendekSekolah} format={formatPersen}
               ke={(i) => `/proyek/${ada[i].id}`}
               seri={[
                 { nama: 'Rencana', nilai: ada.map((p) => ringkas.get(p.id)!.ring.rencanaSekarang ?? 0), warna: 'utama', garis: true },
                 { nama: 'Realisasi', nilai: ada.map((p) => ringkas.get(p.id)!.ring.progresFisik), warna: 'banding' },
-              ]} />
+              ]} />}
+            </div>
           </div>
         )
       })()}
