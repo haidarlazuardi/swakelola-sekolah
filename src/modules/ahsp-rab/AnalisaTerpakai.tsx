@@ -11,7 +11,7 @@ import { angkaRupiah, satuanTampil } from '../../lib/format'
 import { analisaTerpakai } from './analisa-core'
 import type { AhspLengkap } from './api-pustaka'
 import { useRab } from './api-rab'
-import { tanpaAnalisa } from './lembar-core'
+import { daftarTanpaAnalisa } from './lembar-core'
 import { TabelAnalisa } from './TabelAnalisa'
 import { useKelolaAnalisa } from './useKelolaAnalisa'
 
@@ -50,7 +50,7 @@ export function AnalisaTerpakai({ proyekId, ahsp, pustaka }: { proyekId: string;
   if (q.isLoading || (!q.isError && !ahsp)) return <div className="card animate-pulse h-40" aria-label="Memuat analisa yang dipakai" />
   if (!q.data) return <GalatMuat teks="Analisa yang dipakai di RAB tidak bisa dimuat." />
 
-  const belum = q.data.item.filter(tanpaAnalisa).length
+  const belum = daftarTanpaAnalisa(q.data.menu, q.data.item).length
   const keRab = <Link to={`/proyek/${proyekId}/rab`} className="btn btn-sm ml-auto">Buka RAB</Link>
   const tombolTambah = kelola.boleh && <button type="button" className="btn btn-sm" onClick={kelola.tambah}><Plus aria-hidden strokeWidth={1.75} size={15} />Tambah analisa</button>
   if (!isi.length) {

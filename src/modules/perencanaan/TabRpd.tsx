@@ -116,7 +116,7 @@ function IsiRpd({ data, awal, bolehUbah }: { data: DataRab; awal: DataRpd; boleh
       </div>
       {!r.dariManagement && (
         <div className="panel-isi space-y-2">
-          <p className="text-sm">Biaya administrasi masih dihitung dari persen karena RAB ini belum punya bangunan Management. Begitu bangunannya ditambahkan, B mengikuti isinya.</p>
+          <p className="text-sm">Biaya administrasi masih dihitung dari persen karena RAB ini belum punya bangunan Management. Begitu bangunannya ditambahkan, persen ini menjadi isi awalnya dan selanjutnya diubah di sana.</p>
           <div className="grid sm:grid-cols-3 gap-3">
             {PERSEN.map(([k, l]) => (
               <div key={k}>

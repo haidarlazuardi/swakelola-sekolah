@@ -56,7 +56,9 @@ export function HalamanBackupRencana() {
   if (!qP.data || !qR.data) return <GalatMuat teks="Backup volume tidak bisa dimuat." />
 
   const items = qR.data.item
-  const barisServer = (itemId: string) => barisRencana(server.get(itemId) ?? [], Number(items.find((i) => i.id === itemId)?.volume ?? 0))
+  /** Biaya manajemen berupa persen: volumenya selalu 1, tidak dihitung di sini. */
+  const persen = (itemId: string) => items.find((i) => i.id === itemId)?.persen_fisik != null
+  const barisServer = (itemId: string) => barisRencana(persen(itemId) ? [] : server.get(itemId) ?? [], Number(items.find((i) => i.id === itemId)?.volume ?? 0))
   const barisItem = (itemId: string) => draf[itemId] ?? barisServer(itemId)
   const ketServer = (itemId: string) => items.find((i) => i.id === itemId)?.keterangan_volume ?? ''
   const barisKotor = Object.keys(draf).filter((k) => sidik(draf[k]) !== sidik(barisServer(k)))
@@ -134,7 +136,9 @@ export function HalamanBackupRencana() {
   const isiHitung = (itemId: string) => { const b = barisItem(itemId); return b.length ? b : [BARIS_KOSONG] }
   const urut = tampil.flatMap(({ baris: b }) => (b.jenis === 'item' ? isiHitung(b.id).map((_, n) => `${b.id}|${n}`) : []))
   const pecah = (id: string) => { const [itemId, n] = id.split('|'); return { itemId, n: Number(n) } }
-  const hapusHitungan = async (ids: string[], kosongkan: () => void) => {
+  const hapusHitungan = async (semua: string[], kosongkan: () => void) => {
+    const ids = semua.filter((id) => !persen(pecah(id).itemId))
+    if (!ids.length) return kosongkan()
     if (ids.length > 1 && !await tanya(`Hapus ${ids.length} baris perhitungan? Baru berlaku setelah disimpan.`)) return
     kosongkan()
     const buang = new Set(ids)
@@ -177,8 +181,9 @@ export function HalamanBackupRencana() {
           <PilihBaris urut={urut} sebutan="baris" label={(id) => { const { itemId, n } = pecah(id); return `${n ? `baris ${n + 1} ` : ''}${items.find((i) => i.id === itemId)?.uraian ?? ''}` }}
             aksi={(id, kosongkan) => {
               const { itemId, n } = pecah(id)
-              return aksiAda(boleh && !proses && { label: 'Tambah baris perhitungan', jalankan: () => { const x = isiHitung(itemId); setDraf({ ...draf, [itemId]: [...x, { ...BARIS_KOSONG, nama: namaBerikut(x) }] }) } },
-                boleh && !proses && { label: 'Hapus baris', bahaya: true, mati: n === 0 && isiHitung(itemId).length === 1 && !barisTerisi(isiHitung(itemId)[0]) && 'Barisnya masih kosong', jalankan: () => hapusHitungan([id], kosongkan) })
+              const bisaUbah = boleh && !proses && !persen(itemId)
+              return aksiAda(bisaUbah && { label: 'Tambah baris perhitungan', jalankan: () => { const x = isiHitung(itemId); setDraf({ ...draf, [itemId]: [...x, { ...BARIS_KOSONG, nama: namaBerikut(x) }] }) } },
+                bisaUbah && { label: 'Hapus baris', bahaya: true, mati: n === 0 && isiHitung(itemId).length === 1 && !barisTerisi(isiHitung(itemId)[0]) && 'Barisnya masih kosong', jalankan: () => hapusHitungan([id], kosongkan) })
             }}
             aksiBanyak={(ids, kosongkan) => aksiAda(boleh && !proses && { label: 'Hapus baris', bahaya: true, jalankan: () => hapusHitungan(ids, kosongkan) })}
             salin={{
@@ -209,7 +214,7 @@ export function HalamanBackupRencana() {
                     <th scope="row" colSpan={kolom - 1} className="kiri"><div style={{ paddingLeft: b.jenis === 'judul' ? `${(b.tingkat - 1) * 1.25}rem` : undefined }}>{b.nama}</div></th>
                   </tr>
                 ) : (
-                  <BarisBackup key={b.id} nomor={nomor} uraian={b.uraian} satuan={b.satuan} baris={barisItem(b.id)} fokus={b.id === fokus} bolehUbah={boleh} proses={proses}
+                  <BarisBackup key={b.id} nomor={nomor} uraian={b.uraian} satuan={b.satuan} baris={barisItem(b.id)} fokus={b.id === fokus} bolehUbah={boleh && b.persen_fisik == null} proses={proses}
                     keterangan={adaKet ? drafKet[b.id] ?? ketServer(b.id) : undefined}
                     pilihan={t} idBaris={(n) => `${b.id}|${n}`}
                     onUbah={(x) => { if (x.length < isiHitung(b.id).length) t.kosongkan(); setDraf({ ...draf, [b.id]: x }) }} onKeterangan={(t) => setDrafKet({ ...drafKet, [b.id]: t })}

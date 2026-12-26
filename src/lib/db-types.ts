@@ -181,6 +181,8 @@ export interface RabItem {
   harga_manual: number | null
   /** TKDN (%) yang diketik untuk item berharga langsung (Ls); kosong = belum diisi. */
   tkdn_persen?: Numerik | null
+  /** Terisi = biaya manajemen: harganya persen ini × biaya fisik, dihitung ulang selama RAB draf (persen-fisik-core.ts). */
+  persen_fisik?: Numerik | null
   /** Sub-judul (kelompok pekerjaan); kosong = ditebak dari uraian. */
   kelompok?: string
   /** Catatan cara menghitung volume; tidak ada bila database belum punya kolomnya. */

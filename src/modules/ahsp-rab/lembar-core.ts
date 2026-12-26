@@ -20,6 +20,8 @@ export interface BarisItem {
   harga_manual: number | null
   /** TKDN (%) item berharga langsung; item beranalisa menghitungnya dari komponen. */
   tkdn_persen: Numerik | null
+  /** Biaya manajemen: persen dari biaya fisik; null = harga dari analisa atau diketik. */
+  persen_fisik: Numerik | null
 }
 export type BarisLembar = BarisRuang | BarisJudul | BarisItem
 export type Lembar = BarisLembar[]
@@ -31,23 +33,31 @@ const idBaru = () => crypto.randomUUID()
 const bersih = (s: string) => s.replace(/›/g, '-').replace(/\s+/g, ' ').trim()
 export const volumeBaku = (v: string | number) => keTeksDb(desDb(v) ?? 0n)
 export const namaBaris = (b: BarisLembar) => (b.jenis === 'item' ? b.uraian : b.nama)
-/** Hanya pekerjaan lumpsum yang harga satuannya boleh diketik. Aturan yang sama ada di app.satuan_lumpsum (database). */
+/** Pekerjaan lumpsum yang harga satuannya boleh diketik; di bangunan Mebeler satuan apa pun boleh. Aturan yang sama ada di ajukan_rab (database). */
 export const satuanLumpsum = (satuan: string) => /^(ls|lump ?sum|paket)\.?$/i.test(satuan.trim())
-/** Belum punya harga yang sah: analisanya harus dipilih dulu, kecuali lumpsum yang harganya sudah diketik. */
-export const tanpaAnalisa = (b: { ahsp_id: string | null; satuan: string; harga_manual: number | null }) =>
-  b.ahsp_id === null && !(satuanLumpsum(b.satuan) && Number(b.harga_manual ?? 0) > 0)
+/** Belum punya harga yang sah: analisanya harus dipilih dulu, kecuali biaya persen, serta lumpsum dan mebeler yang harganya sudah diketik. */
+export const tanpaAnalisa = (b: { ahsp_id: string | null; satuan: string; harga_manual: number | null; persen_fisik?: Numerik | null }, kategori: KategoriMenu | undefined) =>
+  b.ahsp_id === null && b.persen_fisik == null && !((kategori === 'perabot' || satuanLumpsum(b.satuan)) && Number(b.harga_manual ?? 0) > 0)
+/** Item RAB yang belum punya harga yang sah, menurut kategori bangunannya. */
+export function daftarTanpaAnalisa<T extends Parameters<typeof tanpaAnalisa>[0] & { menu_id: string }>(menu: Pick<RabMenu, 'id' | 'kategori'>[], item: T[]): T[] {
+  const kategori = new Map(menu.map((m) => [m.id, m.kategori]))
+  return item.filter((i) => tanpaAnalisa(i, kategori.get(i.menu_id)))
+}
 
-export type IsianHarga = Pick<BarisItem, 'ahsp_id' | 'satuan' | 'harga_manual'> & Partial<Pick<BarisItem, 'volume' | 'tkdn_persen'>>
+export type IsianHarga = Pick<BarisItem, 'ahsp_id' | 'satuan' | 'harga_manual'> & Partial<Pick<BarisItem, 'volume' | 'tkdn_persen' | 'persen_fisik'>>
 /** Isi baris setelah memilih analisa: satuan dan harga mengikuti analisanya. */
-export const isianAnalisa = (a: { id: string; satuan: string }): IsianHarga => ({ ahsp_id: a.id, satuan: a.satuan, harga_manual: null, tkdn_persen: null })
-/** Isi baris dengan harga lumpsum. Volume yang masih kosong jadi 1; `tkdn` undefined = TKDN tidak dipakai. */
-export const isianLumpsum = (b: Pick<BarisItem, 'satuan'> & { volume: string | number }, harga: number, o: { tkdn?: string | null; adaHitungan: boolean }): IsianHarga => ({
-  ahsp_id: null, satuan: satuanLumpsum(b.satuan) ? b.satuan : 'Ls', harga_manual: harga,
+export const isianAnalisa = (a: { id: string; satuan: string }): IsianHarga => ({ ahsp_id: a.id, satuan: a.satuan, harga_manual: null, tkdn_persen: null, persen_fisik: null })
+/** Isi baris dengan harga ketikan. Volume yang masih kosong jadi 1; `tkdn` undefined = TKDN tidak dipakai; `satuan` diisi untuk mebeler. */
+export const isianLumpsum = (b: Pick<BarisItem, 'satuan'> & { volume: string | number }, harga: number, o: { tkdn?: string | null; adaHitungan: boolean; satuan?: string }): IsianHarga => ({
+  ahsp_id: null, satuan: o.satuan ?? (satuanLumpsum(b.satuan) ? b.satuan : 'Ls'), harga_manual: harga, persen_fisik: null,
   ...(Number(b.volume) === 0 && !o.adaHitungan ? { volume: '1' } : {}), ...(o.tkdn !== undefined ? { tkdn_persen: o.tkdn } : {}),
 })
 
+/** Isi baris biaya manajemen; rupiahnya dihitung dari biaya fisik oleh isiPersenFisik. */
+export const isianPersen = (persen: string): IsianHarga => ({ ahsp_id: null, satuan: 'Ls', harga_manual: 0, volume: '1', tkdn_persen: null, persen_fisik: persen })
+
 export const itemBaru = (uraian: string, o: Partial<BarisItem> = {}): BarisItem =>
-  ({ jenis: 'item', id: idBaru(), uraian: uraian.trim(), satuan: '', volume: '0', ahsp_id: null, harga_manual: 0, tkdn_persen: null, ...o })
+  ({ jenis: 'item', id: idBaru(), uraian: uraian.trim(), satuan: '', volume: '0', ahsp_id: null, harga_manual: 0, tkdn_persen: null, persen_fisik: null, ...o })
 /** Satu bangunan = satu tab, jadi jumlah tidak diisi dan satuannya mengikuti kategori. */
 const SATUAN_RUANG: Record<KategoriMenu, string> = { persiapan: 'Ls', management: 'Ls', sanitasi: 'Ls', perabot: 'Paket', rehabilitasi: 'Ruang', bangun_baru: 'Ruang' }
 export function ruangBaru(nama: string, kategori: KategoriMenu = kategoriMenu(nama)): BarisRuang {
@@ -56,7 +66,7 @@ export function ruangBaru(nama: string, kategori: KategoriMenu = kategoriMenu(na
 
 // ---------- Database ↔ lembar ----------
 type MenuDb = Pick<RabMenu, 'id' | 'urutan' | 'nama' | 'kategori' | 'jumlah' | 'satuan'> & { judul_draf?: string[] }
-type ItemDb = Pick<RabItem, 'id' | 'menu_id' | 'urutan' | 'uraian' | 'satuan' | 'volume' | 'ahsp_id' | 'harga_manual' | 'tkdn_persen'> & { kelompok?: string }
+type ItemDb = Pick<RabItem, 'id' | 'menu_id' | 'urutan' | 'uraian' | 'satuan' | 'volume' | 'ahsp_id' | 'harga_manual' | 'tkdn_persen' | 'persen_fisik'> & { kelompok?: string }
 export interface IsiRabDb { menu: MenuDb[]; item: ItemDb[] }
 
 export function keLembar(db: IsiRabDb): Lembar {
@@ -64,7 +74,7 @@ export function keLembar(db: IsiRabDb): Lembar {
     { jenis: 'ruang' as const, id: m.id, nama: m.nama, kategori: m.kategori, jumlah: m.jumlah, satuan: m.satuan },
     ...grup.flatMap((g): Lembar => [
       ...g.kepala.map((k) => ({ jenis: 'judul' as const, id: `${m.id}:${k.jalur}`, tingkat: k.tingkat, nama: k.nama })),
-      ...g.item.map((i) => ({ jenis: 'item' as const, id: i.id, uraian: i.uraian, satuan: i.satuan, volume: volumeBaku(i.volume), ahsp_id: i.ahsp_id, harga_manual: i.harga_manual, tkdn_persen: i.tkdn_persen ?? null })),
+      ...g.item.map((i) => ({ jenis: 'item' as const, id: i.id, uraian: i.uraian, satuan: i.satuan, volume: volumeBaku(i.volume), ahsp_id: i.ahsp_id, harga_manual: i.harga_manual, tkdn_persen: i.tkdn_persen ?? null, persen_fisik: i.persen_fisik ?? null })),
     ]),
   ])
 }
@@ -110,7 +120,7 @@ export function keIsiDb(l: Lembar, lama: IsiRabDb = { menu: [], item: [] }): Isi
     urutItem = i0 && i0.menu_id === menu_id && i0.urutan > urutItem ? i0.urutan : urutItem + 1
     // Kelompok kosong = ditebak dari uraian; biarkan kosong selama tebakannya sama dengan judul di lembar
     const tetap = i0 && jalurKelompok(kelompokItem({ uraian: b.uraian, kelompok: i0.kelompok })).join(PEMISAH_KELOMPOK) === j
-    item.push({ id: b.id, menu_id, urutan: urutItem, kelompok: tetap ? i0.kelompok ?? '' : j, uraian: b.uraian, satuan: b.satuan, volume: b.volume, ahsp_id: b.ahsp_id, harga_manual: b.harga_manual, tkdn_persen: b.tkdn_persen })
+    item.push({ id: b.id, menu_id, urutan: urutItem, kelompok: tetap ? i0.kelompok ?? '' : j, uraian: b.uraian, satuan: b.satuan, volume: b.volume, ahsp_id: b.ahsp_id, harga_manual: b.harga_manual, tkdn_persen: b.tkdn_persen, persen_fisik: b.persen_fisik })
   }
   tutup()
   return { menu, item }
@@ -151,7 +161,7 @@ export function selisihDb(lama: IsiRabDb, baru: IsiRabDb): UbahanDb {
   const hilang = (xs: { id: string }[], ys: { id: string }[]) => { const ada = new Set(ys.map((y) => y.id)); return xs.filter((x) => !ada.has(x.id)).map((x) => x.id) }
   return {
     menu: beda(lama.menu, baru.menu, ['urutan', 'kategori', 'nama', 'jumlah', 'satuan', 'judul_draf'], (m, k) => (k === 'judul_draf' ? m.judul_draf ?? [] : m[k])),
-    item: beda(lama.item, baru.item, ['menu_id', 'urutan', 'kelompok', 'uraian', 'satuan', 'volume', 'ahsp_id', 'harga_manual', 'tkdn_persen'],
+    item: beda(lama.item, baru.item, ['menu_id', 'urutan', 'kelompok', 'uraian', 'satuan', 'volume', 'ahsp_id', 'harga_manual', 'tkdn_persen', 'persen_fisik'],
       (i, k) => (k === 'volume' ? volumeBaku(i.volume) : k === 'kelompok' ? i.kelompok ?? '' : i[k])),
     hapus_item: hilang(lama.item, baru.item),
     hapus_menu: hilang(lama.menu, baru.menu),
@@ -246,10 +256,18 @@ export function isiBangunan(l: Lembar, id: string): Lembar {
 }
 export const daftarBangunan = (l: Lembar): BarisRuang[] => l.filter((b): b is BarisRuang => b.jenis === 'ruang')
 
-export function tambahBangunan(l: Lembar, nama: string, kategori: KategoriMenu): Ubahan | null {
+/** Persen bawaan tiga biaya manajemen, dipakai saat bangunan Management dibuat. */
+export interface PersenManajemen { perencanaan: number; pengawasan: number; pengelolaan: number }
+
+/** Tab baru. Bangunan Management langsung berisi tiga biaya persennya bila `persen` diberikan. */
+export function tambahBangunan(l: Lembar, nama: string, kategori: KategoriMenu, persen?: PersenManajemen): Ubahan | null {
   if (!nama.trim()) return null
   const baru = ruangBaru(nama, kategori)
-  return { lembar: normalkan([...l, baru]), fokus: baru.id }
+  const isi: Lembar = kategori !== 'management' || !persen ? [] : [
+    { jenis: 'judul', id: '', tingkat: 1, nama: 'Biaya manajemen' },
+    ...([['Perencanaan', persen.perencanaan], ['Pengawasan', persen.pengawasan], ['Pengelolaan', persen.pengelolaan]] as const).map(([u, p]) => itemBaru(u, isianPersen(String(p)))),
+  ]
+  return { lembar: normalkan([...l, baru, ...isi]), fokus: baru.id }
 }
 
 /** Isi bangunan sebagai salinan lepas: item mendapat id baru, jadi perubahannya tidak saling memengaruhi. */

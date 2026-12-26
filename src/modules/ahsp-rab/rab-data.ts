@@ -1,7 +1,7 @@
 // Ubah baris database RAB menjadi masukan mesin hitung (murni).
 import type { RabItem, RabKomponen, RabMenu } from '../../lib/db-types'
 import { hitungRab, type BarisRab, type Komponen } from './ahsp-core'
-import { desDb } from './desimal'
+import { desDb, formatDesTetap } from './desimal'
 import { tkdnDb } from './tkdn-core'
 
 export function keBarisRab(item: RabItem[], komponen: RabKomponen[]): BarisRab[] {
@@ -45,5 +45,5 @@ export function itemManagement(menu: RabMenu[], item: RabItem[], komponen: RabKo
   const jumlah = new Map(hitungRab(keBarisRab(item, komponen)).baris.map((h) => [h.id, h.jumlah]))
   return [...menu].filter((m) => m.kategori === 'management').sort((a, b) => a.urutan - b.urutan).flatMap((m) =>
     item.filter((i) => i.menu_id === m.id).sort((a, b) => a.urutan - b.urutan)
-      .map((i) => ({ id: i.id, uraian: i.uraian, volume: Number(i.volume), satuan: i.satuan, jumlah: Number(jumlah.get(i.id) ?? 0n) })))
+      .map((i) => ({ id: i.id, uraian: i.persen_fisik == null ? i.uraian : `${i.uraian} (${formatDesTetap(desDb(i.persen_fisik) ?? 0n, 2, 3)}%)`, volume: Number(i.volume), satuan: i.satuan, jumlah: Number(jumlah.get(i.id) ?? 0n) })))
 }

@@ -8,7 +8,7 @@ import { ambilSemua } from '../../lib/ambil-semua'
 import { antrePelan } from '../../lib/antre-pelan'
 import { supabase } from '../../lib/supabase'
 import { ambilRab } from '../ahsp-rab/api-rab'
-import { tanpaAnalisa } from '../ahsp-rab/lembar-core'
+import { daftarTanpaAnalisa } from '../ahsp-rab/lembar-core'
 import { tahapRab, tanpaVolume } from '../ahsp-rab/status-rab-core'
 import { ambilCco } from '../cco/api-cco'
 import { ambilPajak, ambilTransaksi } from '../keuangan/api-keuangan'
@@ -35,7 +35,7 @@ async function ambilRingkasan(p: Proyek) {
     harianTerakhir: pg.harian.map((h) => h.tanggal).filter((t) => t <= hariIni).sort().pop() ?? null,
     fotoTerakhir: foto.map((f) => String(f.diambil_pada ?? '').slice(0, 10)).filter((t) => t && t <= hariIni).sort().pop() ?? null,
   })]
-  const isiRab = { jumlahItem: rab.item.length, tanpaAnalisa: rab.item.filter(tanpaAnalisa).length, tanpaVolume: tanpaVolume(rab.item) }
+  const isiRab = { jumlahItem: rab.item.length, tanpaAnalisa: daftarTanpaAnalisa(rab.menu, rab.item).length, tanpaVolume: tanpaVolume(rab.item) }
   return { ring, dok, rab: isiRab, kas: arusKas(transaksi, pajak), peringatan, perMenu: progresPerMenu(rab.menu, ring.item), tanggalHarian: pg.harian.map((h) => h.tanggal) }
 }
 

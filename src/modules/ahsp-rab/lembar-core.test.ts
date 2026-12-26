@@ -1,4 +1,4 @@
-import { adaSelisih, daftarBangunan, duplikatBangunan, isiBangunan, samakanBangunan, tambahBangunan, tanpaAnalisa, ubahBangunan, bacaPapanKlip, bolehSub, hapusBanyakBaris, hapusBaris, isiBlok, itemDalam, jadikan, keIsiDb, keLembar, larangan, nomorBaru, nomorJadi, normalkan, pindahBaris, selisihDb, susunTampilan, tambahBaris, tempel, terapkanSelisih, ujungJudul, ubahItem, ubahKategori, ubahNama, type IsiRabDb, type Lembar } from './lembar-core'
+import { adaSelisih, daftarBangunan, duplikatBangunan, isiBangunan, samakanBangunan, tambahBangunan, tanpaAnalisa, ubahBangunan, bacaPapanKlip, bolehSub, hapusBanyakBaris, hapusBaris, isiBlok, itemDalam, jadikan, namaBaris, keIsiDb, keLembar, larangan, nomorBaru, nomorJadi, normalkan, pindahBaris, selisihDb, susunTampilan, tambahBaris, tempel, terapkanSelisih, ujungJudul, ubahItem, ubahKategori, ubahNama, type IsiRabDb, type Lembar } from './lembar-core'
 
 const m = (id: string, urutan: number, nama: string, judul_draf: string[] = []) => ({ id, urutan, nama, kategori: 'rehabilitasi' as const, jumlah: 1, satuan: 'Ruang', judul_draf })
 const it = (id: string, menu_id: string, urutan: number, uraian: string, kelompok = '') => ({ id, menu_id, urutan, uraian, kelompok, satuan: 'm2', volume: '1.0000', ahsp_id: 'a1', harga_manual: null })
@@ -220,9 +220,23 @@ describe('bangunan (tab)', () => {
   })
 
   test('hanya lumpsum berharga yang boleh tanpa analisa', () => {
-    const x = (satuan: string, harga_manual: number | null, ahsp_id: string | null = null) => tanpaAnalisa({ ahsp_id, satuan, harga_manual })
+    const x = (satuan: string, harga_manual: number | null, ahsp_id: string | null = null) => tanpaAnalisa({ ahsp_id, satuan, harga_manual }, 'rehabilitasi')
     expect([x('Ls', 5), x('paket', 5), x('Lump Sum', 5), x('m2', null, 'a')]).toEqual([false, false, false, false])
     expect([x('Ls', 0), x('m2', 5), x('bh', null)]).toEqual([true, true, true])
+  })
+
+  test('mebeler boleh berharga ketik per buah, dan biaya persen tidak butuh analisa', () => {
+    expect([tanpaAnalisa({ ahsp_id: null, satuan: 'bh', harga_manual: 5 }, 'perabot'), tanpaAnalisa({ ahsp_id: null, satuan: 'bh', harga_manual: 0 }, 'perabot')]).toEqual([false, true])
+    expect(tanpaAnalisa({ ahsp_id: null, satuan: 'Ls', harga_manual: 0, persen_fisik: '2.07' }, 'management')).toBe(false)
+  })
+
+  test('bangunan Management baru berisi tiga biaya persen; kategori lain kosong', () => {
+    const persen = { perencanaan: 2.07, pengawasan: 2.43, pengelolaan: 2.59 }
+    const u = tambahBangunan(L, 'Management', 'management', persen)!
+    expect(isiBangunan(u.lembar, u.fokus!).slice(1).map((b) => (b.jenis === 'item' ? [b.uraian, b.satuan, b.volume, b.persen_fisik] : namaBaris(b))))
+      .toEqual(['Biaya manajemen', ['Perencanaan', 'Ls', '1', '2.07'], ['Pengawasan', 'Ls', '1', '2.43'], ['Pengelolaan', 'Ls', '1', '2.59']])
+    const m = tambahBangunan(L, 'Mebeler', 'perabot', persen)!
+    expect(isiBangunan(m.lembar, m.fokus!)).toHaveLength(1)
   })
 })
 

@@ -13,12 +13,14 @@ import { useToast } from '../../layout/Toast'
 import { useBackup } from '../cco/api-backup'
 import { useJabatan } from '../tim/useJabatan'
 import { hitungRab } from './ahsp-core'
+import { useRpd } from '../perencanaan/api-rpd'
+import { RPD_BAWAAN } from '../perencanaan/perencanaan-core'
 import { TabRpd } from '../perencanaan/TabRpd'
 import { daftarSumberDaya } from './api-pustaka'
 import { ajukanRab, bukaKembaliRab, kembalikanRab, sahkanRab, simpanPengaturan, simpanTkdnAktif, sinkronNilaiKontrak, tarikRab, useLapanganMulai, useRab, type DataRab } from './api-rab'
 import { ImporExcel } from './ImporExcel'
 import { LembarRab } from './LembarRab'
-import { daftarBangunan, tanpaAnalisa } from './lembar-core'
+import { daftarBangunan, daftarTanpaAnalisa, type PersenManajemen } from './lembar-core'
 import { PengaturanHarga } from './PengaturanHarga'
 import { PitaStatusRab } from './PitaStatusRab'
 import { keBarisRab } from './rab-data'
@@ -38,7 +40,7 @@ function hitungKontrak(d: DataRab) {
   const hasil = hitungRab(keBarisRab(d.item, d.komponen))
   const nilai = hasil.lengkap && d.item.length
     ? Number(rekapRab(d.menu, hasil, { aktif: d.pengaturan?.ppn_aktif ?? true, persen: Number(d.pengaturan?.ppn_persen ?? 11) }).dibulatkan) : null
-  return { hasil, nilai, belumSiap: belumSiapDicek({ jumlahItem: d.item.length, tanpaAnalisa: d.item.filter(tanpaAnalisa).length, hargaLengkap: hasil.lengkap }) }
+  return { hasil, nilai, belumSiap: belumSiapDicek({ jumlahItem: d.item.length, tanpaAnalisa: daftarTanpaAnalisa(d.menu, d.item).length, hargaLengkap: hasil.lengkap }) }
 }
 
 export function HalamanRab() {
@@ -81,9 +83,15 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
   const dibuka = gabungan ? undefined : bangunan.find((b) => b.id === tab) ?? bangunan[0]
   const kurang = useMemo(() => {
     const m = new Map<string, number>()
-    for (const i of data.item) if (tanpaAnalisa(i)) m.set(i.menu_id, (m.get(i.menu_id) ?? 0) + 1)
+    for (const i of daftarTanpaAnalisa(data.menu, data.item)) m.set(i.menu_id, (m.get(i.menu_id) ?? 0) + 1)
     return m
-  }, [data.item])
+  }, [data.menu, data.item])
+  // Persen yang sudah diatur di RPD proyek ini menjadi isi awal bangunan Management
+  const qRpd = useRpd(proyekId)
+  const persenManajemen = useMemo<PersenManajemen>(() => {
+    const a = qRpd.data?.pengaturan ?? RPD_BAWAAN
+    return { perencanaan: a.persen_perencanaan, pengawasan: a.persen_pengawasan, pengelolaan: a.persen_pengelolaan }
+  }, [qRpd.data])
 
   const tl = !!pengguna?.team_leader
   const tahap = tahapRab(server.proyek)
@@ -126,9 +134,10 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
   /** Buka tab yang isinya kurang, lalu sorot sel yang perlu dilengkapi. true = ada yang kurang. */
   const tunjukCelah = (d: DataRab, h: ReturnType<typeof hitungKontrak>['hasil']): boolean => {
     const per = new Map(h.baris.map((b) => [b.id, b.kurang]))
+    const tanpa = new Set(daftarTanpaAnalisa(d.menu, d.item).map((i) => i.id))
     const celah = celahRab({
       bangunan: [...d.menu].sort((a, b) => a.urutan - b.urutan).map((m) => m.id), dibuka: dibuka?.id, item: d.item,
-      tanpaAnalisa: (i) => { const x = d.item.find((y) => y.id === i); return !!x && tanpaAnalisa(x) }, hargaKurang: (i) => !!per.get(i)?.length,
+      tanpaAnalisa: (i) => tanpa.has(i), hargaKurang: (i) => !!per.get(i)?.length,
     })
     if (!celah) return false
     // Selain perencana yang sedang menyusun, isinya hanya bisa dilihat: sebutkan jalannya
@@ -139,7 +148,12 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
     if (celah.jenis === 'item') { arahkan(`RAB masih kosong. Ketik pekerjaan pertamanya di sini.${caraUbah}`, '[data-baris-baru]'); return true }
     const sel = celah.ids.map((x) => `[data-harga="${x}"]`)
     const lain = celah.jumlah > celah.ids.length ? ` di bangunan ini, ${celah.jumlah - celah.ids.length} lagi di bangunan lain` : ''
-    if (celah.jenis === 'analisa') { arahkan(hak.ubah ? `Pilih analisa untuk ${celah.ids.length} pekerjaan ini dulu${lain}.` : `${celah.ids.length} pekerjaan ini belum punya analisa${lain}.${caraUbah}`, sel); return true }
+    if (celah.jenis === 'analisa') {
+      // Mebeler dan Management diisi harga atau persen, bukan analisa
+      const harga = ['perabot', 'management'].includes(d.menu.find((m) => m.id === celah.bangunan)?.kategori ?? '')
+      arahkan(hak.ubah ? `${harga ? 'Isi harga' : 'Pilih analisa'} untuk ${celah.ids.length} pekerjaan ini dulu${lain}.` : `${celah.ids.length} pekerjaan ini belum punya ${harga ? 'harga' : 'analisa'}${lain}.${caraUbah}`, sel)
+      return true
+    }
     const kosong = d.komponen.find((k) => k.rab_item_id === celah.ids[0] && k.harga === null)
     if (!kosong) { arahkan(`Analisa pekerjaan ini belum ada isinya. Pilih analisa lain${lain}.${caraUbah}`, sel); return true }
     arahkan(`Harga dasar ${kosong.nama} (${kosong.kode}) belum diisi untuk ${d.pengaturan?.daerah} ${d.pengaturan?.tahun}.`, sel, { aksi: { label: 'Isi harga dasar', jalankan: () => void keHargaDasar(kosong, d) } })
@@ -248,7 +262,7 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
                 <dd className="num" data-testid="nilai-kontrak">{nilaiTampil === null ? 'Belum lengkap' : formatRupiah(nilaiTampil)}</dd>
               </div>
             </dl>
-            <TabBangunan lembar={hidup.lembar} aktif={dibuka?.id ?? null} bolehUbah={hak.ubah} kategoriBaru={atur.tkdn_aktif !== undefined} kurang={kurang} dariBackup={dariBackup}
+            <TabBangunan lembar={hidup.lembar} aktif={dibuka?.id ?? null} bolehUbah={hak.ubah} kategoriBaru={atur.tkdn_aktif !== undefined} kurang={kurang} dariBackup={dariBackup} persenManajemen={persenManajemen}
               onPilih={keTab} onUbah={hidup.terapkan} onUrungkan={hidup.urungkan}>
               {([['rekap', 'Rekap'], ['rpd', 'RPD']] as const).map(([k, t]) => (
                 <button key={k} type="button" role="tab" aria-selected={gabungan === k} className={`tab-garis${gabungan === k ? ' is-active' : ''}`} onClick={() => keTab(k)}>{t}</button>

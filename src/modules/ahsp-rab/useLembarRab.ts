@@ -5,6 +5,7 @@ import type { RabItem, RabMenu } from '../../lib/db-types'
 import { usePenjagaKeluar } from '../../lib/penjaga-keluar'
 import { simpanLembarRab, type DataRab } from './api-rab'
 import { adaSelisih, keIsiDb, keLembar, selisihDb, terapkanSelisih, type IsiRabDb, type Ubahan, type UbahanDb } from './lembar-core'
+import { isiPersenFisik } from './persen-fisik-core'
 
 const MAKS_URUNG = 50
 
@@ -116,10 +117,11 @@ export function useLembarRab(data: DataRab, muatUlang: () => Promise<DataRab>) {
     const menu = new Map(dataKini.menu.map((m) => [m.id, m]))
     const item = new Map(dataKini.item.map((i) => [i.id, i]))
     const dasar = { proyek_id: dataKini.proyek.id, dibuat_oleh: null }
+    const menuTampil = lokal.menu.map((m): RabMenu => ({ ...dasar, ...menu.get(m.id), ...m }))
     return {
       ...dataKini,
-      menu: lokal.menu.map((m): RabMenu => ({ ...dasar, ...menu.get(m.id), ...m })),
-      item: lokal.item.map((i): RabItem => ({ ...dasar, kelompok: '', ...item.get(i.id), ...i })),
+      menu: menuTampil,
+      item: isiPersenFisik(menuTampil, lokal.item.map((i): RabItem => ({ ...dasar, kelompok: '', ...item.get(i.id), ...i })), dataKini.komponen),
     }
   }, [lokal, dataKini])
   /** Item yang analisanya baru diganti: harganya baru diketahui setelah tersimpan. */

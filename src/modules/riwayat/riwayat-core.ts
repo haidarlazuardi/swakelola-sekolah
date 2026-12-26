@@ -29,7 +29,7 @@ const LABEL_TABEL: Record<string, string> = {
   pustaka: 'Kumpulan analisa', ahsp: 'Analisa', ahsp_komponen: 'Komponen analisa', sumber_daya: 'Bahan, upah, dan alat', harga_dasar: 'Harga dasar',
 }
 const LABEL_KOLOM: Record<string, string> = {
-  harga_manual: 'Harga', bukti_nama: 'Bukti', pihak: 'Dari atau kepada', nama_sekolah: 'Nama sekolah', tanggal_survei: 'Tanggal survei', kondisi_eksisting: 'Kondisi eksisting',
+  harga_manual: 'Harga', persen_fisik: 'Persen dari biaya fisik', bukti_nama: 'Bukti', pihak: 'Dari atau kepada', nama_sekolah: 'Nama sekolah', tanggal_survei: 'Tanggal survei', kondisi_eksisting: 'Kondisi eksisting',
   nomor_bukti: 'Nomor bukti', nomor_bpb: 'Nomor BPB', minggu_mulai: 'Minggu mulai', minggu_selesai: 'Minggu selesai',
   cuaca_pagi: 'Cuaca pagi', cuaca_siang: 'Cuaca siang', cuaca_sore: 'Cuaca sore', cuaca_malam: 'Cuaca malam', jam_kerja_siang: 'Jam kerja siang', jam_kerja_malam: 'Jam kerja malam', rencana_besok: 'Rencana kerja besok', tanggal_laporan: 'Tanggal laporan', nilai_bantuan: 'Nilai kontrak', tanggal_mulai: 'Tanggal mulai',
   durasi_hari: 'Durasi (hari)', menu_id: 'Ruang', diarsipkan_pada: 'Diarsipkan', rab_catatan: 'Catatan RAB', rab_item_id: 'Item RAB', persen_perencanaan: 'Biaya perencanaan (%)',

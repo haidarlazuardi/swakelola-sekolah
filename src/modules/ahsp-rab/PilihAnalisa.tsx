@@ -1,8 +1,9 @@
 // Pilih analisa dari sel Harga Satuan: sumbernya dulu (resmi atau custom), lalu cari, atau buat analisa baru.
-// Pekerjaan lumpsum tidak punya analisa: harganya diketik langsung di sini.
+// Pekerjaan lumpsum dan mebeler tidak punya analisa: harganya diketik di sini. Biaya manajemen bisa diisi persen dari biaya fisik.
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import type { KategoriMenu, Numerik } from '../../lib/db-types'
 import { angkaRupiah, parseRupiah, satuanTampil } from '../../lib/format'
 import { fokusGalat } from '../../lib/fokus-galat'
 import { InputRupiah } from '../../layout/InputRupiah'
@@ -11,6 +12,8 @@ import { hargaSatuanAhsp } from './ahsp-core'
 import { useHargaDasar, type AhspLengkap } from './api-pustaka'
 import { cocokAhsp, saranDariUraian } from './cari-analisa-core'
 import { desDb } from './desimal'
+import { bacaPersenFisik, teksPersenFisik } from './persen-fisik-core'
+import { PilihSatuan } from './PilihSatuan'
 import { bacaPersenTkdn } from './tkdn-core'
 
 export type SumberAnalisa = 'resmi' | 'custom'
@@ -35,6 +38,13 @@ export function useHargaAnalisa(daerah: string, tahun: number) {
 export function PilihAnalisa(p: {
   jangkar: HTMLElement
   uraian: string
+  /** Kategori bangunannya: Mebeler boleh berharga ketik dengan satuan apa pun, Management boleh berupa persen. */
+  kategori?: KategoriMenu
+  /** Satuan baris ini, isi awal satuan mebeler. */
+  satuan?: string
+  /** Persen dari biaya fisik yang sekarang dipakai baris ini. */
+  persen?: Numerik | null
+  onPersen?: (persen: string) => void
   ahsp: AhspLengkap[]
   sumber: (a: AhspLengkap) => SumberAnalisa
   daerah: string
@@ -48,11 +58,12 @@ export function PilihAnalisa(p: {
   ls?: { harga: number; tkdn: string }
   /** Isian TKDN ikut ditampilkan untuk harga lumpsum. */
   tkdn: boolean
-  onHargaLs: (harga: number, tkdn: string | null) => void
+  onHargaLs: (harga: number, tkdn: string | null, satuan?: string) => void
   onTutup: () => void
 }) {
   const [sumber, setSumber] = useState<SumberAnalisa | null>(null)
-  const [ketik, setKetik] = useState(!!p.ls)
+  const [ketik, setKetik] = useState<'harga' | 'persen' | null>(p.persen != null ? 'persen' : p.ls ? 'harga' : null)
+  const mebeler = p.kategori === 'perabot'
   const [cari, setCari] = useState('')
   const [aktif, setAktif] = useState(0)
   const harga = useHargaAnalisa(p.daerah, p.tahun)
@@ -73,11 +84,18 @@ export function PilihAnalisa(p: {
     if (e.key === 'ArrowUp') { e.preventDefault(); setAktif((i) => Math.max(i - 1, 0)) }
     if (e.key === 'Enter') { e.preventDefault(); if (hasil[aktif]) p.onPilih(hasil[aktif]) }
   }
+  const tombolKetik = (
+    <button type="button" className="popover-pilihan" autoFocus={mebeler} onClick={() => setKetik('harga')}>
+      <span className="grow"><strong className="block">{mebeler ? 'Harga mebeler' : 'Harga lumpsum (Ls)'}</strong><span className="popover-ket">Tanpa analisa, harganya diketik</span></span>
+      <ChevronRight {...IKON} />
+    </button>
+  )
   const judul = SUMBER.find((s) => s.kunci === sumber)?.nama
   return (
     <Popover jangkar={p.jangkar} label="Pilih analisa" lebar={sumber ? 420 : 320} rata="kanan" onTutup={p.onTutup} onKeyDown={panah}>
       <div ref={kotak}>
-        {ketik ? <HargaLs awal={p.ls} tkdn={p.tkdn} onKembali={() => setKetik(false)} onSimpan={p.onHargaLs} /> : !sumber ? (
+        {ketik === 'persen' ? <PersenFisik awal={p.persen} onKembali={() => setKetik(null)} onSimpan={(x) => p.onPersen?.(x)} />
+          : ketik ? <HargaLs awal={p.ls} satuan={mebeler ? p.satuan || 'bh' : undefined} tkdn={p.tkdn} onKembali={() => setKetik(null)} onSimpan={p.onHargaLs} /> : !sumber ? (
           <>
             {p.sekarang && (
               <div className="popover-kepala">
@@ -85,16 +103,20 @@ export function PilihAnalisa(p: {
                 {p.onLihat && <button type="button" className="btn btn-sm" onClick={p.onLihat}>Lihat rincian</button>}
               </div>
             )}
+            {p.onPersen && p.kategori === 'management' && (
+              <button type="button" className="popover-pilihan" autoFocus onClick={() => setKetik('persen')}>
+                <span className="grow"><strong className="block">Persen dari biaya fisik</strong><span className="popover-ket">Rupiahnya ikut berubah bila biaya fisik berubah</span></span>
+                <ChevronRight {...IKON} />
+              </button>
+            )}
+            {mebeler && tombolKetik}
             {SUMBER.map((s, i) => (
-              <button key={s.kunci} type="button" className="popover-pilihan" autoFocus={i === 0} onClick={() => { setSumber(s.kunci); setAktif(0) }}>
+              <button key={s.kunci} type="button" className="popover-pilihan" autoFocus={i === 0 && !mebeler && !(p.onPersen && p.kategori === 'management')} onClick={() => { setSumber(s.kunci); setAktif(0) }}>
                 <span className="grow"><strong className="block">{s.nama}</strong><span className="popover-ket">{s.ket}</span></span>
                 <ChevronRight {...IKON} />
               </button>
             ))}
-            <button type="button" className="popover-pilihan" onClick={() => setKetik(true)}>
-              <span className="grow"><strong className="block">Harga lumpsum (Ls)</strong><span className="popover-ket">Tanpa analisa, harganya diketik</span></span>
-              <ChevronRight {...IKON} />
-            </button>
+            {!mebeler && tombolKetik}
           </>
         ) : (
           <>
@@ -132,29 +154,65 @@ export function PilihAnalisa(p: {
   )
 }
 
-function HargaLs(p: { awal?: { harga: number; tkdn: string }; tkdn: boolean; onKembali: () => void; onSimpan: (harga: number, tkdn: string | null) => void }) {
+/** Biaya manajemen: persennya diketik, rupiahnya dihitung dari biaya fisik. */
+function PersenFisik(p: { awal?: Numerik | null; onKembali: () => void; onSimpan: (persen: string) => void }) {
+  const [teks, setTeks] = useState(p.awal == null ? '' : teksPersenFisik(p.awal))
+  const [galat, setGalat] = useState(false)
+  return (
+    <form noValidate onSubmit={(e) => { e.preventDefault(); const x = bacaPersenFisik(teks); if (x) p.onSimpan(x); else { flushSync(() => setGalat(true)); fokusGalat(e.currentTarget) } }}>
+      <div className="popover-kepala">
+        <button type="button" className="btn btn-sm btn-ghost" onClick={p.onKembali}><ChevronLeft {...IKON} /> Kembali</button>
+        <strong className="mr-auto">Persen dari biaya fisik</strong>
+      </div>
+      <div className="p-3 space-y-3">
+        <div>
+          <label className="label" htmlFor="pf-persen">Persen (%)</label>
+          <input id="pf-persen" className="input num" inputMode="decimal" autoComplete="off" autoFocus value={teks} placeholder="Mis. 2,07" aria-invalid={galat} aria-describedby={galat ? 'pf-persen-g' : 'pf-persen-k'}
+            onChange={(e) => { setTeks(e.target.value); setGalat(false) }} />
+          {galat ? <p id="pf-persen-g" className="field-error">Isi angka lebih dari 0 sampai 100</p>
+            : <p id="pf-persen-k" className="form-ket mt-1">Biaya fisik = jumlah semua bangunan selain Management dan Mebeler, tanpa PPN.</p>}
+        </div>
+        <div className="flex justify-end"><button type="submit" className="btn btn-primary">Pakai persen ini</button></div>
+      </div>
+    </form>
+  )
+}
+
+function HargaLs(p: { awal?: { harga: number; tkdn: string }; /** Terisi = mebeler, satuannya bisa dipilih. */ satuan?: string; tkdn: boolean; onKembali: () => void; onSimpan: (harga: number, tkdn: string | null, satuan?: string) => void }) {
+  const mebeler = p.satuan !== undefined
+  const [satuan, setSatuan] = useState(p.satuan ?? '')
   const [harga, setHarga] = useState(p.awal?.harga ? String(p.awal.harga) : '')
   const [tkdn, setTkdn] = useState(p.awal?.tkdn ?? '')
-  const [galat, setGalat] = useState<{ harga?: string; tkdn?: string }>({})
+  const [galat, setGalat] = useState<{ harga?: string; tkdn?: string; satuan?: string }>({})
   const form = useRef<HTMLFormElement>(null)
   const simpan = () => {
     const n = parseRupiah(harga)
     const t = bacaPersenTkdn(tkdn)
-    if (!n || t === undefined) {
-      flushSync(() => setGalat({ harga: n ? undefined : 'Isi harga lebih dari 0', tkdn: t === undefined ? 'Isi angka 0 sampai 100' : undefined }))
-      return fokusGalat(form.current)
+    const kurangSatuan = mebeler && !satuan.trim()
+    if (!n || t === undefined || kurangSatuan) {
+      flushSync(() => setGalat({ satuan: kurangSatuan ? 'Pilih satuannya' : undefined, harga: n ? undefined : 'Isi harga lebih dari 0', tkdn: t === undefined ? 'Isi angka 0 sampai 100' : undefined }))
+      if (kurangSatuan) document.getElementById('ls-satuan')?.focus()
+      else fokusGalat(form.current)
+      return
     }
-    p.onSimpan(n, t)
+    p.onSimpan(n, t, mebeler ? satuan.trim() : undefined)
   }
   return (
     <form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); simpan() }}>
       <div className="popover-kepala">
         <button type="button" className="btn btn-sm btn-ghost" onClick={p.onKembali}><ChevronLeft {...IKON} /> Kembali</button>
-        <strong className="mr-auto">Harga lumpsum</strong>
+        <strong className="mr-auto">{mebeler ? 'Harga mebeler' : 'Harga lumpsum'}</strong>
       </div>
       <div className="p-3 space-y-3">
+        {mebeler && (
+          <div>
+            <label className="label" htmlFor="ls-satuan">Satuan</label>
+            <PilihSatuan id="ls-satuan" jenis="pekerjaan" value={satuan} onChange={(v) => { setSatuan(v); setGalat({}) }} />
+            {galat.satuan && <p className="field-error">{galat.satuan}</p>}
+          </div>
+        )}
         <div>
-          <label className="label" htmlFor="ls-harga">Harga untuk 1 Ls</label>
+          <label className="label" htmlFor="ls-harga">{mebeler ? `Harga per ${satuan ? satuanTampil(satuan) : 'satuan'}` : 'Harga untuk 1 Ls'}</label>
           <InputRupiah id="ls-harga" autoFocus value={harga} aria-invalid={!!galat.harga} aria-describedby={galat.harga ? 'ls-harga-g' : undefined} onChange={(e) => { setHarga(e.target.value); setGalat({}) }} />
           {galat.harga && <p id="ls-harga-g" className="field-error">{galat.harga}</p>}
         </div>
