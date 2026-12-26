@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ambilSemua } from '../../lib/ambil-semua'
 import type { StatusCcoDok } from '../../lib/db-types'
+import { pesanServer } from '../../lib/pesan-server'
 import { supabase } from '../../lib/supabase'
 
 const cek = <T>(r: { data: T | null; error: { message: string } | null }): T => {
@@ -32,7 +33,9 @@ export const useCco = (proyekId: string) => useQuery({ queryKey: ['cco', proyekI
 export type CcoSimpan = Omit<Cco, 'id' | 'status' | 'catatan'> & { id?: string; status: 'draf' | 'usulan'; foto?: string[] }
 /** CCO beserta item dan fotonya dalam satu transaksi database (simpan_cco); mengembalikan id CCO. */
 export async function simpanCco(c: CcoSimpan, item: Omit<CcoItem, 'id' | 'cco_id' | 'proyek_id'>[]): Promise<string> {
-  return cek(await supabase.rpc('simpan_cco', { p: { ...c, item } })) as string
+  const r = await supabase.rpc('simpan_cco', { p: { ...c, item } })
+  if (r.error) throw new Error(pesanServer(r.error.message))
+  return r.data as string
 }
 export async function setujuiCco(id: string) {
   const r = await supabase.from('cco').update({ status: 'disetujui' }).eq('id', id).select('id')

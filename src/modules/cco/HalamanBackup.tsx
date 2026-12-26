@@ -192,7 +192,7 @@ export function HalamanBackup() {
         </div>
       </div>
       {(boleh || pesan) && (
-        <div className="bar-simpan">
+        <div className="bar-simpan is-susun">
           <p className="text-sm mr-auto min-w-0 truncate"><strong>{aktif ? aktif.uraian : dibuka?.nama}</strong>{kotor.length > 0 && <span className="num"> · {kotor.length} item belum disimpan</span>}</p>
           {pesan && <p className={pesan.ok ? 'badge ok' : 'field-error w-full'} role={pesan.ok ? 'status' : 'alert'}>{pesan.teks}</p>}
           {berikut && <button type="button" className="btn" onClick={() => { setCari(''); buka(berikut) }}>Item berikutnya</button>}

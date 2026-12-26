@@ -11,6 +11,7 @@ import { useSesi } from '../../auth/useSesi'
 import type { Proyek } from '../../lib/db-types'
 import { fokusGalat } from '../../lib/fokus-galat'
 import { formatTanggal, satuanTampil } from '../../lib/format'
+import { panahTab } from '../../lib/panah-tab'
 import { usePenjagaKeluar } from '../../lib/penjaga-keluar'
 import { Dialog } from '../../layout/Dialog'
 import { useLayarHp } from '../../layout/useLayarHp'
@@ -404,9 +405,8 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
       {!boleh && <p className="list-row text-sm" role="status">Isi mingguan diisi Pengawas. Anda melihat saja.</p>}
       {pulih && <p className="list-row text-sm" role="status">Draf yang belum terkirim dipulihkan.</p>}
       {boleh && belumTiba && <p className="list-row text-sm" role="status">Minggu ini belum tiba, jadi laporannya belum bisa diisi.</p>}
-      {galat && <p className="field-error" role="alert">{galat}</p>}
 
-      <div role="tablist" aria-label="Bagian isi mingguan" className="flex flex-wrap gap-2">
+      <div role="tablist" onKeyDown={panahTab} aria-label="Bagian isi mingguan" className="flex flex-wrap gap-2">
         {([['progres', 'Progres'], ['tenaga', 'Tenaga & cuaca'], ['alat', 'Alat & bahan'], ['foto', 'Foto']] as const).map(([k, t]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={`seg-btn${tab === k ? ' is-active' : ''}`} onClick={() => setTab(k)}>{t}</button>
         ))}
@@ -534,6 +534,7 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
 
       {boleh && <div className="bar-simpan">
         <span className="text-sm mr-auto" ><strong className="num">{nTerisi}</strong> item terisi · <span role="status">{proses ? 'Menyimpan…' : kotor ? 'belum disimpan, draf aman' : 'tidak ada perubahan'}</span></span>
+        {galat && <p className="field-error w-full" role="alert">{galat}</p>}
         <button type="button" className="btn btn-primary" disabled={proses} onClick={() => {
           if (!kerja.length || !kotor) setTab('progres')
           if (lengkapDulu([!kerja.length && belumTiba, 'Tanggalnya belum tiba, jadi belum ada hari kerja yang bisa diisi.', '[role="group"][aria-label="Hari kerja"]'],

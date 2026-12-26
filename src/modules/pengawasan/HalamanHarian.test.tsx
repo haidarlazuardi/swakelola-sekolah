@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { vi } from 'vitest'
+import { vi, type Mock } from 'vitest'
 import { HalamanHarian } from './HalamanHarian'
 import { ToastProvider } from '../../layout/Toast'
 
@@ -164,6 +164,34 @@ test('review: form laporan yang ditinggalkan lewat menu aplikasi tidak hilang â€
   await userEvent.click(screen.getByRole('button', { name: 'Buang draf' }))
   expect(screen.getByLabelText('Instruksi pengawas / direksi')).toHaveValue('')
   tanya.mockRestore()
+})
+
+test('laporan yang masih menunggu sinyal tetap tampil di formulir, dan tidak bisa dihapus dari server', () => {
+  localStorage.setItem('rs-antrean-harian', JSON.stringify([{ id: 'q1', proyek_id: 'p1', tanggal: '2026-08-12', cuaca_pagi: 'hujan', cuaca_siang: null, cuaca_sore: null,
+    catatan: 'Pasang bata', kendala: '', tenaga: [{ jenis: 'mandor', jumlah: 2 }], alat: [], material: [], kegiatan: [] }]))
+  tampil('/proyek/p1/harian')
+  expect(screen.getByText('Tersimpan di HP, menunggu sinyal')).toBeInTheDocument()
+  expect(screen.getByLabelText('Instruksi pengawas / direksi')).toHaveValue('Pasang bata')
+  expect(screen.getByLabelText('Mandor')).toHaveValue('2')
+  expect(screen.queryByRole('button', { name: 'Hapus laporan' })).toBeNull()
+})
+
+test('gagal simpan: pesannya di dalam bar Simpan, jadi selalu terlihat', async () => {
+  const api = await import('./api-pengawasan')
+  ;(api.simpanHarian as Mock).mockRejectedValueOnce(new Error('Belum tersimpan karena ada gangguan.'))
+  tampil('/proyek/p1/harian')
+  const simpan = screen.getByRole('button', { name: 'Simpan laporan' })
+  await userEvent.click(simpan)
+  const galat = await screen.findByText('Belum tersimpan karena ada gangguan.')
+  expect(simpan.closest('.bar-simpan')).toContainElement(galat)
+})
+
+test('tersimpan tanpa sinyal: kabarnya lewat pemberitahuan', async () => {
+  const api = await import('./api-pengawasan')
+  ;(api.simpanHarian as Mock).mockResolvedValueOnce('antre')
+  tampil('/proyek/p1/harian')
+  await userEvent.click(screen.getByRole('button', { name: 'Simpan laporan' }))
+  expect((await screen.findByText(/Tersimpan di HP\. Terkirim otomatis/)).closest('[data-toast]')).not.toBeNull()
 })
 
 test('laporan yang gagal terkirim baru dibuang setelah dikonfirmasi', async () => {

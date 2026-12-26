@@ -1,8 +1,9 @@
 // Deretan tab bangunan di halaman RAB, seperti lembar di Excel: satu tab satu bangunan. Klik kanan atau tombol ⋮ di tab
 // aktif membuka menunya. Aturan perubahannya ada di lembar-core.ts.
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { tanya } from '../../layout/Tanya'
 import { EllipsisVertical, Plus } from 'lucide-react'
+import { panahTab } from '../../lib/panah-tab'
 import { KATEGORI_MENU, type KategoriMenu } from '../../lib/db-types'
 import { Dialog } from '../../layout/Dialog'
 import { MenuAksi } from '../../layout/MenuAksi'
@@ -72,19 +73,11 @@ export function TabBangunan({ lembar, aktif, bolehUbah = false, kategoriBaru = t
     const i = bangunan.findIndex((x) => x.id === b.id)
     if (u) berhasil(u, aktif === b.id ? (bangunan[i + 1] ?? bangunan[i - 1])?.id ?? null : aktif, `${b.nama} dihapus`)
   }
-  const panah = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    const xs = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
-    const i = xs.indexOf(e.target as HTMLButtonElement)
-    if (i < 0) return
-    e.preventDefault()
-    xs[(i + (e.key === 'ArrowRight' ? 1 : -1) + xs.length) % xs.length].focus()
-  }
   const dipilih = dialog && dialog.jenis !== 'tambah' ? bangunan.find((b) => b.id === dialog.id) : undefined
   const iMenu = menu ? bangunan.findIndex((b) => b.id === menu.id) : -1
 
   return (
-    <div className="deret-tab" onKeyDown={panah}>
+    <div className="deret-tab" onKeyDown={panahTab}>
       <div className="tab-bangunan">
         {/* Tombol menu "⋮" duduk di antara tab, padahal tablist hanya boleh berisi tab: kepemilikannya ditulis lewat aria-owns */}
         {bangunan.length > 0 && <div role="tablist" aria-label="Bangunan" aria-owns={bangunan.map((b) => `tab-${b.id}`).join(' ')} />}

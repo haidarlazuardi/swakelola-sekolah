@@ -352,6 +352,7 @@
   }
   .dock-kecil:hover { color: var(--dock-on); background: var(--dock-hover); }
   .dock-kecil svg { width: 16px; height: 16px; }
+  .dock-kecil.is-active { background: var(--dock-active); color: var(--dock-on); }
   .dock-kecil:disabled, .dock-sub-item:disabled { opacity: .35; cursor: not-allowed; }
   .dock-kecil:disabled:hover, .dock-sub-item:disabled:hover { background: transparent; }
   .dock-baris > .dock-kecil { min-width: 26px; }
@@ -418,6 +419,10 @@
   @media (max-width: 429px) { .dock { left: 4px; right: 4px; padding: 6px 2px; } .dock-tab { padding: 6px 0; letter-spacing: -0.02em; } }
   /* Layar tersempit: lebar tiap menu mengikuti tulisannya supaya label tidak saling menimpa */
   @media (max-width: 349px) { .dock-tab { min-width: auto; font-size: 9px; } .dock-fab { width: 38px; height: 38px; } .dock-baris > .dock-kecil { min-width: 24px; padding: 0; } }
+  /* Enam tab saja (Cetak ada di titik tiga): cukup ruang untuk label yang terbaca */
+  @media (max-width: 767px) { .dock.is-lega .dock-tab { min-width: 34px; font-size: 11px; } }
+  /* Layar 320 px: label 11 px tidak muat berdampingan, jadi hanya tab aktif yang berlabel (nama tetap di aria-label) */
+  @media (max-width: 349px) { .dock.is-lega .dock-tab:not(.is-active) > span { display: none; } }
   /* Tablet: dock selebar layar (sidebar berupa laci), tumpuk ikon di atas label */
   @media (min-width: 768px) { .dock { left: 12px; right: 12px; bottom: 16px; } }
   /* Laptop: dock di area konten (tidak menutupi sidebar) */
@@ -656,7 +661,7 @@
   .deret-tab { display: flex; padding: 0 var(--space-4); background: var(--bg-canvas); border-bottom: 1px solid var(--border-subtle); }
   .tab-bangunan { position: relative; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
   .tab-berisi { display: inline-flex; align-items: center; flex-shrink: 0; }
-  .tab-berisi .tab-garis { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; white-space: nowrap; }
+  .tab-berisi .tab-garis { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .tab-huruf { color: var(--text-muted); font-weight: 500; }
   .tab-titik { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
   .tab-menu, .tab-tambah { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 32px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-secondary); cursor: pointer; }
@@ -787,6 +792,8 @@
   border-radius: var(--radius-card); background: var(--bg-surface-solid); box-shadow: var(--shadow-card);
 }
 .ada-dock .bar-simpan { bottom: var(--ruang-dock); }
+/* Galat simpan selalu di dalam bar, di atas ringkasan dan tombolnya */
+.bar-simpan > .field-error { order: -1; flex: 0 0 100%; }
 /* Langkah berikutnya di dashboard proyek */
 .daftar-langkah > li { display: flex; align-items: center; gap: var(--space-3); padding: 10px var(--space-4); }
 .daftar-langkah > li + li { border-top: 1px solid var(--border-subtle); }
@@ -801,11 +808,16 @@
   .bar-simpan:has(> .w-full) { flex-wrap: wrap; }
   .bar-simpan > :first-child { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.3; }
   .bar-simpan > .btn { flex-shrink: 0; }
+  /* Lebih dari satu tombol: ringkasan satu baris penuh, tombol di bawahnya */
+  .bar-simpan.is-susun { flex-wrap: wrap; }
+  .bar-simpan.is-susun > :first-child { flex-basis: 100%; }
+  .bar-simpan.is-susun > .btn { flex-grow: 1; }
   .ada-dock .bar-simpan { bottom: calc(var(--ruang-dock) - 10px); }
 }
 /* Pemberitahuan di atas dock; bila ada bar simpan, di atas bar itu supaya tombolnya tidak tertutup */
 .toast-wilayah { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 html:has(.bar-simpan) .toast-wilayah { bottom: calc(var(--ruang-dock) + 72px); }
+@media (max-width: 767px) { html:has(.bar-simpan.is-susun) .toast-wilayah { bottom: calc(var(--ruang-dock) + 128px); } }
 .grup-form-kepala {
   margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) var(--space-3);
   padding: var(--space-2) var(--space-4);

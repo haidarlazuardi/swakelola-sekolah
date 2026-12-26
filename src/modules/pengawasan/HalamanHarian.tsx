@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { tanya } from '../../layout/Tanya'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -25,6 +25,7 @@ import { PitaMinggu } from './PitaMinggu'
 import { lengkapHari, RiwayatHarian } from './RiwayatHarian'
 import { useMaterialMutasi } from '../keuangan/api-keuangan'
 import { FormHarian, type HasilHarian } from './FormHarian'
+import { gabungAntrean } from './antrean-harian-core'
 import type { ItemHarian } from './harian-form-core'
 
 /** Jumlah laporan harian yang menunggu sinyal; ikut berubah saat antrean berubah. */
@@ -57,6 +58,12 @@ export function HalamanHarian() {
   const qG = usePengawasan(proyekId)
   const qF = useFoto(proyekId)
   const antre = useAntreanHarian()
+  // Laporan dari antrean baru sampai ke server: muat ulang supaya formulir dan riwayat memakai versi server
+  const antreLalu = useRef(antre)
+  useEffect(() => {
+    if (antre < antreLalu.current) void qc.invalidateQueries({ queryKey: ['pengawasan', proyekId] })
+    antreLalu.current = antre
+  }, [antre, proyekId, qc])
   const gagal = bacaGagalHarian().filter((g) => g.laporan.proyek_id === proyekId)
   const [, segarGagal] = useState(0)
   // Formulir selalu tampil (ala Rumpaka); kunci berubah saat dibuka ulang supaya isinya dimuat dari data terbaru.
@@ -66,7 +73,6 @@ export function HalamanHarian() {
   // Tanggal yang sedang dibuka di formulir (bisa berpindah lewat tombol sebelum/berikutnya di dalam formulir).
   const [aktif, setAktif] = useState(form.tanggal)
   useEffect(() => setAktif(form.tanggal), [form.tanggal, form.n])
-  const [pesan, setPesan] = useState<string | null>(null)
   const [sp, setSp] = useSearchParams()
   const mingguan = sp.get('mode') === 'mingguan'
   const boleh = bisa({ teamLeader: !!pengguna?.team_leader, jabatan }, 'isi_harian') || !!pengguna?.team_leader
@@ -76,7 +82,6 @@ export function HalamanHarian() {
   const minta = sp.get('isi') === 'hari-ini' ? hariIniIso() : sp.get('tanggal')
   useEffect(() => {
     if (!minta || !/^\d{4}-\d{2}-\d{2}$/.test(minta)) return
-    setPesan(null)
     setBanyak(false)
     setForm((f) => ({ tanggal: minta, n: f.n + 1 }))
     setSp({}, { replace: true })
@@ -85,22 +90,25 @@ export function HalamanHarian() {
   if (qP.isLoading || qG.isLoading) return <div className="card animate-pulse h-40" aria-label="Memuat laporan harian" />
   if (!qP.data || !qG.data) return <GalatMuat teks="Laporan harian tidak bisa dimuat." />
   const proyek = qP.data.proyek
-  const data = qG.data
+  const antrean = bacaAntreanHarian().filter((a) => a.proyek_id === proyekId)
+  const data = gabungAntrean(qG.data, antrean)
   const hariIni = hariIniIso()
   const segarkan = () => qc.invalidateQueries({ queryKey: ['pengawasan', proyekId] })
   const urut = [...data.harian].sort((a, b) => b.tanggal.localeCompare(a.tanggal))
   const fotoPerTanggal = new Map<string, number>()
   for (const f of qF.data ?? []) for (const t of tanggalPakai(f)) fotoPerTanggal.set(t, (fotoPerTanggal.get(t) ?? 0) + 1)
-  const buka = (tanggal: string, salinDari?: string) => { setPesan(null); setBanyak(false); setAktif(tanggal); setForm((f) => ({ tanggal, salinDari, n: f.n + 1 })) }
+  const buka = (tanggal: string, salinDari?: string) => { setBanyak(false); setAktif(tanggal); setForm((f) => ({ tanggal, salinDari, n: f.n + 1 })) }
   const ring = qR.data?.komponen ? ringkasProgres(qR.data, data, proyek, hariIni, qC.data ? volumeKontrak(qC.data.cco, qC.data.item) : undefined) : null
   const itemHarian: ItemHarian[] = ring
     ? ring.item.map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian, satuan: i.satuan, volume: i.volume, bobot: i.bobot }))
     : (qR.data?.item ?? []).map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian, satuan: i.satuan, volume: Number(i.volume) || 0, bobot: 0 }))
   async function selesai(hasil: HasilHarian, tanggal: string) {
-    setPesan(hasil === 'antre' ? 'Tersimpan di HP. Terkirim otomatis begitu ada sinyal.' : hasil === 'dihapus' ? `Laporan ${formatTanggal(tanggal)} dihapus.` : null)
     await segarkan()
     setForm((f) => ({ tanggal, n: f.n + 1 }))
-    if (hasil !== 'terkirim') return
+    if (hasil !== 'terkirim') {
+      toast.tampilkan({ teks: hasil === 'antre' ? 'Tersimpan di HP. Terkirim otomatis begitu ada sinyal.' : `Laporan ${formatTanggal(tanggal)} dihapus.`, durasi: 6000 })
+      return
+    }
     // Setelah laporan tersimpan biasanya tinggal fotonya: bagian Foto dibuka di laporan yang sama
     const lanjutFoto = bacaPanduan() && !fotoPerTanggal.get(tanggal)
     toast.tampilkan(lanjutFoto
@@ -145,7 +153,6 @@ export function HalamanHarian() {
         )}
         <Link to={`/proyek/${proyekId}/laporan`} className="btn btn-sm btn-ghost">Cetak laporan</Link>
       </div>
-      {pesan && <p className="badge ok" role="status">{pesan}</p>}
       {gagal.map((g) => (
         <div key={g.laporan.id} className="list-row flex flex-wrap items-center gap-2 text-sm" role="alert">
           <span className="badge bad">Gagal terkirim</span>
@@ -167,7 +174,7 @@ export function HalamanHarian() {
             {boleh ? (
               <FormHarian key={`${form.tanggal}-${form.salinDari ?? ''}-${form.n}`} proyekId={proyekId} namaProyek={proyek.nama_sekolah} mulaiProyek={proyek.tanggal_mulai}
                 tanggal={form.tanggal} salinDari={form.salinDari} keFoto={form.keFoto} data={data} logistik={logistik} item={itemHarian}
-                menu={(qR.data?.menu ?? []).map((m) => ({ id: m.id, nama: m.nama, urutan: m.urutan }))} pengunggah={pengguna?.id} riwayat={riwayat}
+                menu={(qR.data?.menu ?? []).map((m) => ({ id: m.id, nama: m.nama, urutan: m.urutan }))} pengunggah={pengguna?.id} riwayat={riwayat} menungguSinyal={new Set(antrean.map((a) => a.tanggal))}
                 onGantiTanggal={setAktif} onSelesai={(h, t) => void selesai(h, t)} />
             ) : <p className="card text-sm" style={{ color: 'var(--text-secondary)' }}>Laporan harian diisi Pengawas. Anda bisa melihat dan mencetaknya dari riwayat.</p>}
             {(!hp || !boleh) && riwayat}

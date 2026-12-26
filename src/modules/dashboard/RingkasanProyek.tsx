@@ -53,12 +53,14 @@ export function Batang({ persen, warna, batas = 0 }: { persen: number; warna: st
   )
 }
 
-export function KartuRingkasanProyek({ proyek, tanda = [], centang, ringkas = false }: {
+export function KartuRingkasanProyek({ proyek, tanda = [], centang, ringkas = false, uang = true }: {
   proyek: Proyek
   /** Tanda tambahan yang tidak bergantung pada ringkasan. */
   tanda?: string[]
   /** Kotak centang saat memilih banyak; selama itu kartunya bukan tautan. */
   centang?: ReactNode
+  /** Uang masuk, keluar, dan saldo; tidak ditampilkan untuk yang tugasnya hanya mengawasi. */
+  uang?: boolean
   /** Hanya nama, realisasi pekerjaan, dan jumlah catatan. */
   ringkas?: boolean
 }) {
@@ -105,11 +107,11 @@ export function KartuRingkasanProyek({ proyek, tanda = [], centang, ringkas = fa
               {q.data.peringatan.map((x) => <li key={x}><span className="badge warn">{x}</span></li>)}
             </ul>
           )}
-          <div className="flex flex-wrap gap-x-3">
+          {uang && <div className="flex flex-wrap gap-x-3">
             <span>Masuk <span className="num">{formatRupiah(q.data.kas.masuk)}</span></span>
             <span>Keluar <span className="num">{formatRupiah(q.data.kas.keluar)}</span></span>
             <span>Saldo <span className="num font-semibold">{formatRupiah(q.data.kas.saldo)}</span></span>
-          </div>
+          </div>}
         </div>
       )}
       </>}

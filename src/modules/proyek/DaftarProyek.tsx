@@ -20,7 +20,7 @@ import { SekolahSaya } from './SekolahSaya'
 import { urutkanProyek } from './urutan-core'
 import { useUrutanProyek } from './useUrutanProyek'
 import { usePenugasanSaya } from '../tim/useJabatan'
-import { bolehBuatProyek } from '../tim/akses-core'
+import { bolehBuatProyek, hanyaPengawas } from '../tim/akses-core'
 
 function Angka({ judul, children }: { judul: string; children: ReactNode }) {
   return (
@@ -51,6 +51,7 @@ export function DaftarProyek() {
   const penugasan = usePenugasanSaya()
   const bolehBuat = bolehBuatProyek(tl, penugasan, pengguna?.jabatan_utama)
   const diawasi = tl ? [] : semua.filter((p) => penugasan.get(p.id)?.includes('pengawas'))
+  const awasSaja = !tl && semua.length > 0 && semua.every((p) => hanyaPengawas(penugasan.get(p.id)))
   const [cari, setCari] = useState('')
   const [saring, setSaring] = useState('semua')
   const lipatGrafik = useLipat('beranda-grafik'), kartuRingkas = useLipat('beranda-kartu')
@@ -110,7 +111,7 @@ export function DaftarProyek() {
       {semua.length > 0 && (
         <div className="kisi-uang">
           <Angka judul="Total paket proyek"><p className="num font-semibold text-left angka-sedang">{semua.length} proyek</p></Angka>
-          <Angka judul="Total nilai kontrak"><p className="num font-semibold text-left angka-sedang">{formatRupiah(semua.reduce((s, p) => s + Number(p.nilai_bantuan), 0))}</p></Angka>
+          {!awasSaja && <Angka judul="Total nilai kontrak"><p className="num font-semibold text-left angka-sedang">{formatRupiah(semua.reduce((s, p) => s + Number(p.nilai_bantuan), 0))}</p></Angka>}
           {/* Team Leader melihatnya di Beranda */}
           {!tl && <><Angka judul="Rata-rata realisasi fisik">{memuat ? <Menunggu />
             : siap.length === 0 ? <p className="text-sm">Tidak bisa dimuat</p>

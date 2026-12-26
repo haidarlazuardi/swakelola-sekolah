@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom'
 import { GrupForm } from '../../layout/GrupForm'
 import { useLayarHp } from '../../layout/useLayarHp'
 import { formatTanggal, satuanTampil } from '../../lib/format'
+import { panahTab } from '../../lib/panah-tab'
 import { usePenjagaKeluar } from '../../lib/penjaga-keluar'
 import type { MaterialMutasi } from '../keuangan/api-keuangan'
 import { hapusHarian, LABEL_CUACA, simpanHarian, type Cuaca, type DataPengawasan, type HarianKirim } from './api-pengawasan'
@@ -128,11 +129,12 @@ function Chip({ teks, onClick }: { teks: string; onClick: () => void }) {
   return <button type="button" className="btn btn-sm btn-ghost" onClick={onClick}>{teks}</button>
 }
 
+const TANPA_ANTREAN: ReadonlySet<string> = new Set()
 type TabHarian = 'progres' | 'detail' | 'foto' | 'riwayat'
 
 export type HasilHarian = 'terkirim' | 'antre' | 'dihapus'
 
-export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, salinDari, keFoto = false, data, item, menu, logistik = [], pengunggah, riwayat, onGantiTanggal, onSelesai }: {
+export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, salinDari, keFoto = false, data, item, menu, logistik = [], pengunggah, riwayat, menungguSinyal = TANPA_ANTREAN, onGantiTanggal, onSelesai }: {
   proyekId: string
   namaProyek: string
   /** Tanggal mulai proyek; laporan sebelum tanggal ini ditolak. */
@@ -151,6 +153,8 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
   pengunggah?: string
   /** Isi tab Riwayat di HP; di laptop riwayat ada di samping formulir. */
   riwayat?: ReactNode
+  /** Tanggal yang laporannya masih di antrean HP. */
+  menungguSinyal?: ReadonlySet<string>
   /** Dipanggil saat tanggal dipindah di dalam formulir. */
   onGantiTanggal?: (tanggal: string) => void
   onSelesai: (hasil: HasilHarian, tanggal: string) => void
@@ -191,6 +195,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
   const hapusDraf = (t = f.tanggal) => { try { localStorage.removeItem(kunciDraf(proyekId, t)) } catch { /* abaikan */ } }
 
   const tersimpan = data.harian.some((h) => h.id === f.id)
+  const menunggu = menungguSinyal.has(f.tanggal)
   const hariIni = hariIniIso()
   /** Tanggal yang diketik tapi tidak boleh dipakai; isian tetap milik tanggal terakhir yang sah. */
   const [ketikTanggal, setKetikTanggal] = useState<string | null>(null)
@@ -313,7 +318,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
             </div>
           </div>
           {salahTanggal && <p id="hr-tanggal-galat" className="field-error w-full" role="alert">{salahTanggal}{mulaiProyek && salahTanggal.includes('sebelum') ? ` (${formatTanggal(mulaiProyek)})` : ''}</p>}
-          {tersimpan ? <span className="badge ok">Laporan tersimpan</span> : <span className="badge">Laporan baru</span>}
+          {menunggu ? <span className="badge warn">Tersimpan di HP, menunggu sinyal</span> : tersimpan ? <span className="badge ok">Laporan tersimpan</span> : <span className="badge">Laporan baru</span>}
         </div>
         {otomatis && (
           <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
@@ -330,7 +335,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
       </div>
 
       {hp && (
-        <div role="tablist" aria-label="Bagian laporan harian" className="grid grid-cols-4 gap-1">
+        <div role="tablist" onKeyDown={panahTab} aria-label="Bagian laporan harian" className="grid grid-cols-4 gap-1">
           {([['progres', 'Progres'], ['detail', 'Detail'], ['foto', 'Foto'], ['riwayat', 'Riwayat']] as const).map(([k, t]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={`seg-btn${tab === k ? ' is-active' : ''}`} style={{ height: 40 }} onClick={() => setTab(k)}>{t}</button>
           ))}
@@ -449,12 +454,12 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
 
       {hp && tab === 'riwayat' && riwayat}
 
-      {galat && <p className="field-error" role="alert">{galat}</p>}
-      {hp && tab === 'detail' && tersimpan && <button type="button" className="btn btn-ghost btn-danger" disabled={proses} onClick={() => void hapus()}>Hapus laporan</button>}
+      {hp && tab === 'detail' && tersimpan && !menunggu && <button type="button" className="btn btn-ghost btn-danger" disabled={proses} onClick={() => void hapus()}>Hapus laporan</button>}
       <div className="bar-simpan justify-end">
         <p className="mr-auto text-sm num text-left">{!hp && <><strong>{terisi.length}</strong> item terisi · </>}Hari ini <strong>{formatPersen(bobotHariIni)}</strong>{!hp && <> · Total <strong>{formatPersen(bobotTotal)}</strong></>}</p>
-        {!hp && tersimpan && <button type="button" className="btn btn-ghost btn-danger" disabled={proses} onClick={() => void hapus()}>Hapus laporan</button>}
-        <button type="button" className="btn" disabled={proses} onClick={() => void simpan(true)}>{hp ? 'Kirim WA' : 'Simpan & kirim WA'}</button>
+        {galat && <p className="field-error w-full" role="alert">{galat}</p>}
+        {!hp && tersimpan && !menunggu && <button type="button" className="btn btn-ghost btn-danger" disabled={proses} onClick={() => void hapus()}>Hapus laporan</button>}
+        <button type="button" className="btn" disabled={proses} onClick={() => void simpan(true)}>{hp ? 'Simpan & WA' : 'Simpan & kirim WA'}</button>
         <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void simpan(false)}>{proses ? 'Menyimpan…' : hp ? 'Simpan' : 'Simpan laporan'}</button>
       </div>
     </div>

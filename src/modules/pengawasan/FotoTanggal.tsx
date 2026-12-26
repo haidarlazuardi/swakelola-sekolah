@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import type { SumberFoto } from '../../lib/db-types'
 import { formatTanggal } from '../../lib/format'
 import { tambahKeAntrean } from './antrean-foto'
-import { GambarLokal, useAntreanProyek } from './AntreanProyek'
+import { AntreanFoto, useAntreanProyek } from './AntreanProyek'
 import { useFoto, useUrlTanda } from './api-foto'
 import { pakaiTanggal } from './api-galeri'
 import { LepasPakai } from './LepasPakai'
@@ -82,12 +82,7 @@ function TambahFoto({ proyekId, tanggal, pengunggah, tanggalLaporan, item }: {
   }
   return (
     <>
-      {antre.length > 0 && (
-        <div className="space-y-1">
-          <p className="badge info">{antre.length} foto sedang dikirim</p>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">{antre.map((a) => <li key={a.id}><GambarLokal id={a.id} alt={a.tag.keterangan || 'Foto sedang dikirim'} /></li>)}</ul>
-        </div>
-      )}
+      <AntreanFoto xs={antre} />
       {item.length > 0 && (
         <div>
           <label className="label" htmlFor="hr-foto-item">Foto pekerjaan</label>

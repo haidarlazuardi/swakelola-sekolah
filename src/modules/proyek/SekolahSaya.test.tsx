@@ -6,13 +6,19 @@ import type { Proyek } from '../../lib/db-types'
 const P = (id: string, nama: string) => ({ id, nama_sekolah: nama, tanggal_mulai: '2027-01-04', durasi_hari: 120 }) as unknown as Proyek
 const R = (tanggalHarian: string[]) => ({ tanggalHarian })
 const tampil = (ringkas: Map<string, { tanggalHarian: string[] }>) => render(
-  <MemoryRouter><SekolahSaya hariIni="2027-02-15" proyek={[P('a', 'SDN Satu'), P('c', 'SDN Tiga'), P('b', 'SDN Dua'), P('d', 'SDN Empat')]} ringkas={ringkas} /></MemoryRouter>,
+  <MemoryRouter><SekolahSaya hariIni="2027-02-16" proyek={[P('a', 'SDN Satu'), P('c', 'SDN Tiga'), P('b', 'SDN Dua'), P('d', 'SDN Empat')]} ringkas={ringkas} /></MemoryRouter>,
 )
+
+test('sekurangnya satu hari: tombol langsung ke tanggal itu', () => {
+  tampil(new Map([['a', R(['2027-02-15'])], ['b', R(['2027-02-16'])]]))
+  expect(screen.getByRole('link', { name: 'Isi laporan hari ini SDN Satu' })).toHaveAttribute('href', '/proyek/a/harian?tanggal=2027-02-16')
+  expect(screen.getByText('Minggu ke-7 dari 18. Belum: Sen 15')).toBeInTheDocument()
+})
 
 test('hanya sekolah yang belum diisi minggu ini, dengan tautan ke minggu berjalan; satu tombol utama', () => {
   // SDN Empat ringkasannya belum termuat: tidak ditebak sebagai belum diisi
-  tampil(new Map([['a', R(['2027-02-15'])], ['b', R([])], ['c', R([])]]))
-  const baris = within(screen.getByRole('region', { name: 'Belum diisi minggu ini' })).getAllByRole('listitem')
+  tampil(new Map([['a', R(['2027-02-15', '2027-02-16'])], ['b', R([])], ['c', R([])]]))
+  const baris = within(screen.getByRole('region', { name: 'Belum dilaporkan minggu ini' })).getAllByRole('listitem')
   expect(baris).toHaveLength(2)
   expect(baris[0]).toHaveTextContent('SDN Dua')
   expect(baris[0]).toHaveTextContent('Minggu ke-7 dari 18')
@@ -23,7 +29,7 @@ test('hanya sekolah yang belum diisi minggu ini, dengan tautan ke minggu berjala
 })
 
 test('semua sudah diisi: satu keterangan saja', () => {
-  tampil(new Map([['a', R(['2027-02-15'])]]))
-  expect(screen.getByRole('status')).toHaveTextContent('Semua sekolah yang Anda awasi sudah diisi')
+  tampil(new Map([['a', R(['2027-02-15', '2027-02-16'])]]))
+  expect(screen.getByRole('status')).toHaveTextContent('Semua hari kerja minggu ini sudah dilaporkan')
   expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
 })
