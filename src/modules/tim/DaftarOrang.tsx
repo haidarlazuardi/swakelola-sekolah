@@ -5,6 +5,7 @@ import { GripVertical, MoreHorizontal } from 'lucide-react'
 import { aksiAda, MenuAksi } from '../../layout/MenuAksi'
 import { JABATAN, type Jabatan, type Pengguna } from '../../lib/db-types'
 import { formatTanggal } from '../../lib/format'
+import { namaMasuk } from '../../../supabase/functions/tambah-anggota/validasi'
 import { LABEL_JABATAN } from './akses-core'
 import { Avatar } from './Avatar'
 import type { Pegangan } from './petugas-core'
@@ -48,7 +49,7 @@ export function DaftarOrang({ orang, saya, peran, beban, aktivitas, pilihan, ser
       </span>
     </>
     return (
-      <li key={o.id} className={`kartu-orang${pilihan === o.id ? ' is-active' : ''}${seret?.id === o.id && !seret.asal ? ' is-seret' : ''}`} draggable={o.id !== saya} title={[o.email, kapan].filter(Boolean).join(' · ')}
+      <li key={o.id} className={`kartu-orang${pilihan === o.id ? ' is-active' : ''}${seret?.id === o.id && !seret.asal ? ' is-seret' : ''}`} draggable={o.id !== saya} title={[namaMasuk(o.email), kapan].filter(Boolean).join(' · ')}
         onDragStart={(e) => { e.dataTransfer.setData('text/plain', o.nama); e.dataTransfer.effectAllowed = 'copyMove'; onPilih(null); setTimeout(() => onSeret({ id: o.id })) }}
         onDragEnd={() => { onSeret(null); setAtas(null) }}
         onContextMenu={o.id === saya ? undefined : (e) => { e.preventDefault(); setMenu({ o, jangkar: e.currentTarget, titik: { x: e.clientX, y: e.clientY } }) }}>
@@ -64,7 +65,7 @@ export function DaftarOrang({ orang, saya, peran, beban, aktivitas, pilihan, ser
     o.aktif && !o.team_leader && { label: 'Tugaskan ke sekolah', jalankan: () => onPilih(o.id) },
     o.aktif && !o.team_leader && { label: 'Peran utama', anak: JABATAN.filter((j) => j !== o.jabatan_utama).map((j) => ({ label: LABEL_JABATAN[j], jalankan: () => onPindah(o, j) })) },
     !o.team_leader && beban(o.id) > 0 && { label: 'Ganti dengan orang lain', jalankan: () => onGanti(o) },
-    !o.team_leader && { label: 'Atur kata sandi', jalankan: () => onSandi(o) },
+    !o.team_leader && { label: 'Buat kata sandi baru', jalankan: () => onSandi(o) },
     o.aktif && !o.team_leader && { label: 'Jadikan Team Leader', jalankan: () => onPindah(o, 'tl') },
     o.team_leader && o.aktif && { label: 'Cabut Team Leader', jalankan: () => onPindah(o, 'tanpa') },
     o.aktif ? { label: 'Nonaktifkan', bahaya: true, pisah: true, jalankan: () => onPindah(o, 'nonaktif') } : { label: 'Aktifkan', pisah: true, jalankan: () => onPindah(o, 'tanpa') },
@@ -83,7 +84,7 @@ export function DaftarOrang({ orang, saya, peran, beban, aktivitas, pilihan, ser
           </section>
         )
       })}
-      {menu && <MenuAksi jangkar={menu.jangkar} titik={menu.titik} label={`Menu ${menu.o.nama}`} judul={menu.o.email} aksi={aksi(menu.o)} onTutup={() => setMenu(null)} />}
+      {menu && <MenuAksi jangkar={menu.jangkar} titik={menu.titik} label={`Menu ${menu.o.nama}`} judul={namaMasuk(menu.o.email)} aksi={aksi(menu.o)} onTutup={() => setMenu(null)} />}
     </div>
   )
 }

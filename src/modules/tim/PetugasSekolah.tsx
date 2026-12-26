@@ -135,7 +135,7 @@ function TugaskanBanyak({ peran, jumlah, kandidat, beban, onTugaskan, onBatal }:
   const [j, setJ] = useState<Jabatan>('pengawas')
   function kirim(e: FormEvent) {
     e.preventDefault()
-    if (!lengkapDulu([!id, kandidat.length ? 'Pilih orangnya dulu' : 'Belum ada anggota. Tambahkan dulu lewat tombol Tambah anggota.', '#tb-orang'])) return
+    if (!lengkapDulu([!id, kandidat.length ? 'Pilih orangnya dulu' : 'Belum ada anggota. Tambahkan dulu lewat tombol Buat akun anggota.', '#tb-orang'])) return
     onTugaskan(id, j)
   }
   return (
@@ -165,7 +165,7 @@ function DialogPetugas({ peran, proyek, jabatan, kandidat, tugas, lama, beban, o
   return (
     <Dialog judul={`${LABEL_JABATAN[jabatan]} ${proyek.nama_sekolah}`} lebar="max-w-md" onTutup={onTutup}>
       <form className="space-y-3" onSubmit={kirim}>
-        {daftar.length === 0 ? <p id="ptg-kosong" className="text-sm">Belum ada anggota. Tambahkan dulu lewat tombol Tambah anggota.</p> : (
+        {daftar.length === 0 ? <p id="ptg-kosong" className="text-sm">Belum ada anggota. Tambahkan dulu lewat tombol Buat akun anggota.</p> : (
           <ul className="space-y-1">{daftar.map((o) => (
             <li key={o.id}><label className="list-row flex items-center gap-3 cursor-pointer text-sm">
               <input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent-primary)' }} checked={pilih.includes(o.id)} onChange={(e) => setPilih((x) => (e.target.checked ? [...x, o.id] : x.filter((y) => y !== o.id)))} />

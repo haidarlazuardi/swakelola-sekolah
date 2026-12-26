@@ -2,18 +2,19 @@ import { lengkapDulu } from '../layout/arahkan'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { alamatMasuk } from '../../supabase/functions/tambah-anggota/validasi'
 import { useSesi } from './useSesi'
 
 /** Server tidak terjangkau atau sedang bermasalah tidak boleh terbaca sebagai kata sandi salah. */
 function pesanMasuk(e: { name?: string; status?: number }): string {
   if (e.name === 'AuthRetryableFetchError' || (e.status !== undefined && (e.status === 0 || e.status >= 500))) return 'Server tidak terjangkau. Periksa internet, lalu coba lagi.'
   if (e.status === 429) return 'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.'
-  return 'Email atau kata sandi salah.'
+  return 'Username atau kata sandi salah.'
 }
 
 export function HalamanMasuk() {
   const { status, pesan } = useSesi()
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [sandi, setSandi] = useState('')
   const [proses, setProses] = useState(false)
   const [galat, setGalat] = useState<string | null>(null)
@@ -33,10 +34,10 @@ export function HalamanMasuk() {
 
   async function kirim(e: FormEvent) {
     e.preventDefault()
-    if (!lengkapDulu([!online, 'Tidak ada koneksi. Sambungkan internet, lalu coba lagi.', '#masuk-putus'], [!email.trim(), 'Isi email dulu', '#email'], [!sandi, 'Isi kata sandi dulu', '#sandi'])) return
+    if (!lengkapDulu([!online, 'Tidak ada koneksi. Sambungkan internet, lalu coba lagi.', '#masuk-putus'], [!username.trim(), 'Isi username dulu', '#username'], [!sandi, 'Isi kata sandi dulu', '#sandi'])) return
     setGalat(null)
     setProses(true)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: sandi })
+    const { error } = await supabase.auth.signInWithPassword({ email: alamatMasuk(username), password: sandi })
     setProses(false)
     if (error) setGalat(pesanMasuk(error))
   }
@@ -56,9 +57,9 @@ export function HalamanMasuk() {
           </div>
         )}
         <div>
-          <label className="label" htmlFor="email">Email</label>
-          <input id="email" className="input" type="email" autoComplete="email" value={email}
-            onChange={(e) => setEmail(e.target.value)} required />
+          <label className="label" htmlFor="username">Username</label>
+          <input id="username" className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={username}
+            onChange={(e) => setUsername(e.target.value)} required />
         </div>
         <div>
           <label className="label" htmlFor="sandi">Kata sandi</label>
