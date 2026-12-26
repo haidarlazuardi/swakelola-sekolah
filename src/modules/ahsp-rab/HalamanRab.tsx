@@ -12,11 +12,13 @@ import { useToast } from '../../layout/Toast'
 import { useBackup } from '../cco/api-backup'
 import { useJabatan } from '../tim/useJabatan'
 import { hitungRab } from './ahsp-core'
+import { useRpd } from '../perencanaan/api-rpd'
+import { RPD_BAWAAN } from '../perencanaan/perencanaan-core'
 import { TabRpd } from '../perencanaan/TabRpd'
 import { ajukanRab, bukaKembaliRab, kembalikanRab, sahkanRab, simpanPengaturan, simpanTkdnAktif, sinkronNilaiKontrak, tarikRab, useLapanganMulai, useRab, type DataRab } from './api-rab'
 import { ImporExcel } from './ImporExcel'
 import { LembarRab } from './LembarRab'
-import { daftarBangunan, tanpaAnalisa } from './lembar-core'
+import { daftarBangunan, daftarTanpaAnalisa, type PersenManajemen } from './lembar-core'
 import { PengaturanHarga } from './PengaturanHarga'
 import { PitaStatusRab } from './PitaStatusRab'
 import { keBarisRab } from './rab-data'
@@ -36,7 +38,7 @@ function hitungKontrak(d: DataRab) {
   const hasil = hitungRab(keBarisRab(d.item, d.komponen))
   const nilai = hasil.lengkap && d.item.length
     ? Number(rekapRab(d.menu, hasil, { aktif: d.pengaturan?.ppn_aktif ?? true, persen: Number(d.pengaturan?.ppn_persen ?? 11) }).dibulatkan) : null
-  return { hasil, nilai, belumSiap: belumSiapDicek({ jumlahItem: d.item.length, tanpaAnalisa: d.item.filter(tanpaAnalisa).length, hargaLengkap: hasil.lengkap }) }
+  return { hasil, nilai, belumSiap: belumSiapDicek({ jumlahItem: d.item.length, tanpaAnalisa: daftarTanpaAnalisa(d.menu, d.item).length, hargaLengkap: hasil.lengkap }) }
 }
 
 export function HalamanRab() {
@@ -79,9 +81,15 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
   const dibuka = gabungan ? undefined : bangunan.find((b) => b.id === tab) ?? bangunan[0]
   const kurang = useMemo(() => {
     const m = new Map<string, number>()
-    for (const i of data.item) if (tanpaAnalisa(i)) m.set(i.menu_id, (m.get(i.menu_id) ?? 0) + 1)
+    for (const i of daftarTanpaAnalisa(data.menu, data.item)) m.set(i.menu_id, (m.get(i.menu_id) ?? 0) + 1)
     return m
-  }, [data.item])
+  }, [data.menu, data.item])
+  // Persen yang sudah diatur di RPD proyek ini menjadi isi awal bangunan Management
+  const qRpd = useRpd(proyekId)
+  const persenManajemen = useMemo<PersenManajemen>(() => {
+    const a = qRpd.data?.pengaturan ?? RPD_BAWAAN
+    return { perencanaan: a.persen_perencanaan, pengawasan: a.persen_pengawasan, pengelolaan: a.persen_pengelolaan }
+  }, [qRpd.data])
 
   const tl = !!pengguna?.team_leader
   const tahap = tahapRab(server.proyek)
@@ -201,7 +209,7 @@ function IsiHalaman({ data: server, muatUlang: refetch }: { data: DataRab; muatU
                 <dd className="num" data-testid="nilai-kontrak">{nilaiTampil === null ? 'Belum lengkap' : formatRupiah(nilaiTampil)}</dd>
               </div>
             </dl>
-            <TabBangunan lembar={hidup.lembar} aktif={dibuka?.id ?? null} bolehUbah={hak.ubah} kategoriBaru={atur.tkdn_aktif !== undefined} kurang={kurang} dariBackup={dariBackup}
+            <TabBangunan lembar={hidup.lembar} aktif={dibuka?.id ?? null} bolehUbah={hak.ubah} kategoriBaru={atur.tkdn_aktif !== undefined} kurang={kurang} dariBackup={dariBackup} persenManajemen={persenManajemen}
               onPilih={keTab} onUbah={hidup.terapkan} onUrungkan={hidup.urungkan}>
               {([['rekap', 'Rekap'], ['rpd', 'RPD']] as const).map(([k, t]) => (
                 <button key={k} type="button" role="tab" aria-selected={gabungan === k} className={`tab-garis${gabungan === k ? ' is-active' : ''}`} onClick={() => keTab(k)}>{t}</button>

@@ -103,3 +103,10 @@ test('Simpan dengan rumus salah di tab lain: tidak pindah, tab yang salah dibuka
   await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Simpan' }))
   expect(await screen.findByText('Halaman lain')).toBeInTheDocument()
 })
+
+test('biaya persen volumenya selalu 1 dan tidak bisa dihitung di sini', async () => {
+  S.sim = simBaru({ menu: [{ ...ruang(1), kategori: 'management' }], item: [{ ...kerja('i1', 'm1', 'Perencanaan'), satuan: 'Ls', volume: '1', persen_fisik: '2.07' }] })
+  await tampil()
+  expect(screen.getByRole('row', { name: 'Perencanaan' })).toHaveTextContent('1')
+  expect(screen.queryByLabelText('Perhitungan Perencanaan')).toBeNull()
+})

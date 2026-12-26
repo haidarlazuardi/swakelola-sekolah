@@ -6,6 +6,7 @@ import { keTeksDb } from './desimal'
 import type { RabImpor } from './excel-core'
 import type { UbahanDb } from './lembar-core'
 import type { RabImporPintar } from './impor-pintar'
+import { isiPersenFisik } from './persen-fisik-core'
 
 const cek = <T>(r: { data: T | null; error: { message: string } | null }): T => {
   if (r.error) throw new Error(r.error.message)
@@ -41,11 +42,13 @@ export async function ambilRab(proyekId: string): Promise<DataRab> {
   const proyek = cek(p) as DataRab['proyek']
   // O&P yang berlaku: nilai AHSP terkini selama draf, nilai beku di rab_item setelah RAB disahkan.
   const semua: RabItem[] = i.map(({ ahsp, ...x }) => ({ ...x, overhead_persen: proyek.status_rab === 'draf' ? (ahsp?.overhead_persen ?? 0) : (x.overhead_persen ?? 0) }))
+  const menu = cek(m) as RabMenu[]
+  const awal = semua.filter((x) => !x.cco_item_id)
   return {
     proyek,
     pengaturan: cek(g) as RabPengaturan | null,
-    menu: cek(m) as RabMenu[],
-    item: semua.filter((x) => !x.cco_item_id),
+    menu,
+    item: proyek.status_rab === 'draf' ? isiPersenFisik(menu, awal, k) : awal,
     itemCco: semua.filter((x) => x.cco_item_id),
     komponen: k,
   }

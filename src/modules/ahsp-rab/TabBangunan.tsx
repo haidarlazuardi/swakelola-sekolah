@@ -8,7 +8,7 @@ import { Dialog } from '../../layout/Dialog'
 import { MenuAksi } from '../../layout/MenuAksi'
 import type { Titik } from '../../layout/Popover'
 import { useToast } from '../../layout/Toast'
-import { daftarBangunan, duplikatBangunan, hapusBaris, isiBangunan, isiBlok, pindahBaris, samakanBangunan, tambahBangunan, ubahBangunan, type BarisRuang, type Lembar, type Ubahan } from './lembar-core'
+import { daftarBangunan, duplikatBangunan, hapusBaris, isiBangunan, isiBlok, pindahBaris, samakanBangunan, tambahBangunan, ubahBangunan, type BarisRuang, type Lembar, type PersenManajemen, type Ubahan } from './lembar-core'
 import { hurufMenu, LABEL_KATEGORI } from './rab-tabel-core'
 
 const IKON = { 'aria-hidden': true, strokeWidth: 1.75, size: 15 } as const
@@ -17,7 +17,7 @@ type Aksi = 'tambah' | 'duplikat' | 'nama' | 'samakan' | 'kiri' | 'kanan' | 'hap
 const KOSONG = new Set<string>()
 const abaikan = () => undefined
 
-export function TabBangunan({ lembar, aktif, bolehUbah = false, kategoriBaru = true, kurang, ketKurang = 'item belum ada analisa', dariBackup = KOSONG, onPilih, onUbah = abaikan, onUrungkan = abaikan, children }: {
+export function TabBangunan({ lembar, aktif, bolehUbah = false, kategoriBaru = true, kurang, ketKurang = 'item belum ada harga', dariBackup = KOSONG, persenManajemen, onPilih, onUbah = abaikan, onUrungkan = abaikan, children }: {
   lembar: Lembar
   /** Id bangunan yang dibuka; null bila yang dibuka tab lain (Rekap, RPD). */
   aktif: string | null
@@ -29,6 +29,8 @@ export function TabBangunan({ lembar, aktif, bolehUbah = false, kategoriBaru = t
   kurang: Map<string, number>
   ketKurang?: string
   dariBackup?: Set<string>
+  /** Isi awal bangunan Management yang baru dibuat. */
+  persenManajemen?: PersenManajemen
   onPilih: (id: string | null) => void
   onUbah?: (u: Ubahan) => void
   onUrungkan?: () => void
@@ -117,7 +119,7 @@ export function TabBangunan({ lembar, aktif, bolehUbah = false, kategoriBaru = t
       {(dialog?.jenis === 'tambah' || (dialog?.jenis === 'nama' && dipilih)) && (
         <DialogBangunan awal={dipilih} kategoriBaru={kategoriBaru} onTutup={() => setDialog(null)} onSimpan={(nama, kategori) => {
           setDialog(null)
-          const u = dipilih ? ubahBangunan(lembar, dipilih.id, nama, kategori) : tambahBangunan(lembar, nama, kategori)
+          const u = dipilih ? ubahBangunan(lembar, dipilih.id, nama, kategori) : tambahBangunan(lembar, nama, kategori, persenManajemen)
           if (!u) return
           onUbah(u)
           if (!dipilih) onPilih(u.fokus)
@@ -158,6 +160,8 @@ function DialogBangunan(p: { awal?: BarisRuang; kategoriBaru: boolean; onSimpan:
           <select id="bg-kategori" className="input" value={kategori} onChange={(e) => setKategori(e.target.value as KategoriMenu)}>
             {pilihan.map((k) => <option key={k} value={k} disabled={belumAda(k)}>{LABEL_KATEGORI[k]}</option>)}
           </select>
+          {!p.awal && kategori === 'management' && <p className="form-ket mt-1">Langsung berisi biaya perencanaan, pengawasan, dan pengelolaan sebagai persen dari biaya fisik. Persennya bisa diubah.</p>}
+          {!p.awal && kategori === 'perabot' && <p className="form-ket mt-1">Harga tiap mebeler bisa diketik langsung tanpa analisa.</p>}
           {!p.kategoriBaru && <p className="form-ket mt-1">Management dan Sanitasi bisa dipilih setelah database diperbarui.</p>}
         </div>
         <div className="flex justify-end gap-2">

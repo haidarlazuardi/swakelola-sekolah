@@ -24,6 +24,9 @@ Pembagian lebih rinci di dalam satu **Judul**. Bernomor huruf kecil (a, b, c), k
 **Item**:
 Satu baris pekerjaan dalam **RAB** yang punya satuan, volume, dan harga satuan.
 
+**Biaya fisik**:
+Jumlah semua **Bangunan** selain Management dan Mebeler, tanpa PPN. Dasar persen biaya manajemen.
+
 **RPD**:
 Rencana penggunaan dana: A fisik (Rehabilitasi, Bangunan baru, Sanitasi), B administrasi (Management), C Mebeler. Dihitung dari **RAB** tanpa PPN.
 

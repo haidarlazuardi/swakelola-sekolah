@@ -9,7 +9,7 @@ import { useJabatan } from '../tim/useJabatan'
 import type { AhspLengkap } from './api-pustaka'
 import { simpanLembarRab, type DataRab } from './api-rab'
 import { JendelaAnalisa } from './JendelaAnalisa'
-import { isianAnalisa, tanpaAnalisa, type IsianHarga } from './lembar-core'
+import { daftarTanpaAnalisa, isianAnalisa, type IsianHarga } from './lembar-core'
 import { hakRab, tahapRab } from './status-rab-core'
 import { useAnalisaProyek } from './useAnalisaProyek'
 
@@ -55,7 +55,7 @@ export function useKelolaAnalisa(proyekId: string, data: DataRab | undefined, on
   /** Pasang analisa ke pekerjaan RAB; bisa diurungkan ke isi sebelumnya. */
   const pasang = async (a: AhspLengkap, itemIds: string[], teks: string) => {
     const lama = data!.item.filter((i) => itemIds.includes(i.id))
-      .map((i) => ({ id: i.id, ahsp_id: i.ahsp_id, satuan: i.satuan, harga_manual: i.harga_manual, tkdn_persen: i.tkdn_persen ?? null }))
+      .map((i) => ({ id: i.id, ahsp_id: i.ahsp_id, satuan: i.satuan, harga_manual: i.harga_manual, tkdn_persen: i.tkdn_persen ?? null, persen_fisik: i.persen_fisik ?? null }))
     if (!await coba(() => kirim(lama.map((i) => ({ id: i.id, ...isianAnalisa(a) }))), `${a.kode} tersimpan di Analisa custom, tetapi belum terpasang di RAB`)) return
     onTersimpan(a.id)
     toast.tampilkan({ teks, durasi: 6000, aksi: { label: 'Urungkan', jalankan: () => void coba(() => kirim(lama), 'Tidak bisa diurungkan') } })
@@ -91,7 +91,7 @@ export function useKelolaAnalisa(proyekId: string, data: DataRab | undefined, on
     if (buka === 'baru') {
       const ruang = new Map(data!.menu.map((m) => [m.id, m.nama]))
       return <JendelaAnalisa {...umum} uraianAwal="" contoh={ahsp} onSimpan={selesaiBaru}
-        pekerjaan={data!.item.filter(tanpaAnalisa).map((i) => ({ id: i.id, uraian: i.uraian, ruang: ruang.get(i.menu_id) ?? '' }))} />
+        pekerjaan={daftarTanpaAnalisa(data!.menu, data!.item).map((i) => ({ id: i.id, uraian: i.uraian, ruang: ruang.get(i.menu_id) ?? '' }))} />
     }
     const { analisa, itemIds } = buka
     const custom = sumber(analisa) === 'custom'

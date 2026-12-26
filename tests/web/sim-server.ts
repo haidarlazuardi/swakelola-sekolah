@@ -1,5 +1,7 @@
 // "Server" di memori untuk tes simulasi alur: modul api dimock dengan fungsi di sini, data tersimpan di satu
 // objek bersama antar langkah, dan hook baca memakai react-query asli supaya invalidasi memicu render ulang.
+import type { RabItem, RabKomponen, RabMenu } from '../../src/lib/db-types'
+import { isiPersenFisik } from '../../src/modules/ahsp-rab/persen-fisik-core'
 import { useQuery } from '@tanstack/react-query'
 import type { Jabatan } from '../../src/lib/db-types'
 import { terapkanSelisih, type IsiRabDb, type UbahanDb } from '../../src/modules/ahsp-rab/lembar-core'
@@ -76,8 +78,9 @@ function dataRab() {
         harga: s.harga.find((h) => h.sumber_daya_id === d.id)?.harga ?? null, tkdn_persen: d.tkdn_persen ?? null, sumber: s.proyek.status_rab === 'disahkan' ? 'beku' : 'pustaka' }
     })
   })
+  const item = s.item.map((i) => ({ ...i, overhead_persen: s.ahsp.find((a) => a.id === i.ahsp_id)?.overhead_persen ?? 0 })) as unknown as RabItem[]
   const { nama_sekolah, status_rab, nilai_bantuan, tahun_anggaran, rab_diajukan_pada, rab_catatan } = s.proyek
-  return salin({ proyek: { id: 'p1', nama_sekolah, status_rab, nilai_bantuan, tahun_anggaran, rab_diajukan_pada, rab_catatan }, pengaturan: s.pengaturan, menu: s.menu, item: s.item.map((i) => ({ ...i, overhead_persen: s.ahsp.find((a) => a.id === i.ahsp_id)?.overhead_persen ?? 0 })), komponen })
+  return salin({ proyek: { id: 'p1', nama_sekolah, status_rab, nilai_bantuan, tahun_anggaran, rab_diajukan_pada, rab_catatan }, pengaturan: s.pengaturan, menu: s.menu, item: status_rab === 'draf' ? isiPersenFisik(s.menu as unknown as RabMenu[], item, komponen as unknown as RabKomponen[]) : item, komponen })
 }
 const rabTerbuka = () => { if (S.sim.proyek.status_rab !== 'draf' || S.sim.proyek.rab_diajukan_pada) throw new Error('Tidak tersimpan: RAB terkunci atau Anda tidak berhak') }
 export const apiRab = {

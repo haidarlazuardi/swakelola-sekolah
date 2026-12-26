@@ -8,7 +8,7 @@ import { useToast } from '../../layout/Toast'
 import type { AhspLengkap } from './api-pustaka'
 import { simpanLembarRab, type DataRab } from './api-rab'
 import { JendelaAnalisa } from './JendelaAnalisa'
-import { isianAnalisa, isianLumpsum, type IsianHarga } from './lembar-core'
+import { isianAnalisa, isianLumpsum, isianPersen, type IsianHarga } from './lembar-core'
 import { PilihAnalisa } from './PilihAnalisa'
 import { useAnalisaProyek } from './useAnalisaProyek'
 
@@ -29,6 +29,7 @@ export function PilihAnalisaItem({ data, item, jangkar, adaHitungan, onProses, o
   const { ahsp, sumber, memuat, gagal } = useAnalisaProyek(acuan ?? null)
   const [baru, setBaru] = useState<string | null>(null)
   const proyekId = data.proyek.id
+  const kategori = data.menu.find((m) => m.id === item.menu_id)?.kategori
 
   const kirim = async (isi: Partial<IsianHarga>) => {
     await simpanLembarRab(proyekId, { menu: [], item: [{ id: item.id, ...isi }], hapus_item: [], hapus_menu: [] })
@@ -46,7 +47,7 @@ export function PilihAnalisaItem({ data, item, jangkar, adaHitungan, onProses, o
       // Volume 1 dari harga lumpsum hanya dikembalikan bila belum diisi yang lain
       const kini = qc.getQueryData<DataRab>(['rab', proyekId])?.item.find((i) => i.id === item.id)
       const volume = isi.volume !== undefined && Number(kini?.volume) === Number(isi.volume) ? { volume: String(item.volume) } : {}
-      await kirim({ ahsp_id: item.ahsp_id, satuan: item.satuan, harga_manual: item.harga_manual, tkdn_persen: item.tkdn_persen ?? null, ...volume })
+      await kirim({ ahsp_id: item.ahsp_id, satuan: item.satuan, harga_manual: item.harga_manual, tkdn_persen: item.tkdn_persen ?? null, persen_fisik: item.persen_fisik ?? null, ...volume })
     })
     toast.tampilkan({ teks: `${item.uraian} memakai ${nama}`, aksi: { label: 'Urungkan', jalankan: urungkan }, durasi: 6000 })
     onTutup(true)
@@ -65,8 +66,8 @@ export function PilihAnalisaItem({ data, item, jangkar, adaHitungan, onProses, o
       kodeCustom={ahsp.filter((a) => sumber(a) === 'custom').map((a) => a.kode)} onSimpan={(a) => void pakaiAnalisa(a)} onTutup={() => onTutup(false)} />
   }
   return (
-    <PilihAnalisa jangkar={jangkar} uraian={item.uraian} ahsp={ahsp} sumber={sumber} daerah={daerah} tahun={tahun} tkdn={!!tkdn_aktif}
+    <PilihAnalisa jangkar={jangkar} uraian={item.uraian} kategori={kategori} satuan={item.satuan} persen={item.persen_fisik} onPersen={(x) => void pakai(isianPersen(x), 'persen dari biaya fisik')} ahsp={ahsp} sumber={sumber} daerah={daerah} tahun={tahun} tkdn={!!tkdn_aktif}
       onPilih={(a) => void pakaiAnalisa(a)} onBuatBaru={setBaru} onTutup={() => onTutup(false)}
-      onHargaLs={(harga, persen) => void pakai(isianLumpsum(item, harga, { tkdn: tkdn_aktif ? persen : undefined, adaHitungan }), 'harga lumpsum')} />
+      onHargaLs={(harga, persen, satuan) => void pakai(isianLumpsum(item, harga, { tkdn: tkdn_aktif ? persen : undefined, adaHitungan, satuan }), satuan ? 'harga mebeler' : 'harga lumpsum')} />
   )
 }
