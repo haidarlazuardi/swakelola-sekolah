@@ -65,3 +65,15 @@ test('titik tiga: urutan menu bisa diatur, tersimpan di perangkat, dan bisa dike
   await userEvent.click(screen.getByRole('button', { name: 'Kembalikan urutan awal' }))
   expect(urutan()).toEqual(awal)
 })
+
+test('pengawas di HP: Cetak ada di menu titik tiga, tab lain tetap di bawah', async () => {
+  const asli = window.matchMedia
+  window.matchMedia = ((q: string) => ({ matches: q.includes('767'), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia
+  try {
+    ;(useJabatan as Mock).mockReturnValue(['pengawas'])
+    tampil()
+    expect(screen.queryByRole('link', { name: 'Cetak' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Menu lainnya' }))
+    expect(screen.getByRole('link', { name: 'Cetak' })).toHaveAttribute('href', '/proyek/p1/laporan')
+  } finally { window.matchMedia = asli }
+})

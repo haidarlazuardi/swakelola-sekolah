@@ -411,7 +411,7 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
         {ring.lebih10 && <p><span className="badge bad">Perubahan kumulatif {ring.persenKumulatif.toLocaleString('id-ID')}% dari kontrak awal (lebih dari 10%)</span></p>}
         {pagu.melebihi && <p><span className="badge bad">Nilai baru {formatRupiah(pagu.baru)} melebihi nilai kontrak {formatRupiah(nilaiBantuan)}</span></p>}
       </div>
-      <div className="bar-simpan">
+      <div className="bar-simpan is-susun">
         <p className="text-sm mr-auto"><strong>{nomor || 'CCO'}</strong> · <span className="num">{jumlahBerubah}</span> item berubah · <strong className="num">{bersih}</strong></p>
         {galat && !ajukan && <p className="field-error w-full" role="alert">{galat}</p>}
         {pesan && !kotor && !galat && <p className="badge ok" role="status">{pesan}</p>}

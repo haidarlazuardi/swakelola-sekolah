@@ -15,6 +15,9 @@ export function bolehBuatProyek(teamLeader: boolean, penugasan: Map<string, read
 }
 
 /** Hak di klien; RLS di database tetap penentu akhir. Beberapa jabatan = gabungan hak. */
+/** Tugasnya di proyek itu hanya mengawasi: angka uang tidak perlu tampil di daftar proyek. */
+export const hanyaPengawas = (jabatan: readonly string[] | undefined) => jabatan?.length === 1 && jabatan[0] === 'pengawas'
+
 export function bisa(o: { teamLeader: boolean; jabatan: Jabatan[] }, aksi: Aksi): boolean {
   if (o.teamLeader && AKSI_TEAM_LEADER.includes(aksi)) return true
   return o.jabatan.some((j) => AKSI_JABATAN[j].includes(aksi))

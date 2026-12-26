@@ -17,11 +17,14 @@ test('kelengkapan laporan: tenaga, kegiatan, cuaca, foto per tanggal', () => {
   expect(kelengkapanHarian({ tenaga: 0, kegiatan: 0, cuaca: false, foto: 0 })).toEqual({ lengkap: false, kurang: ['tenaga', 'kegiatan', 'cuaca', 'foto'] })
 })
 
-test('status minggu ini untuk pengawas: minggu berjalan dan apakah sudah ada laporan di minggu itu', async () => {
+test('status minggu ini untuk pengawas: minggu berjalan dan hari kerja yang belum dilaporkan; hari Minggu libur', async () => {
   const { statusMingguIni } = await import('./harian-core')
-  expect(statusMingguIni({ tanggalMulai: '2027-01-04', durasiHari: 120, hariIni: '2027-02-15', tanggalLaporan: ['2027-02-16'] }))
-    .toEqual({ minggu: 7, nMinggu: 18, sudahDiisi: true })
-  expect(statusMingguIni({ tanggalMulai: '2027-01-04', durasiHari: 120, hariIni: '2027-02-15', tanggalLaporan: ['2027-02-12'] })?.sudahDiisi).toBe(false)
+  expect(statusMingguIni({ tanggalMulai: '2027-01-04', durasiHari: 120, hariIni: '2027-02-15', tanggalLaporan: ['2027-02-15'] }))
+    .toEqual({ minggu: 7, nMinggu: 18, belum: [] })
+  // Satu laporan saja tidak membuat seminggu dianggap beres
+  expect(statusMingguIni({ tanggalMulai: '2027-01-04', durasiHari: 120, hariIni: '2027-02-21', tanggalLaporan: ['2027-02-15', '2027-02-17'] })?.belum)
+    .toEqual(['2027-02-16', '2027-02-18', '2027-02-19', '2027-02-20'])
+  expect(statusMingguIni({ tanggalMulai: '2027-01-04', durasiHari: 120, hariIni: '2027-02-15', tanggalLaporan: ['2027-02-12'] })?.belum).toEqual(['2027-02-15'])
   expect(statusMingguIni({ tanggalMulai: null, durasiHari: 120, hariIni: '2027-02-15', tanggalLaporan: [] })).toBeNull()
   expect(statusMingguIni({ tanggalMulai: '2027-03-01', durasiHari: 120, hariIni: '2027-02-15', tanggalLaporan: [] })).toBeNull()
   expect(statusMingguIni({ tanggalMulai: '2027-01-04', durasiHari: 14, hariIni: '2027-03-15', tanggalLaporan: [] })?.minggu).toBe(2)

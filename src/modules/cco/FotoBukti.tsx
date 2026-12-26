@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { SumberFoto } from '../../lib/db-types'
 import { tambahKeAntrean } from '../pengawasan/antrean-foto'
-import { GambarLokal, useAntreanProyek } from '../pengawasan/AntreanProyek'
+import { AntreanFoto, useAntreanProyek } from '../pengawasan/AntreanProyek'
 import { useFoto, useUrlTanda } from '../pengawasan/api-foto'
 import { pakaiItem } from '../pengawasan/api-galeri'
 import { itemPakai } from '../pengawasan/galeri-grup-core'
@@ -39,12 +39,12 @@ export function FotoBukti({ proyekId, item, pengunggah, tanggalLaporan }: {
   return (
     <section className="space-y-2" aria-label="Foto bukti item ini">
       <h3 className="font-semibold text-sm">Foto bukti item ini <span className="badge num">{foto.length} foto</span></h3>
-      {foto.length + antre.length > 0 ? (
+      {foto.length > 0 ? (
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {foto.map((f) => <li key={f.id}><UbinFoto src={url?.get(f.path_thumb)} alt={teksFoto(f)} />{pengunggah && f.rab_item_id !== item.id && <LepasPakai proyekId={proyekId} foto={f} cocok={(k) => k.rab_item_id === item.id} />}</li>)}
-          {antre.map((a) => <li key={a.id}><GambarLokal id={a.id} alt="Foto sedang dikirim" /><span className="badge info">Sedang dikirim</span></li>)}
         </ul>
-      ) : <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum ada foto untuk item ini.</p>}
+      ) : !antre.length && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum ada foto untuk item ini.</p>}
+      <AntreanFoto xs={antre} />
       {pengunggah && (
         <div className="flex flex-wrap gap-2">
           {proses ? <span className="btn" role="status">Memproses foto…</span> : (

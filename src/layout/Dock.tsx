@@ -7,6 +7,7 @@ import { useSesi } from '../auth/useSesi'
 import { useJabatan } from '../modules/tim/useJabatan'
 import { useIntip } from './intip'
 import { aksiCepat, geserDock, indeksAktif, menuDock, tabAktif, urutkanDock, type TabDock } from './nav-core'
+import { useLayarHp } from './useLayarHp'
 import { useUrutanDock } from './urutan-dock'
 import { useProyek } from '../modules/proyek/api'
 import { jumlahMinggu, mingguKe } from '../modules/pengawasan/progres-core'
@@ -33,7 +34,12 @@ export function Dock({ proyekId }: { proyekId: string }) {
   const [intip] = useIntip()
   const peran = { teamLeader: !!pengguna?.team_leader, jabatan }
   const [urutan, setUrutan] = useUrutanDock()
-  const menu = urutkanDock(menuDock(proyekId, { ...peran, intip }), urutan)
+  const semuaMenu = urutkanDock(menuDock(proyekId, { ...peran, intip }), urutan)
+  const hp = useLayarHp()
+  const menu = semuaMenu.filter((t) => !(hp && t.lipatHp))
+  const terlipat = semuaMenu.filter((t) => hp && t.lipatHp)
+  const terlipatAktif = terlipat.some((t) => t.tab === aktif)
+  const labelLain = terlipat.length ? 'Menu lainnya' : 'Atur urutan menu'
   const hariIni = hariIniIso()
   const mingguSekarang = proyek?.tanggal_mulai && hariIni >= proyek.tanggal_mulai
     ? Math.min(jumlahMinggu(proyek.durasi_hari ?? 120), Math.max(1, mingguKe(proyek.tanggal_mulai, hariIni))) : null
@@ -125,21 +131,22 @@ export function Dock({ proyekId }: { proyekId: string }) {
   }
 
   return (
-    <nav ref={ref} className="dock no-print" aria-label="Menu proyek">
+    <nav ref={ref} className={`dock no-print${terlipat.length ? ' is-lega' : ''}`} aria-label="Menu proyek">
       <div className="dock-baris">
         {menu.flatMap(tab)}
         <span className="dock-pisah" aria-hidden="true" />
-        <button type="button" className="dock-kecil" aria-label="Atur urutan menu" title="Atur urutan menu" aria-expanded={buka === 'urutan'} aria-controls="dock-sub-urutan"
+        <button type="button" className={`dock-kecil${terlipatAktif ? ' is-active' : ''}`} aria-label={labelLain} title={labelLain} aria-expanded={buka === 'urutan'} aria-controls="dock-sub-urutan"
           ref={(el) => { if (el) pemicu.current.set('urutan', el); else pemicu.current.delete('urutan') }}
           onClick={() => setBuka(buka === 'urutan' ? null : 'urutan')}><EllipsisVertical aria-hidden="true" /></button>
         {buka === 'urutan' && (
-          <div id="dock-sub-urutan" role="group" className="dock-sub dock-urutan" aria-label="Atur urutan menu">
+          <div id="dock-sub-urutan" role="group" className="dock-sub dock-urutan" aria-label={labelLain}>
+            {terlipat.map((t) => <Link key={t.tab} to={t.ke} className={`dock-sub-item${t.tab === aktif ? ' is-active' : ''}`} aria-current={t.tab === aktif ? 'page' : undefined}><span>{t.label}</span></Link>)}
             <p className="dock-urutan-judul">Urutan menu</p>
             {menu.map((t, i) => (
               <div key={t.tab} className="dock-urutan-baris">
                 <span>{t.label}</span>
-                <button type="button" className="dock-kecil" aria-label={`Majukan ${t.label}`} disabled={i === 0} onClick={() => setUrutan(geserDock(menu, t.tab, -1, urutan))}><ArrowUp aria-hidden="true" /></button>
-                <button type="button" className="dock-kecil" aria-label={`Mundurkan ${t.label}`} disabled={i === menu.length - 1} onClick={() => setUrutan(geserDock(menu, t.tab, 1, urutan))}><ArrowDown aria-hidden="true" /></button>
+                <button type="button" className="dock-kecil" aria-label={`Majukan ${t.label}`} disabled={i === 0} onClick={() => setUrutan(geserDock(semuaMenu, t.tab, -1, urutan))}><ArrowUp aria-hidden="true" /></button>
+                <button type="button" className="dock-kecil" aria-label={`Mundurkan ${t.label}`} disabled={i === menu.length - 1} onClick={() => setUrutan(geserDock(semuaMenu, t.tab, 1, urutan))}><ArrowDown aria-hidden="true" /></button>
               </div>
             ))}
             <button type="button" className="dock-sub-item" disabled={!urutan.length} onClick={() => setUrutan([])}>Kembalikan urutan awal</button>

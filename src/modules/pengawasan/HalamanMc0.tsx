@@ -8,6 +8,7 @@ import { formatTanggal, satuanTampil } from '../../lib/format'
 import { usePenjagaKeluar } from '../../lib/penjaga-keluar'
 import { GalatMuat } from '../../layout/GalatMuat'
 import { useLayarHp } from '../../layout/useLayarHp'
+import { useToast } from '../../layout/Toast'
 import { useSesi } from '../../auth/useSesi'
 import { useRab } from '../ahsp-rab/api-rab'
 import { daftarBangunan, isiBangunan, keLembar, susunTampilan } from '../ahsp-rab/lembar-core'
@@ -60,7 +61,7 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
   const [bedaSaja, setBedaSaja] = useState(false)
   const [tab, setTab] = useState<string | null>(null)
   const [galat, setGalat] = useState<string | null>(null)
-  const [pesan, setPesan] = useState<string | null>(null)
+  const toast = useToast()
   const [proses, setProses] = useState(false)
   const hp = useLayarHp()
   const kotor = Object.keys(ketik).some((k) => bacaAngka(ketik[k]).nilai !== bacaAngka(awal[k] ?? '').nilai) || tanggal !== (pg.mc0?.tanggal ?? tanggal) || nomor !== (pg.mc0?.nomor ?? '') || notulen !== (pg.mc0?.notulen ?? '')
@@ -79,7 +80,6 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
 
   async function simpan(): Promise<boolean> {
     setGalat(null)
-    setPesan(null)
     const salah = rab.item.find((i) => bacaAngka(isian(i.id)).nilai === null)
     if (salah) { setTab(salah.menu_id); arahkan(`Volume lapangan "${salah.uraian}" kosong atau tidak terbaca`, `#mc-v-${salah.id}`); return false }
     setProses(true)
@@ -87,7 +87,7 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
       await simpanMc0({ proyek_id: proyekId, tanggal, nomor: nomor.trim(), notulen: notulen.trim() },
         rab.item.map((i) => ({ rab_item_id: i.id, volume: String(bacaAngka(isian(i.id)).nilai), keterangan: '' })))
       await segarkan()
-      setPesan('MC 0% tersimpan.')
+      toast.tampilkan({ teks: 'MC 0% tersimpan.' })
       return true
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Gagal menyimpan MC 0%')
@@ -169,13 +169,12 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
           <textarea id="mc-notulen" className="input" rows={2} readOnly={!boleh} value={notulen} onChange={(e) => setNotulen(e.target.value)} /></div>
       </div>
       </details>
-      <div className="bar-simpan">
+      <div className="bar-simpan is-susun">
         <p className="text-sm mr-auto" role="status" aria-label="Ringkasan MC 0%">
           <strong className="num">{r.bertambah}</strong> bertambah · <strong className="num">{r.berkurang}</strong> berkurang · <strong className="num">{r.sama}</strong> sama
           {r.salah > 0 && <> · <span className="badge bad">{r.salah} belum benar</span></>}
         </p>
         {galat && <p className="field-error w-full" role="alert">{galat}</p>}
-        {pesan && !galat && <p className="badge ok" role="status">{pesan}</p>}
         <Link to={`/proyek/${proyekId}/cco`} className="btn">Lanjut ke CCO</Link>
         {boleh && <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void simpan()}>{proses ? 'Menyimpan…' : 'Simpan MC 0%'}</button>}
       </div>

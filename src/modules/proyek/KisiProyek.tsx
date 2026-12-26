@@ -11,7 +11,7 @@ import { tanya } from '../../layout/Tanya'
 import { useToast } from '../../layout/Toast'
 import type { Jabatan, Proyek } from '../../lib/db-types'
 import { KartuRingkasanProyek } from '../dashboard/RingkasanProyek'
-import { bisa } from '../tim/akses-core'
+import { bisa, hanyaPengawas } from '../tim/akses-core'
 import { arsipkanProyek } from './api'
 import { geserUrutan, keUjung } from './urutan-core'
 import type { useUrutanProyek } from './useUrutanProyek'
@@ -101,7 +101,7 @@ export function KisiProyek({ proyek, urutSemua, urutan, penugasan, persiapan, ri
         onDragOver={(e: DragEvent) => { if (!tujuan) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (atas !== p.id) setAtas(p.id) }}
         onDragLeave={(e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAtas((x) => (x === p.id ? null : x)) }}
         onDrop={(e: DragEvent) => { if (!tujuan) return; e.preventDefault(); simpan(geserUrutan(urutSemua, seret.ids, p.id, sesudah), seret.ids); lepas() }}>
-        <KartuRingkasanProyek proyek={p} tanda={persiapan(p.id)} centang={t.centangan(p.id)} ringkas={ringkas} />
+        <KartuRingkasanProyek proyek={p} tanda={persiapan(p.id)} centang={t.centangan(p.id)} ringkas={ringkas} uang={tl || !hanyaPengawas(penugasan.get(p.id))} />
       </div>
     )
   }

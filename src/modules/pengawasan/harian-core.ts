@@ -30,13 +30,14 @@ export function kelengkapanHarian(o: { tenaga: number; kegiatan: number; cuaca: 
   return { lengkap: !kurang.length, kurang }
 }
 
-/** Minggu berjalan sebuah proyek bagi pengawas dan apakah minggu itu sudah punya laporan; null bila belum mulai. */
-export function statusMingguIni(o: { tanggalMulai: string | null; durasiHari: number | null; hariIni: string; tanggalLaporan: string[] }): { minggu: number; nMinggu: number; sudahDiisi: boolean } | null {
+/** Minggu berjalan sebuah proyek bagi pengawas dan hari kerja sampai hari ini yang belum dilaporkan (Minggu = libur); null bila belum mulai. */
+export function statusMingguIni(o: { tanggalMulai: string | null; durasiHari: number | null; hariIni: string; tanggalLaporan: string[] }): { minggu: number; nMinggu: number; belum: string[] } | null {
   if (!o.tanggalMulai || o.hariIni < o.tanggalMulai) return null
   const nMinggu = jumlahMinggu(o.durasiHari ?? 120)
   const minggu = Math.min(nMinggu, Math.max(1, mingguKe(o.tanggalMulai, o.hariIni)))
-  const { mulai, selesai } = rentangMinggu(o.tanggalMulai, minggu)
-  return { minggu, nMinggu, sudahDiisi: o.tanggalLaporan.some((t) => t >= mulai && t <= selesai) }
+  const ada = new Set(o.tanggalLaporan)
+  const belum = semingguDari(rentangMinggu(o.tanggalMulai, minggu).mulai, o.tanggalMulai).filter((t) => t <= o.hariIni && hariKe(t) !== 0 && !ada.has(t))
+  return { minggu, nMinggu, belum }
 }
 
 const geserHari = (t: string, n: number) => {

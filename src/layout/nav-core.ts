@@ -5,7 +5,8 @@ export type TabDock = 'dashboard' | 'rab' | 'backup' | 'kerusakan' | 'analisa' |
 /** lihatSaja: tampil hanya karena "intip pekerjaan peran lain" (bukan jabatan sendiri). */
 export interface SubDock { label: string; ket?: string; ke: string; lihatSaja?: boolean }
 /** pendek: label di dock HP bila label lengkapnya tidak muat. */
-export interface ItemDock { tab: TabDock; label: string; pendek?: string; ke: string; sub?: SubDock[]; lihatSaja?: boolean }
+/** lipatHp: di HP pindah ke menu titik tiga supaya tab lain muat terbaca. */
+export interface ItemDock { lipatHp?: boolean; tab: TabDock; label: string; pendek?: string; ke: string; sub?: SubDock[]; lihatSaja?: boolean }
 export interface PeranMenu { teamLeader: boolean; jabatan: Jabatan[]; intip?: boolean }
 
 export function proyekDariPath(path: string): string | null {
@@ -111,7 +112,7 @@ function menuPeran(id: string, j: Jabatan): ItemDock[] | null {
       { label: 'CCO / adendum', ke: `${d}/cco` },
       { label: 'Revisi jadwal', ket: 'usulkan ke Team Leader', ke: `${d}/jadwal` },
     ] },
-    cetak]
+    { ...cetak, lipatHp: true }]
   if (j === 'admin') return [dash,
     { tab: 'keuangan', label: 'Keuangan', ke: `${d}/keuangan`, sub: [
       { label: 'Transaksi & buku', ke: `${d}/keuangan` },

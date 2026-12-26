@@ -1,6 +1,7 @@
 // Data pengawasan per proyek: laporan harian (+ rincian), jadwal rencana, MC 0%.
 import { useQuery } from '@tanstack/react-query'
 import { ambilSemua } from '../../lib/ambil-semua'
+import { pesanServer } from '../../lib/pesan-server'
 import { supabase } from '../../lib/supabase'
 import type { JenisTenagaHarian } from './progres-core'
 
@@ -142,7 +143,7 @@ function tulis(kunci: string, isi: unknown[]) {
 }
 
 class GalatKirim extends Error {
-  constructor(pesan: string, readonly kode: string | undefined) { super(pesan) }
+  constructor(pesan: string, readonly kode: string | undefined) { super(pesanServer(pesan)) }
 }
 const gangguanJaringan = (e: unknown) =>
   !navigator.onLine || (e instanceof TypeError) || (e instanceof Error && !(e instanceof GalatKirim) && /fetch|network/i.test(e.message))
@@ -151,6 +152,8 @@ const galatData = (e: unknown) => e instanceof GalatKirim && /^2[23]/.test(e.kod
 
 async function kirim(p: HarianKirim) {
   const r = await supabase.rpc('simpan_harian', { p })
+  // Status 0 = permintaan tidak pernah sampai (sinyal lemah), walau perangkat merasa online
+  if (r.error && r.status === 0) throw new TypeError(r.error.message)
   if (r.error) throw new GalatKirim(r.error.message, (r.error as { code?: string }).code)
 }
 
@@ -198,7 +201,7 @@ export function kirimAntreanHarian(): Promise<number> {
 /** Hapus satu laporan harian beserta tenaga, alat, material, dan kegiatannya (berantai di database). */
 export async function hapusHarian(id: string) {
   const r = await supabase.from('laporan_harian').delete().eq('id', id).select('id')
-  if (r.error) throw new Error(r.error.message)
+  if (r.error) throw new Error(pesanServer(r.error.message))
   if (!r.data?.length) throw new Error('Laporan tidak terhapus. Hanya Pengawas atau Team Leader proyek ini yang bisa menghapus.')
 }
 
@@ -214,8 +217,9 @@ export async function hapusJadwal(rabItemId: string) {
 }
 
 export async function simpanMc0(m: Mc0, item: { rab_item_id: string; volume: string; keterangan: string }[]) {
-  cek(await supabase.from('mc0').upsert(m).select('proyek_id'))
+  const cekSimpan = (r: { error: { message: string } | null }) => { if (r.error) throw new Error(pesanServer(r.error.message)) }
+  cekSimpan(await supabase.from('mc0').upsert(m).select('proyek_id'))
   if (item.length) {
-    cek(await supabase.from('mc0_item').upsert(item.map((i) => ({ ...i, proyek_id: m.proyek_id }))).select('rab_item_id'))
+    cekSimpan(await supabase.from('mc0_item').upsert(item.map((i) => ({ ...i, proyek_id: m.proyek_id }))).select('rab_item_id'))
   }
 }

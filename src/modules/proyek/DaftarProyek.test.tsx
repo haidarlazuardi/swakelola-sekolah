@@ -83,16 +83,16 @@ test('grafik interaktif realisasi per proyek (rencana vs realisasi); batang memb
   } finally { sesi.tl = true }
 })
 
-test('Team Leader tidak melihat bagian Belum diisi minggu ini', () => {
+test('Team Leader tidak melihat bagian Belum dilaporkan minggu ini', () => {
   sesi.tl = true
   tampil()
-  expect(screen.queryByRole('heading', { name: 'Belum diisi minggu ini' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Belum dilaporkan minggu ini' })).toBeNull()
 })
 
 test('pengawas melihat sekolah yang belum diisi, hanya yang ia awasi', () => {
   sesi.tl = false
   tampil()
-  const bagian = screen.getByRole('region', { name: 'Belum diisi minggu ini' })
+  const bagian = screen.getByRole('region', { name: 'Belum dilaporkan minggu ini' })
   expect(within(bagian).getByText('SD Negeri Cibuluh 1')).toBeInTheDocument()
   expect(within(bagian).queryByText('SLB Negeri Bogor')).toBeNull()
   sesi.tl = true

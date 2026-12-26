@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ambilSemua } from '../../lib/ambil-semua'
+import { pesanServer } from '../../lib/pesan-server'
 import { supabase } from '../../lib/supabase'
 import type { Segmen } from './backup-core'
 
@@ -24,13 +25,13 @@ export const useBackup = (proyekId: string) => useQuery({ queryKey: ['backup', p
 /** Ganti seluruh segmen satu item (satu jenis) dalam satu transaksi. */
 export async function simpanBackup(proyekId: string, rabItemId: string, jenis: JenisBackup, segmen: (Segmen & { label: string; rumus?: string })[]) {
   const r = await supabase.rpc('simpan_backup', { p: { proyek_id: proyekId, rab_item_id: rabItemId, jenis, segmen } })
-  if (r.error) throw new Error(r.error.message)
+  if (r.error) throw new Error(pesanServer(r.error.message))
 }
 
 /** Catatan cara menghitung volume satu pekerjaan. */
 export async function simpanKeteranganVolume(proyekId: string, rabItemId: string, keterangan: string) {
   const r = await supabase.from('rab_item').update({ keterangan_volume: keterangan }).eq('id', rabItemId).eq('proyek_id', proyekId).select('id')
-  if (r.error) throw new Error(r.error.message)
+  if (r.error) throw new Error(pesanServer(r.error.message))
   if (!r.data?.length) throw new Error('Keterangan tidak bisa disimpan. Muat ulang halaman.')
 }
 
