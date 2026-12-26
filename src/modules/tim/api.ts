@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSesi } from '../../auth/useSesi'
 import { ambilSemua } from '../../lib/ambil-semua'
+import { panggilFungsi } from '../../lib/fungsi'
 import { supabase } from '../../lib/supabase'
 import type { Jabatan, Pengguna, Penugasan } from '../../lib/db-types'
 import type { Petugas } from './petugas-core'
@@ -102,27 +103,14 @@ export async function setPeranUtama(penggunaId: string, jabatan: Jabatan | null)
   if (!data?.length) throw new Error('Tidak tersimpan: hanya Team Leader yang bisa mengatur peran')
 }
 
-async function panggil(fungsi: string, body: Record<string, string>, gagal: string): Promise<void> {
-  const { error } = await supabase.functions.invoke(fungsi, { body })
-  if (error) {
-    let pesan = gagal
-    const ctx = (error as { context?: Response }).context
-    if (ctx && typeof ctx.json === 'function') {
-      const b = (await ctx.json().catch(() => null)) as { pesan?: string } | null
-      if (b?.pesan) pesan = b.pesan
-    }
-    throw new Error(pesan)
-  }
-}
-
 export async function tambahAnggota({ jabatan, ...i }: { email: string; nama: string; passwordSementara: string; jabatan: Jabatan }): Promise<void> {
-  await panggil('tambah-anggota', i, 'Gagal menambah anggota')
+  await panggilFungsi('tambah-anggota', i, 'Gagal menambah anggota')
   // Akunnya sudah jadi; kalau perannya gagal tersimpan, orangnya tetap ada di "Belum ada peran"
   const { data } = await supabase.from('pengguna').select('id').ilike('email', i.email.replace(/[%_\\]/g, '\\$&')).maybeSingle()
   if (data) await setPeranUtama((data as { id: string }).id, jabatan)
 }
 /** Kata sandi sementara baru untuk anggota yang lupa (khusus Team Leader). */
-export const aturSandi = (penggunaId: string, sandi: string) => panggil('atur-sandi', { penggunaId, sandi }, 'Gagal mengatur kata sandi')
+export const aturSandi = (penggunaId: string, sandi: string) => panggilFungsi<void>('atur-sandi', { penggunaId, sandi }, 'Gagal mengatur kata sandi')
 
 export async function setAktif(penggunaId: string, aktif: boolean): Promise<void> {
   const { error } = await supabase.from('pengguna').update({ aktif }).eq('id', penggunaId)

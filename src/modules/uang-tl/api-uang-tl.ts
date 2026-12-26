@@ -80,7 +80,7 @@ export async function simpanUang(isi: IsiUang, lama: UangTl | null, bukti?: File
   const r = lama ? await supabase.from('uang_tl').update(data).eq('id', lama.id).select('id') : await supabase.from('uang_tl').insert(data).select('id')
   if (r.error || !r.data?.length) {
     if (berkas?.bukti_path) await buang(berkas.bukti_path)
-    if (r.error?.code === '23505') throw new Error('Rencana ini sudah dicatat')
+    if (r.error?.code === '23505') throw new Error(isi.email_id ? 'Email ini sudah dicatat' : 'Rencana ini sudah dicatat')
     throw new Error(r.error?.message ?? 'Tidak tersimpan: catatan ini sudah dihapus')
   }
   if (berkas && lama?.bukti_path) await buang(lama.bukti_path)

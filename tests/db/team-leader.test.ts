@@ -156,3 +156,24 @@ test('uang Lainnya (tanpa proyek): catatan, riwayat, dan buktinya hanya untuk pe
   expect(await db.sebagai(tl2, 'select id from uang_tl')).toEqual([{ id: x.id }])
   await expect(db.sebagai(tl, 'update uang_tl set proyek_id = gen_random_uuid() where id = $1', [x.id])).rejects.toThrow()
 })
+
+test('email bank: hanya pemiliknya yang melihat usulannya, tokennya tidak terbaca siapa pun, dan satu email jadi satu catatan', async () => {
+  const mail = (await one<{ id: string }>(db.admin(`insert into uang_email (pengguna_id, gmail_id, sumber, jenis, nominal, tanggal) values ($1, 'g1', 'myBCA', 'keluar', 25000, '2026-12-01') returning id`, [tl]))).id
+  await db.admin(`insert into gmail_koneksi (pengguna_id, email, mulai_dari) values ($1, 'a@b.id', now())`, [tl])
+  await db.admin(`insert into gmail_token (pengguna_id, sandi) values ($1, 'x')`, [tl])
+  expect(await db.sebagai(tl, 'select id from uang_email')).toHaveLength(1)
+  for (const u of [tl2, luar, pengawas, admin]) {
+    expect(await db.sebagai(u, 'select id from uang_email')).toEqual([])
+    expect(await db.sebagai(u, 'select email from gmail_koneksi')).toEqual([])
+    expect(await db.sebagai(u, 'update uang_email set diabaikan = true returning id')).toEqual([])
+  }
+  await expect(db.sebagai(tl, 'select * from gmail_token')).rejects.toThrow(/permission denied/)
+  await expect(db.sebagai(tl, 'update uang_email set nominal = 1')).rejects.toThrow(/permission denied/)
+  await expect(db.sebagai(tl, `insert into uang_email (pengguna_id, gmail_id, sumber, tanggal) values ($1, 'g2', 'x', '2026-12-01')`, [tl])).rejects.toThrow(/permission denied/)
+  const dariEmail = (u: string) => db.sebagai(u, `insert into uang_tl (proyek_id, tanggal, jenis, nominal, uraian, email_id) values ($1, '2026-12-01', 'keluar', 25000, 'Toko', $2) returning id`, [p, mail])
+  await expect(dariEmail(tl2)).rejects.toThrow(/foreign key/)
+  const c = (await one<{ id: string }>(dariEmail(tl))).id
+  await expect(dariEmail(tl)).rejects.toThrow(/unique/)
+  await db.admin('delete from uang_email')
+  expect(await db.sebagai(tl, 'select id, email_id, dibuat_oleh from uang_tl')).toEqual([{ id: c, email_id: null, dibuat_oleh: tl }])
+})

@@ -32,7 +32,9 @@ import { RUTE_DOKUMEN } from './modules/dokumen/rute-cetak'
 import { RuteDokumen } from './modules/dokumen/AturDokumen'
 import { HalamanBundel } from './modules/dokumen/HalamanBundel'
 import { HalamanKeuangan } from './modules/keuangan/HalamanKeuangan'
+import { JALUR_GMAIL } from './lib/supabase'
 import { HalamanUangTl } from './modules/uang-tl/HalamanUangTl'
+import { KembaliGmail } from './modules/uang-tl/KembaliGmail'
 import { HalamanCco } from './modules/cco/HalamanCco'
 import { HalamanCetakKeuanganHub } from './modules/dokumen/CetakKeuangan'
 
@@ -68,6 +70,7 @@ export default function App() {
                 <Route path="/proyek/:id/kerusakan" element={<HalamanKerusakan />} />
                 <Route path="/ganti-sandi" element={<HalamanGantiSandi />} />
                 <Route path="/keuangan" element={<HalamanUangTl />} />
+                <Route path={JALUR_GMAIL} element={<KembaliGmail />} />
                 <Route path="/anggota" element={<HalamanAnggota />} />
                 <Route path="/tim" element={<HalamanTim />} />
                 <Route path="/pustaka" element={<HalamanPustaka />} />

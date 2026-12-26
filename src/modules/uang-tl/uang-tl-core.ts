@@ -10,9 +10,9 @@ export const asalUang = (u: Pick<UangTl, 'proyek_id'>) => u.proyek_id ?? LAINNYA
 
 export interface UangTl {
   id: string; /** null = Lainnya: uang pribadi, hanya terbaca pencatatnya. */ proyek_id: string | null; tanggal: string; jenis: JenisUang; nominal: number; uraian: string; pihak: string
-  bukti_path: string | null; bukti_nama: string; /** Rencana yang terjadi lewat catatan ini. */ rencana_id?: string | null; dibuat_oleh: string | null; dibuat_pada: string
+  bukti_path: string | null; bukti_nama: string; /** Rencana yang terjadi lewat catatan ini. */ rencana_id?: string | null; /** Email bank yang jadi asal catatan ini. */ email_id?: string | null; dibuat_oleh: string | null; dibuat_pada: string
 }
-export type IsiUang = Pick<UangTl, 'proyek_id' | 'tanggal' | 'jenis' | 'nominal' | 'uraian' | 'pihak'> & { rencana_id?: string }
+export type IsiUang = Pick<UangTl, 'proyek_id' | 'tanggal' | 'jenis' | 'nominal' | 'uraian' | 'pihak'> & { rencana_id?: string; email_id?: string }
 export interface FormUang { proyek_id: string; tanggal: string; jenis: JenisUang; nominal: string; uraian: string; pihak: string }
 
 export function jumlahUang(xs: Pick<UangTl, 'jenis' | 'nominal'>[]) {

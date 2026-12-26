@@ -11,6 +11,7 @@ import { hariIniIso } from '../pengawasan/ringkas'
 import { simpanUang } from './api-uang-tl'
 import type { RencanaUang } from './cashflow-core'
 import { atribut, Isian, IsianNominal, IsianProyek, IsianUraian, labelPihak, PilihJenis, tanpaGalat } from './isian-uang'
+import type { UangEmail } from './email-core'
 import { asalUang, LAINNYA, periksaUang, type FormUang, type GalatUang, type JenisUang, type UangTl } from './uang-tl-core'
 
 const KUNCI_PROYEK = 'rs-uang-tl-proyek'
@@ -19,17 +20,19 @@ const proyekTerakhir = () => { try { return localStorage.getItem(KUNCI_PROYEK) ?
 const ingatProyek = (id: string) => { try { localStorage.setItem(KUNCI_PROYEK, id) } catch { /* penyimpanan penuh: tidak apa-apa */ } }
 export const bisaJadiBukti = (f: File) => f.type.startsWith('image/') || f.type === 'application/pdf'
 
-export interface AwalUang { proyek: string; jenis: JenisUang; bukti?: File; rencana?: RencanaUang; nominal?: number; uraian?: string }
+export interface AwalUang { proyek: string; jenis: JenisUang; bukti?: File; rencana?: RencanaUang; nominal?: number; uraian?: string; /** Usulan dari email bank. */ email?: UangEmail }
 
 export function DialogUang({ proyek, uang, pengguna, lama, awal: mulai, onTutup, onSimpan }: {
   proyek: Proyek[]; pengguna: string; uang: UangTl[]; lama: UangTl | null; awal: AwalUang; onTutup: () => void; onSimpan: () => Promise<unknown>
 }) {
   const id = useId()
   const r = mulai.rencana
+  const m = mulai.email
   const [awal, setAwal] = useState<FormUang>(() => {
     if (lama) return { proyek_id: asalUang(lama), tanggal: lama.tanggal, jenis: lama.jenis, nominal: String(lama.nominal), uraian: lama.uraian, pihak: lama.pihak }
     if (r) return { proyek_id: r.proyek_id, tanggal: hariIniIso(), jenis: r.jenis, nominal: String(r.nominal), uraian: r.uraian, pihak: r.pihak }
     const ingat = proyekTerakhir()
+    if (m) return { proyek_id: '', tanggal: m.tanggal, jenis: m.jenis ?? 'keluar', nominal: m.nominal ? String(m.nominal) : '', uraian: m.uraian, pihak: m.pihak }
     return { proyek_id: mulai.proyek || (ingat === LAINNYA || proyek.some((p) => p.id === ingat) ? ingat : proyek.length === 1 ? proyek[0].id : ''), tanggal: hariIniIso(), jenis: mulai.jenis, nominal: mulai.nominal ? String(mulai.nominal) : '', uraian: mulai.uraian ?? '', pihak: '' }
   })
   const [f, setF] = useState(awal)
@@ -70,7 +73,7 @@ export function DialogUang({ proyek, uang, pengguna, lama, awal: mulai, onTutup,
     if (!h.isi) return false
     setProses(true)
     try {
-      await simpanUang({ ...h.isi, ...(r ? { rencana_id: r.id } : {}) }, lama, bukti)
+      await simpanUang({ ...h.isi, ...(r ? { rencana_id: r.id } : {}), ...(m ? { email_id: m.id } : {}) }, lama, bukti)
       ingatProyek(f.proyek_id)
       await onSimpan()
       if (!lagi) { onTutup(); return true }
@@ -86,6 +89,7 @@ export function DialogUang({ proyek, uang, pengguna, lama, awal: mulai, onTutup,
         onPaste={(e) => { const b = [...e.clipboardData.files].find(bisaJadiBukti); if (b) { e.preventDefault(); e.stopPropagation(); pasang(b) } }}
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pasang(e.dataTransfer.files[0]) }}>
         {r ? <p className="form-ket">Dari rencana {formatTanggal(r.tanggal)}. Sesuaikan nominalnya kalau beda.</p> : <PilihJenis id={id} jenis={f.jenis} isi={isi} />}
+        {m && <p className="form-ket">Dari email {m.sumber}: {m.subjek}</p>}
         <div>
           <p className="label">Bukti (boleh kosong)</p>
           {namaBukti ? (
@@ -121,7 +125,7 @@ export function DialogUang({ proyek, uang, pengguna, lama, awal: mulai, onTutup,
         {gagal && <p className="field-error" role="alert">{gagal}</p>}
         {tersimpan > 0 && !kotor && <p className="badge ok" role="status">{tersimpan} catatan tersimpan. Lanjut yang berikutnya.</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          {!lama && !r && <button type="button" className="btn" disabled={proses} onClick={() => void simpan(true)}>Simpan, catat lagi</button>}
+          {!lama && !r && !m && <button type="button" className="btn" disabled={proses} onClick={() => void simpan(true)}>Simpan, catat lagi</button>}
           <button type="submit" className="btn btn-primary" disabled={proses}>{proses ? 'Menyimpan…' : 'Simpan'}</button>
         </div>
       </form>

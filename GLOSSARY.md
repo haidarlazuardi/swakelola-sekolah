@@ -113,6 +113,9 @@ _Avoid_: Proyek pribadi
 Saldo yang seharusnya masih dipegang seorang **Team Leader**: semua uang masuk dikurangi uang keluar yang ia catat sampai hari ini, di proyek maupun **Lainnya**.
 _Avoid_: Kas, Saldo proyek
 
+**Usulan dari email**:
+Transaksi yang dibaca dari email bank di Gmail **Team Leader**. Belum dihitung ke saldo sampai dicatat ke proyek atau **Lainnya**. Kalau tidak perlu, diabaikan.
+
 **Cashflow**:
 Perkiraan sisa uang **Team Leader** per bulan, dari catatan yang sudah terjadi dan **Rencana uang**.
 

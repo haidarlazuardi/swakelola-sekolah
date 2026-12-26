@@ -35,6 +35,15 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
    Opsional `VITE_BATAS_STORAGE_MB` (default 1024, ubah ke 102400 setelah naik ke Pro) untuk indikator penyimpanan foto.
 4. Cek di dashboard Supabase › Authentication › Sign In / Providers: **Allow new users to sign up** harus mati. Akun hanya dibuat Team Leader lewat menu Anggota.
 5. Masuk sebagai Team Leader → menu **Anggota** untuk menambah anggota → buat proyek → centang jabatan di **Tim proyek**.
+6. **Connector Gmail** (opsional, untuk Keuangan Team Leader › Dari email). Di [Google Cloud Console](https://console.cloud.google.com):
+   - Buat project, lalu aktifkan **Gmail API** (APIs & Services › Library).
+   - Isi **Google Auth Platform** (Branding, Audience **External**), lalu tekan **Publish app** sampai statusnya **In production**.
+     Jangan dibiarkan di Testing: izinnya habis setiap 7 hari. Verifikasi Google tidak perlu selama hanya dipakai sendiri;
+     saat menghubungkan muncul peringatan aplikasi belum diverifikasi, pilih Advanced › Go to.
+   - Clients › Create client › **Web application**. Authorized redirect URIs:
+     `http://localhost:5173/keuangan/gmail` dan `https://<alamat-web>/keuangan/gmail`.
+   - Simpan Client ID dan Client secret di Supabase › Edge Functions › Secrets sebagai `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET`,
+     lalu `npx supabase functions deploy gmail`. Mengganti Client secret membuat Gmail perlu dihubungkan ulang.
 
 ## Tes database di Postgres asli
 

@@ -14,10 +14,13 @@ import { hapusUang, urlBukti, useRencanaUang, useUangTl } from './api-uang-tl'
 import { rencanaTerbuka } from './cashflow-core'
 import { bisaJadiBukti, DialogUang, type AwalUang } from './DialogUang'
 import { TabCashflow } from './TabCashflow'
+import { useGmail, useUangEmail } from './api-gmail'
+import { emailTerbuka } from './email-core'
+import { TabEmail } from './TabEmail'
 import { TabDompet } from './TabDompet'
 import { asalUang, jumlahUang, LABEL_JENIS_UANG, LAINNYA, saringUang, uangPerProyek, type JenisUang, type UangTl } from './uang-tl-core'
 
-const TAB = [['catatan', 'Catatan uang'], ['dompet', 'Dompetku'], ['cashflow', 'Cashflow']] as const
+const TAB = [['catatan', 'Catatan uang'], ['dompet', 'Dompetku'], ['email', 'Dari email'], ['cashflow', 'Cashflow']] as const
 const KET_LAINNYA = 'Pribadi, di luar proyek. Hanya Anda yang bisa melihat.'
 const warnaSisa = (n: number) => (n < 0 ? { color: 'var(--danger)' } : undefined)
 
@@ -30,6 +33,8 @@ export function HalamanUangTl() {
   const qU = useUangTl(tl)
   const qR = useRencanaUang(tl)
   const qP = useDaftarProyek()
+  const gmail = useGmail(tl)
+  const qE = useUangEmail(tl)
   const anggota = useAnggotaKantor().data ?? []
   const [form, setForm] = useState<{ lama: UangTl | null; awal: AwalUang } | null>(null)
   const kamera = useRef<HTMLInputElement>(null)
@@ -67,6 +72,7 @@ export function HalamanUangTl() {
   const nama = new Map([...qP.data.map((p): [string, string] => [p.id, p.nama_sekolah]), [LAINNYA, 'Lainnya']])
   const pencatat = new Map(anggota.map((a) => [a.id, a.nama]))
   const per = uangPerProyek([...qP.data, { id: LAINNYA, nama_sekolah: 'Lainnya', diarsipkan_pada: null }], qU.data)
+  const perluDicek = emailTerbuka(qE.data ?? [], qU.data)
   const lingkup = proyek ? qU.data.filter((u) => asalUang(u) === proyek) : qU.data
   const total = jumlahUang(lingkup)
   const terbuka = rencanaTerbuka(qR.data, qU.data).filter((x) => !proyek || x.proyek_id === proyek)
@@ -106,18 +112,20 @@ export function HalamanUangTl() {
       </div>
       {galat && <p className="field-error" role="alert">{galat}</p>}
 
-      {tab !== 'dompet' && <dl className="grid gap-3 grid-cols-2 sm:grid-cols-3" aria-label={proyek ? `Jumlah ${nama.get(proyek) ?? 'proyek'}` : 'Jumlah semua proyek'}>
+      {tab !== 'dompet' && tab !== 'email' && <dl className="grid gap-3 grid-cols-2 sm:grid-cols-3" aria-label={proyek ? `Jumlah ${nama.get(proyek) ?? 'proyek'}` : 'Jumlah semua proyek'}>
         {([['Uang masuk', total.masuk], ['Uang keluar', total.keluar], ['Sisa', total.sisa]] as const).map(([l, n]) => (
           <div key={l} className={`card space-y-1${l === 'Sisa' ? ' col-span-2 sm:col-span-1' : ''}`}><dt className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{l}</dt><dd className="num font-semibold text-left angka-sedang" style={l === 'Sisa' ? warnaSisa(n) : undefined}>{formatRupiah(n)}</dd></div>
         ))}
       </dl>}
 
       <div role="tablist" aria-label="Tampilan keuangan" className="flex flex-wrap items-end gap-2">
-        {TAB.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} className={`seg-btn${tab === k ? ' is-active' : ''}`} onClick={() => aturAlamat({ tab: k === 'catatan' ? '' : k })}>{l}</button>)}
+        {TAB.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} className={`seg-btn${tab === k ? ' is-active' : ''}`} onClick={() => aturAlamat({ tab: k === 'catatan' ? '' : k })}>{l}{k === 'email' && perluDicek.length > 0 && ` (${perluDicek.length})`}</button>)}
         {tab === 'cashflow' && <select aria-label="Proyek" className="input sm:ml-auto sm:max-w-xs" value={proyek} onChange={(e) => pilihProyek(e.target.value)}><option value="">Semua proyek</option>{per.filter((b) => b.proyek.id !== LAINNYA).map((b) => <option key={b.proyek.id} value={b.proyek.id}>{b.proyek.nama_sekolah}</option>)}</select>}
       </div>
 
-      {tab === 'dompet' ? <TabDompet uang={qU.data} pengguna={saya.id} nama={nama} catat={catat} /> : tab === 'cashflow' ? <TabCashflow uang={lingkup} semuaUang={qU.data} terbuka={terbuka} proyek={proyek} daftarProyek={qP.data} nama={nama} segarkan={segarkan} coba={coba}
+      {tab === 'dompet' ? <TabDompet uang={qU.data} pengguna={saya.id} nama={nama} catat={catat} />
+        : tab === 'email' ? <TabEmail gmail={gmail} terbuka={perluDicek} semua={qE.data} gagalMuat={qE.isError} segarkan={segarkan} coba={coba} onCatat={(email) => catat({ email })} />
+        : tab === 'cashflow' ? <TabCashflow uang={lingkup} semuaUang={qU.data} terbuka={terbuka} proyek={proyek} daftarProyek={qP.data} nama={nama} segarkan={segarkan} coba={coba}
         onTerjadi={(x) => catat({ proyek: x.proyek_id, jenis: x.jenis, rencana: x })} /> : <>
       <section className="card panel" aria-label="Per proyek">
         <div className="panel-kepala"><h2 className="font-semibold mr-auto">Per proyek</h2>{proyek && <button type="button" className="btn btn-sm" onClick={() => pilihProyek('')}>Semua proyek</button>}</div>

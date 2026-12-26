@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { vi, type Mock } from 'vitest'
 import { HalamanUangTl } from './HalamanUangTl'
+import { KembaliGmail } from './KembaliGmail'
+import { abaikanEmail, mulaiGmail, selesaiGmail } from './api-gmail'
 import { hapusUang, simpanRencana, simpanUang } from './api-uang-tl'
 
 const sesi = vi.hoisted(() => ({ tl: true }))
@@ -14,8 +16,13 @@ vi.mock('./api-uang-tl', () => {
   const U = (id: string, proyek_id: string, jenis: string, nominal: number, uraian: string) => ({ id, proyek_id, jenis, nominal, uraian, tanggal: '2026-12-01', pihak: '', bukti_path: null, bukti_nama: '', dibuat_oleh: 'u', dibuat_pada: `2026-12-0${id}` })
   return { useUangTl: () => ({ data: [U('1', 'a', 'masuk', 5_000_000, 'Titipan'), U('2', 'a', 'keluar', 1_000_000, 'Bensin'), U('3', 'b', 'keluar', 250_000, 'Fotokopi')] }), simpanUang: vi.fn(async () => undefined), useRencanaUang: () => ({ data: [{ id: 'r1', proyek_id: 'b', jenis: 'keluar', nominal: 9_000_000, uraian: 'Sewa alat', tanggal: '2026-01-05', pihak: '', dibuat_pada: '' }] }), simpanRencana: vi.fn(async () => undefined), hapusRencana: vi.fn(), hapusUang: vi.fn(async () => undefined), urlBukti: vi.fn() }
 })
+const g = vi.hoisted(() => ({ koneksi: null as object | null, email: [] as object[], baca: vi.fn() }))
+vi.mock('./api-gmail', () => ({
+  useGmail: () => ({ koneksi: { data: g.koneksi }, baca: { mutate: g.baca } }), useUangEmail: () => ({ data: g.email }),
+  mulaiGmail: vi.fn(async () => undefined), putusGmail: vi.fn(async () => undefined), abaikanEmail: vi.fn(async () => undefined), selesaiGmail: vi.fn(),
+}))
 const tampil = (ke = '/keuangan') => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[ke]}><HalamanUangTl /></MemoryRouter></QueryClientProvider>)
-beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); sesi.tl = true })
+beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); sesi.tl = true; g.koneksi = null; g.email = [] })
 
 test('jumlah semua proyek dan per proyek; memilih proyek menyaring daftar dan jumlahnya', async () => {
   tampil()
@@ -131,4 +138,40 @@ test('Dompetku: saldo seharusnya, lalu selisih dengan uang yang ada dicatat ke L
   await userEvent.click(screen.getByRole('button', { name: 'Catat selisihnya' }))
   await userEvent.click(within(screen.getByRole('dialog', { name: 'Catat uang' })).getByRole('button', { name: 'Simpan' }))
   await waitFor(() => expect(simpanUang).toHaveBeenCalledWith(expect.objectContaining({ proyek_id: null, jenis: 'keluar', nominal: 50_000, uraian: 'Penyesuaian saldo' }), null, undefined))
+})
+
+const surel = (id: string, x: object = {}) => ({ id, sumber: 'myBCA', subjek: 'Internet Transaction Journal', jenis: 'keluar', nominal: 25_000, tanggal: '2026-12-20', jam: '10:00', uraian: `Toko ${id}`, pihak: `Toko ${id}`, diabaikan: false, ...x })
+
+test('Dari email: hubungkan Gmail, lalu usulan dicatat ke Lainnya, ke proyek, atau diabaikan', async () => {
+  const r = tampil('/keuangan?tab=email')
+  await userEvent.click(screen.getByRole('button', { name: 'Hubungkan Gmail' }))
+  expect(mulaiGmail).toHaveBeenCalled()
+  r.unmount()
+  g.koneksi = { email: 'saya@contoh.id', terakhir_baca: null, galat: '' }
+  g.email = [surel('A'), surel('B', { jam: '09:00' }), surel('C', { jam: '08:00', jenis: null, nominal: null, uraian: '' })]
+  tampil('/keuangan?tab=email')
+  expect(screen.getByRole('tab', { name: 'Dari email (3)' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Hubungkan Gmail' })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: /Catat ke Lainnya: Toko A/ }))
+  await waitFor(() => expect(simpanUang).toHaveBeenCalledWith(expect.objectContaining({ proyek_id: null, nominal: 25_000, tanggal: '2026-12-20', email_id: 'A' }), null))
+  await userEvent.click(screen.getByRole('button', { name: /Pilih proyek: Toko B/ }))
+  const d = within(screen.getByRole('dialog', { name: 'Catat uang' }))
+  expect(d.getByLabelText('Proyek')).toHaveValue('')
+  await userEvent.selectOptions(d.getByLabelText('Proyek'), 'b')
+  await userEvent.click(d.getByRole('button', { name: 'Simpan' }))
+  await waitFor(() => expect(simpanUang).toHaveBeenLastCalledWith(expect.objectContaining({ proyek_id: 'b', email_id: 'B' }), null, undefined))
+  expect(screen.getByText('Tidak terbaca')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /^Abaikan Internet/ }))
+  expect(abaikanEmail).toHaveBeenCalledWith(['C'], true)
+})
+
+test('kembali dari Google: kodenya dikirim sekali; penolakan dijelaskan', async () => {
+  (selesaiGmail as Mock).mockRejectedValueOnce(new Error('Izin membaca Gmail belum dicentang.'))
+  const buka = (q: string) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[`/keuangan/gmail?${q}`]}><KembaliGmail /></MemoryRouter></QueryClientProvider>)
+  const r = buka('code=k&state=s')
+  expect(await screen.findByRole('alert')).toHaveTextContent('belum dicentang')
+  expect((selesaiGmail as Mock).mock.calls).toEqual([['k', 's']])
+  r.unmount()
+  buka('error=access_denied&state=s')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Izin Gmail tidak diberikan')
 })
