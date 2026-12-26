@@ -23,6 +23,7 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
    npx supabase db push                       # jalankan migrasi di supabase/migrations
    npx supabase config push                   # termasuk enable_signup=false (akun hanya dibuat Team Leader)
    npx supabase functions deploy tambah-anggota
+   npx supabase functions deploy atur-sandi
    ```
 2. **Team Leader pertama** — di dashboard Supabase › Authentication › Users, buat akun (email + password). Lalu:
    ```bash
@@ -33,8 +34,9 @@ Tes: `npm test` · Cek tipe: `npm run typecheck` · Build: `npm run build`
 3. **Cloudflare Pages** — hubungkan repo, build command `npm run build`, output `dist`,
    environment variables `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (dashboard Supabase › Project Settings › API).
    Opsional `VITE_BATAS_STORAGE_MB` (default 1024, ubah ke 102400 setelah naik ke Pro) untuk indikator penyimpanan foto.
-4. Cek di dashboard Supabase › Authentication › Sign In / Providers: **Allow new users to sign up** harus mati. Akun hanya dibuat Team Leader lewat menu Anggota.
-5. Masuk sebagai Team Leader → menu **Anggota** untuk menambah anggota → buat proyek → centang jabatan di **Tim proyek**.
+4. Cek di dashboard Supabase › Authentication › Sign In / Providers: **Allow new users to sign up** harus mati. Akun hanya dibuat Team Leader lewat Pengaturan tim.
+5. Masuk sebagai Team Leader → menu **Pengaturan tim** › **Buat akun anggota**: isi nama, peran, sekolah, dan username, lalu kirim pesan loginnya.
+   Anggota masuk dengan username; akun yang dibuat dengan email tetap masuk dengan emailnya.
 6. **Connector Gmail** (opsional, untuk Keuangan Team Leader › Dari email). Di [Google Cloud Console](https://console.cloud.google.com):
    - Buat project, lalu aktifkan **Gmail API** (APIs & Services › Library).
    - Isi **Google Auth Platform** (Branding, Audience **External**), lalu tekan **Publish app** sampai statusnya **In production**.

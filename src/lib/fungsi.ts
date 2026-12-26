@@ -1,7 +1,7 @@
 // Memanggil Edge Function; pesan galat dari servernya diteruskan apa adanya.
 import { supabase } from './supabase'
 
-export async function panggilFungsi<T = unknown>(fungsi: string, body: Record<string, string>, gagal: string): Promise<T> {
+export async function panggilFungsi<T = unknown>(fungsi: string, body: Record<string, string | string[]>, gagal: string): Promise<T> {
   const { data, error } = await supabase.functions.invoke(fungsi, { body })
   if (error) {
     let pesan = gagal

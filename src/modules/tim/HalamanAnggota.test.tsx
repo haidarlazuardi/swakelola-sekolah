@@ -18,9 +18,10 @@ vi.mock('./api', () => ({
   usePenugasanSemua: () => ({ data: [{ proyek_id: 'a', pengguna_id: 'w', jabatan: 'pengawas' }] }),
   aturSandi: vi.fn().mockResolvedValue(undefined),
 }))
+vi.mock('../../layout/Toast', () => ({ useToast: () => ({ tampilkan: vi.fn(), tutup: vi.fn() }) }))
 vi.mock('./TimBawaan', () => ({ TimBawaan: () => null }))
 vi.mock('./PetugasSekolah', () => ({ PetugasSekolah: () => null }))
-vi.mock('../proyek/api', () => ({ useDaftarProyek: () => ({ data: [{ id: 'a' }] }) }))
+vi.mock('../proyek/api', () => ({ useDaftarProyek: () => ({ data: [{ id: 'a', nama_sekolah: 'SDN Satu' }] }) }))
 vi.mock('../../auth/useSesi', () => ({
   useSesi: () => ({ status: 'masuk', pengguna: { id: 'tl', team_leader: true, nama: 'TL' }, pesan: null, keluar: vi.fn() }),
 }))
@@ -31,48 +32,56 @@ function tampil() {
 
 const pilihMenu = async (nama: string, aksi: string) => { await userEvent.click(screen.getByRole('button', { name: `Menu ${nama}` })); await userEvent.click(screen.getByRole('menuitem', { name: aksi })) }
 
-test('menambah anggota memanggil tambahAnggota dengan isian form', async () => {
-  const u = userEvent.setup()
+const isiAkun = async (nama = 'Rina Wati') => {
+  await userEvent.click(screen.getByRole('button', { name: 'Buat akun anggota' }))
+  await userEvent.type(screen.getByLabelText('Nama'), nama)
+  await userEvent.click(screen.getByRole('radio', { name: 'Pengawas' }))
+}
+
+test('membuat akun sekali jadi: username dari nama, sekolah dicentang, lalu pesan siap dikirim', async () => {
   ;(api.tambahAnggota as Mock).mockResolvedValue(undefined)
   tampil()
-  await u.click(screen.getByRole('button', { name: 'Tambah anggota' }))
-  await u.click(screen.getByRole('radio', { name: 'Pengawas' }))
-  await u.type(screen.getByLabelText(/Nama/), 'Rina')
-  await u.type(screen.getByLabelText(/Email/), 'rina@contoh.id')
-  await u.type(screen.getByLabelText(/Kata sandi sementara/), 'rahasia123')
-  await u.click(screen.getByRole('button', { name: 'Simpan anggota' }))
-  await waitFor(() =>
-    expect(api.tambahAnggota).toHaveBeenCalledWith({ nama: 'Rina', email: 'rina@contoh.id', passwordSementara: 'rahasia123', jabatan: 'pengawas' }),
-  )
-  expect(await screen.findByText('Rina ditambahkan. Berikan kata sandi sementara kepadanya.')).toBeInTheDocument()
+  await isiAkun()
+  expect(screen.getByLabelText('Username untuk masuk')).toHaveValue('rina')
+  const sandi = (screen.getByLabelText('Kata sandi') as HTMLInputElement).value
+  await userEvent.click(screen.getByRole('checkbox', { name: 'SDN Satu' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Buat akun' }))
+  await waitFor(() => expect(api.tambahAnggota).toHaveBeenCalledWith({ nama: 'Rina Wati', username: 'rina', passwordSementara: sandi, jabatan: 'pengawas', proyekIds: ['a'] }))
+  const d = await screen.findByRole('dialog', { name: 'Akun Rina Wati sudah jadi' })
+  expect(d).toHaveTextContent(`Username: rina Kata sandi: ${sandi}`)
+  expect(decodeURIComponent(within(d).getByRole('link', { name: 'Kirim lewat WhatsApp' }).getAttribute('href')!)).toContain(`Kata sandi: ${sandi}\n\nPeran: Pengawas\nSekolah: SDN Satu`)
 })
 
-test('pesan galat dari server ditampilkan', async () => {
-  const u = userEvent.setup()
-  ;(api.tambahAnggota as Mock).mockRejectedValue(new Error('Email sudah terdaftar'))
+test('isian kurang dan username terpakai: pesannya di bawah kolomnya, akun tidak dikirim dua kali', async () => {
+  ;(api.tambahAnggota as Mock).mockReset().mockRejectedValue(new Error('Username sudah dipakai. Coba yang lain.'))
   tampil()
-  await u.click(screen.getByRole('button', { name: 'Tambah anggota' }))
-  await u.click(screen.getByRole('radio', { name: 'Pengawas' }))
-  await u.type(screen.getByLabelText(/Nama/), 'Rina')
-  await u.type(screen.getByLabelText(/Email/), 'rina@contoh.id')
-  await u.type(screen.getByLabelText(/Kata sandi sementara/), 'rahasia123')
-  await u.click(screen.getByRole('button', { name: 'Simpan anggota' }))
-  expect(await screen.findByText('Email sudah terdaftar')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Buat akun anggota' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Buat akun' }))
+  expect(screen.getByText('Isi namanya')).toBeInTheDocument()
+  expect(screen.getByText('Pilih perannya')).toBeInTheDocument()
+  expect(api.tambahAnggota).not.toHaveBeenCalled()
+  await userEvent.type(screen.getByLabelText('Nama'), 'Rina')
+  await userEvent.click(screen.getByRole('radio', { name: 'Admin' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Buat akun' }))
+  expect(await screen.findByText('Username sudah dipakai. Coba yang lain.')).toBeInTheDocument()
+  expect(screen.getByLabelText('Username untuk masuk')).toHaveAttribute('aria-invalid', 'true')
 })
 
-test('Team Leader memberi kata sandi sementara baru; sesama Team Leader tidak bisa diatur', async () => {
+test('Team Leader membuat kata sandi baru lalu mengirimnya; sesama Team Leader tidak bisa diatur', async () => {
   ;(api.useAnggotaKantor as Mock).mockReturnValue({ isLoading: false, isError: false, data: [
-    { id: 'tl', nama: 'TL', email: 'tl@uji.id', team_leader: true, aktif: true }, { id: 'r', nama: 'Rina', email: 'r@uji.id', team_leader: false, aktif: true }] })
+    { id: 'tl', nama: 'TL', email: 'tl@uji.id', team_leader: true, aktif: true }, { id: 'r', nama: 'Rina', email: 'rina@swakelola-sekolah.pages.dev', team_leader: false, aktif: true }] })
   tampil()
   expect(screen.queryByRole('button', { name: 'Menu TL' })).toBeNull()
-  await pilihMenu('Rina', 'Atur kata sandi')
-  await userEvent.type(screen.getByLabelText('Kata sandi sementara baru'), 'pendek')
+  await pilihMenu('Rina', 'Buat kata sandi baru')
+  const kolom = screen.getByLabelText('Kata sandi')
+  await userEvent.clear(kolom)
+  await userEvent.type(kolom, 'pendek')
   await userEvent.click(screen.getByRole('button', { name: 'Simpan kata sandi' }))
   expect(screen.getByText('Minimal 8 karakter')).toBeInTheDocument()
-  await userEvent.type(screen.getByLabelText('Kata sandi sementara baru'), '-jadi-panjang')
+  await userEvent.type(kolom, '-jadi-panjang')
   await userEvent.click(screen.getByRole('button', { name: 'Simpan kata sandi' }))
   expect(api.aturSandi).toHaveBeenCalledWith('r', 'pendek-jadi-panjang')
-  expect(await screen.findByText(/Kata sandi Rina sudah diganti/)).toBeInTheDocument()
+  expect(await screen.findByRole('dialog', { name: 'Kata sandi Rina sudah diganti' })).toHaveTextContent('Username: rina Kata sandi: pendek-jadi-panjang')
 })
 
 test('anggota: beban dan aktivitas terlihat, tugasnya bisa dipindah, dan bisa dijadikan Team Leader', async () => {

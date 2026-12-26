@@ -92,7 +92,7 @@ export function PanelPenugasan({ proyekId, bisaUbah }: { proyekId: string; bisaU
         <div className="panel-isi">
           {anggota.length === 0 ? (
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              {bisaUbah ? 'Belum ada anggota di kantor. Tambahkan lewat menu Anggota.' : 'Belum ada anggota yang ditugaskan.'}
+              {bisaUbah ? 'Belum ada anggota di kantor. Tambahkan lewat Pengaturan tim.' : 'Belum ada anggota yang ditugaskan.'}
             </p>
           ) : (
             <TabelPenugasan anggota={anggota} penugasan={peta} bisaUbah={bisaUbah}

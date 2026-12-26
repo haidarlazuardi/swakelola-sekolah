@@ -125,6 +125,10 @@ Uang Team Leader yang bakal masuk atau keluar beserta perkiraan tanggalnya. Sele
 **Peran utama**:
 Peran yang diberikan **Team Leader** ke anggota tanpa menunggu ada proyek. Hanya patokan: hak di tiap sekolah tetap dari penugasannya.
 
+**Username**:
+Nama untuk masuk yang dibuat **Team Leader** saat membuat akun anggota. Huruf kecil dan angka, tidak boleh sama dengan orang lain. Akun lama masuk dengan emailnya.
+_Avoid_: Email login
+
 **Tim bawaan**:
 Pengawas dan admin yang ditentukan **Team Leader** dan otomatis bertugas di setiap proyek baru.
 
