@@ -16,6 +16,7 @@ import { useAtur } from './AturDokumen'
 import { BlokTandaTangan } from './BlokTandaTangan'
 import { akhirBulan } from './cetak-core'
 import { usePengawas } from './CetakLanjutan'
+import type { Petugas } from './atur-core'
 import { GambarBerkas } from './GambarBerkas'
 import { HalamanA4 } from './HalamanA4'
 import { judulProgram, KopSekolah, KopSurat } from './KopSekolah'
@@ -26,7 +27,7 @@ import { rekapAlat, rekapBahan } from './rekap-bahan-core'
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 const FOTO_PER_LEMBAR = 6
 
-interface DataDasar { proyek: Proyek; pejabat: PejabatProyek[]; pengawas: string | undefined }
+interface DataDasar { proyek: Proyek; pejabat: PejabatProyek[]; pengawas: Petugas }
 
 interface PeriodeDokumen {
   /** Judul laporan, mis. "Laporan mingguan ke-3". */
@@ -136,7 +137,7 @@ export function HalamanCetakPengesahan() {
           <p><TeksUbah kunci="isi" label="Isi pengesahan" baris awal={`Laporan akhir pelaksanaan Program Revitalisasi Satuan Pendidikan Tahun ${p.tahun_anggaran} di ${p.nama_sekolah}${r.rentang ? ` untuk masa pelaksanaan ${r.rentang}` : ''} telah disusun oleh pelaksana, diperiksa oleh pengawas, dan disetujui oleh Panitia Pembangunan Satuan Pendidikan (P2SP) serta Kepala Sekolah.`} /></p>
           <div className="dok-penutup">
             <BlokTandaTangan pejabat={pejabat} lokasi={p.kabupaten ?? undefined}
-              kolom={[{ judul: 'Disusun oleh, Pelaksana', peran: 'pelaksana' }, { judul: 'Diperiksa oleh, Pengawas', nama: pengawas }]} />
+              kolom={[{ judul: 'Disusun oleh, Pelaksana', peran: 'pelaksana' }, { judul: 'Diperiksa oleh, Pengawas', ...pengawas }]} />
             <BlokTandaTangan pejabat={pejabat} bagian="2"
               kolom={[{ judul: 'Disetujui oleh, Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Mengetahui, Kepala Sekolah', peran: 'kepala_sekolah' }]} />
           </div>
@@ -206,7 +207,7 @@ function IsiRekapBahan({ d, r }: { d: DataDasar; r: PeriodeDokumen }) {
       ) : <p>Tidak ada alat tercatat pada periode ini.</p>}
       <div className="dok-penutup">
         <BlokTandaTangan pejabat={d.pejabat} lokasi={d.proyek.kabupaten ?? undefined} tanggal={r.sampai}
-          kolom={[{ judul: 'Pelaksana', peran: 'pelaksana' }, { judul: 'Pengawas', nama: d.pengawas }]} />
+          kolom={[{ judul: 'Pelaksana', peran: 'pelaksana' }, { judul: 'Pengawas', ...d.pengawas }]} />
       </div>
     </div>
   )

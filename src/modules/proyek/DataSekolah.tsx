@@ -232,6 +232,7 @@ function TabelPejabat({ data, bisaUbah, onSimpan }: Props) {
           </table>
         </div>
         )}
+        <p className="form-ket panel-isi">Perencana dan pengawas yang belum diisi memakai nama akun yang ditugaskan di sekolah ini.</p>
         {bisaUbah && (
           <div className="panel-kaki">
             {s.galat && <p className="field-error" role="alert">{s.galat}</p>}

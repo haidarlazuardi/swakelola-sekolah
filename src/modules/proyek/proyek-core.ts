@@ -25,7 +25,8 @@ export const LABEL_PERAN: Record<PeranPejabat, string> = {
   ketua_p2sp: 'Ketua P2SP',
   pelaksana: 'Pelaksana',
   sekretaris: 'Sekretaris/Logistik',
-  ppk: 'PPK pemberi bantuan',
+  perencana: 'Perencana',
+  pengawas: 'Pengawas',
 }
 
 /** Tugas tiap pejabat, ditampilkan di tabel pejabat supaya jelas siapa mengisi apa. */
@@ -35,7 +36,8 @@ export const TUGAS_PERAN: Record<PeranPejabat, string> = {
   ketua_p2sp: 'Pelaksana swakelola',
   pelaksana: 'Memimpin pekerjaan',
   sekretaris: 'Surat dan material',
-  ppk: 'Pihak pemberi dana',
+  perencana: 'Menyusun perencanaan dan RAB',
+  pengawas: 'Mengawasi pekerjaan',
 }
 
 export function proyekInputKosong(): ProyekInput {

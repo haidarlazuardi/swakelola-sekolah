@@ -10,7 +10,7 @@ const DAFTAR: { jenis: JenisDokSekolah; judul: string; ke: string; ket: string }
   { jenis: 'pendahuluan', judul: 'Laporan Pendahuluan', ke: 'pendahuluan', ket: 'Bantuan yang diterima, PKS, dana tahap I, dokumentasi 0%' },
   { jenis: 'kemajuan', judul: 'Laporan Kemajuan', ke: 'kemajuan', ket: 'Pernyataan Kepala Sekolah, persen kemajuan s.d. tanggal laporan, foto 0% & ≥50%' },
   { jenis: 'bast_p2sp', judul: 'BAST P2SP ke Kepala Sekolah', ke: 'bast/p2sp', ket: 'Nilai akhir mengikuti CCO terakhir yang disetujui' },
-  { jenis: 'bast_dinas', judul: 'BAST Kepala Sekolah ke PPK', ke: 'bast/dinas', ket: 'Isi nama & NIP PPK di Data sekolah' },
+  { jenis: 'bast_dinas', judul: 'BAST Kepala Sekolah ke PPK', ke: 'bast/dinas', ket: 'Nama & NIP PPK ditulis tangan saat tanda tangan' },
 ]
 
 function Baris({ proyekId, item, awal, boleh }: { proyekId: string; item: (typeof DAFTAR)[number]; awal: DokSekolah | undefined; boleh: boolean }) {

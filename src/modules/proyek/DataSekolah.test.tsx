@@ -20,7 +20,7 @@ test('kartu menandai yang lengkap dan yang kurang; nilai kontrak hanya dibaca', 
   expect(kartu('Alamat')).toHaveTextContent('Kurang 5')
   expect(within(kartu('Kontrak')).getAllByText('Belum diisi')).toHaveLength(5)
   expect(kartu('Kontrak')).toHaveTextContent(/Rp 392\.426\.700/)
-  expect(screen.getByText('1 dari 6 terisi')).toBeInTheDocument()
+  expect(screen.getByText('1 dari 7 terisi')).toBeInTheDocument()
   expect(jumlahLengkap(data())).toBe(1)
 })
 
@@ -49,10 +49,15 @@ test('tanggal selesai terisi dari durasi tersimpan', async () => {
   expect(screen.getByLabelText('Tanggal selesai')).toHaveValue('2026-11-30')
 })
 
-test('pejabat: enam baris; nama kepala sekolah tidak boleh kosong; galat server tidak membuang ketikan', async () => {
+test('pejabat: tujuh baris (PPK diganti Perencana dan Pengawas); nama kepala sekolah tidak boleh kosong; galat server tidak membuang ketikan', async () => {
   const u = userEvent.setup()
   render(<DataSekolah data={data()} bisaUbah onSimpan={onSimpan} />)
-  expect(within(screen.getByRole('table', { name: 'Pejabat sekolah' })).getAllByRole('row')).toHaveLength(7)
+  const tabel = within(screen.getByRole('table', { name: 'Pejabat sekolah' }))
+  expect(tabel.getAllByRole('row')).toHaveLength(8)
+  expect(tabel.getByLabelText('Nama Perencana')).toBeInTheDocument()
+  expect(tabel.getByLabelText('NIP Pengawas')).toBeInTheDocument()
+  expect(tabel.queryByText(/PPK/)).not.toBeInTheDocument()
+  expect(screen.getByText('Perencana dan pengawas yang belum diisi memakai nama akun yang ditugaskan di sekolah ini.')).toBeInTheDocument()
   await harusMengarahkan(screen.getByRole('button', { name: 'Simpan pejabat' }), /Belum ada yang diubah/)
   await u.clear(screen.getByLabelText('Nama Kepala Sekolah'))
   await u.click(screen.getByRole('button', { name: 'Simpan pejabat' }))
@@ -117,7 +122,7 @@ test('di HP pejabat tampil bertumpuk dengan label Nama dan NIP yang terlihat', a
     render(<DataSekolah data={data()} bisaUbah onSimpan={onSimpan} />)
     expect(screen.queryByRole('table', { name: 'Pejabat sekolah' })).toBeNull()
     const baris = within(screen.getByRole('list', { name: 'Pejabat sekolah' })).getAllByRole('listitem')
-    expect(baris).toHaveLength(6)
+    expect(baris).toHaveLength(7)
     expect(within(baris[0]).getByText('Nama')).toBeVisible()
     await userEvent.type(within(baris[0]).getByLabelText('NIP Kepala Sekolah'), '1970')
     await userEvent.click(screen.getByRole('button', { name: 'Simpan pejabat' }))

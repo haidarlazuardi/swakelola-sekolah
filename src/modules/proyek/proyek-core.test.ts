@@ -66,7 +66,8 @@ test('label peran pejabat', () => {
     ketua_p2sp: 'Ketua P2SP',
     pelaksana: 'Pelaksana',
     sekretaris: 'Sekretaris/Logistik',
-    ppk: 'PPK pemberi bantuan',
+    perencana: 'Perencana',
+    pengawas: 'Pengawas',
   })
 })
 
@@ -91,7 +92,7 @@ test('kekurangan kartu menyebut isian yang kosong; pejabat dihitung per nama', (
   expect(kekuranganKartu(i, 'identitas')).toEqual([])
   expect(kekuranganKartu(i, 'alamat')).toEqual(['Desa/kelurahan', 'Kabupaten/kota', 'Provinsi'])
   expect(kekuranganKartu(i, 'kontrak')).toEqual(['Nomor PKS', 'Tanggal PKS', 'Tanggal mulai', 'Tanggal selesai'])
-  expect(kekuranganKartu(i, 'pejabat')).toHaveLength(5)
+  expect(kekuranganKartu(i, 'pejabat')).toHaveLength(6)
 })
 
 test('menyimpan satu kartu hanya menimpa isian yang diubah, bukan perubahan orang lain', () => {
@@ -100,9 +101,9 @@ test('menyimpan satu kartu hanya menimpa isian yang diubah, bukan perubahan oran
   terbaru.pejabat = { ...terbaru.pejabat, bendahara: { nama: 'Bendahara server', nip: '' } }
   const hasil = gabungKartu(terbaru, 'alamat', { ...awal, kabupaten: 'Kota Bogor' }, awal)
   expect(hasil).toMatchObject({ nama_sekolah: 'Nama baru dari server', kabupaten: 'Kota Bogor', provinsi: 'Jawa Barat', nomor_pks: '9/PKS' })
-  const isian = { ...awal, pejabat: { ...awal.pejabat, ppk: { nama: 'Diketik', nip: '1' } } }
+  const isian = { ...awal, pejabat: { ...awal.pejabat, pengawas: { nama: 'Diketik', nip: '1' } } }
   const pj = gabungKartu(terbaru, 'pejabat', isian, awal).pejabat
-  expect([pj.bendahara.nama, pj.ppk.nama]).toEqual(['Bendahara server', 'Diketik'])
+  expect([pj.bendahara.nama, pj.pengawas.nama]).toEqual(['Bendahara server', 'Diketik'])
 })
 
 test('galat kartu hanya milik kartu itu', () => {

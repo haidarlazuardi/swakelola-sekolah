@@ -16,23 +16,20 @@ import { tanggalFoto } from '../pengawasan/galeri-grup-core'
 import { KurvaS } from '../pengawasan/KurvaS'
 import { formatPersen, hariIniIso, ringkasProgres, volumeKontrak } from '../pengawasan/ringkas'
 import { useProyek } from '../proyek/api'
-import { useAnggotaKantor, usePenugasan } from '../tim/api'
 import { BlokTandaTangan } from './BlokTandaTangan'
 import { HalamanA4 } from './HalamanA4'
 import { GridFotoMc } from './GridFotoMc'
 import { KopSekolah } from './KopSekolah'
 import { JudulDok } from './TeksUbah'
 import { namaFileDokumen } from './nama-file'
+import { usePetugas } from './usePetugas'
+import type { Petugas } from './atur-core'
 
 const rp = (n: number) => formatRupiah(n)
 const fv = (v: number) => v.toLocaleString('id-ID', { maximumFractionDigits: 4 })
 
-export function usePengawas(id: string) {
-  const t = usePenugasan(id)
-  const a = useAnggotaKantor()
-  const pid = (t.data ?? []).find((x) => x.jabatan === 'pengawas')?.pengguna_id
-  return (a.data ?? []).find((x) => x.id === pid)?.nama
-}
+/** Pengawas untuk tanda tangan: isian Pejabat sekolah, kalau kosong nama akun pengawas yang ditugaskan. */
+export const usePengawas = (id: string) => usePetugas(id, 'pengawas')
 
 /** Kertas mendatar: 3 foto × 2 baris. */
 const FOTO_CCO_PER_LEMBAR = 6
@@ -78,7 +75,7 @@ export function HalamanCetakCco() {
       <p className="dok-terbilang">Selisih bersih: {rp(n.bersih)} (<em>{terbilang(Math.abs(n.bersih))}</em>{n.bersih < 0 ? ', berkurang' : ''}).</p>
       <div className="dok-penutup">
         <BlokTandaTangan pejabat={p.data.pejabat} lokasi={p.data.proyek.kabupaten ?? undefined} tanggal={cco.tanggal}
-          kolom={[{ judul: 'Pengawas', nama: pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }]} />
+          kolom={[{ judul: 'Pengawas', ...pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }]} />
       </div>
       {f.isError && <p role="alert">Foto lampiran tidak bisa dimuat.</p>}
       {Array.from({ length: Math.ceil(lampiran.length / FOTO_CCO_PER_LEMBAR) }, (_, n) => (
@@ -122,7 +119,7 @@ function LaporanKemajuan({ tahap }: { tahap: 50 | 100 }) {
 
 function IsiKemajuan({ tahap, proyek, pejabat, rab, pg, masuk, keluar, ccoDisetujui, pengawas, kontrak }: {
   tahap: 50 | 100; proyek: Proyek; pejabat: PejabatProyek[]; rab: DataRab; pg: DataPengawasan
-  masuk: number; keluar: number; ccoDisetujui: number; pengawas: string | undefined; kontrak: Map<string, number>
+  masuk: number; keluar: number; ccoDisetujui: number; pengawas: Petugas; kontrak: Map<string, number>
 }) {
   const ring = ringkasProgres(rab, pg, proyek, hariIniIso(), kontrak)
   const menu = [...rab.menu].sort((a, b) => a.urutan - b.urutan)
@@ -155,7 +152,7 @@ function IsiKemajuan({ tahap, proyek, pejabat, rab, pg, masuk, keluar, ccoDisetu
       {tahap === 100 && <p>Dengan selesainya pekerjaan, seluruh bangunan siap diserahterimakan kepada sekolah.</p>}
       <div className="dok-penutup">
         <BlokTandaTangan pejabat={pejabat} lokasi={proyek.kabupaten ?? undefined}
-          kolom={[{ judul: 'Pengawas', nama: pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }]} />
+          kolom={[{ judul: 'Pengawas', ...pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }]} />
       </div>
     </HalamanA4>
   )

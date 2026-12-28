@@ -20,7 +20,6 @@ import { formatPersen, hariIniIso, itemPelaksanaan, num, rekapPerMenu, ringkasPr
 import { useCco } from '../cco/api-cco'
 import { useProyek } from '../proyek/api'
 import { tanggalSelesai } from '../proyek/proyek-core'
-import { useAnggotaKantor, usePenugasan } from '../tim/api'
 import { BlokTandaTangan } from './BlokTandaTangan'
 import { HalamanA4 } from './HalamanA4'
 import { GridFotoMc } from './GridFotoMc'
@@ -29,6 +28,8 @@ import { susunHierarki } from '../ahsp-rab/kelompok-core'
 import { KopSekolah } from './KopSekolah'
 import { CatatanHarian, JudulDok } from './TeksUbah'
 import { namaFileDokumen } from './nama-file'
+import { usePetugas } from './usePetugas'
+import type { Petugas } from './atur-core'
 import { useMaterialMutasi } from '../keuangan/api-keuangan'
 
 interface Data {
@@ -36,7 +37,7 @@ interface Data {
   pejabat: PejabatProyek[]
   rab: DataRab
   pg: DataPengawasan
-  pengawas: string | undefined
+  pengawas: Petugas
   kontrak: Map<string, number>
 }
 
@@ -48,13 +49,10 @@ function useData(): { data: Data | null; muat: boolean } {
   const p = useProyek(id)
   const r = useRab(id!)
   const g = usePengawasan(id!)
-  const t = usePenugasan(id!)
-  const a = useAnggotaKantor()
+  const pengawas = usePetugas(id!, 'pengawas')
   const c = useCco(id!)
   const muat = p.isLoading || r.isLoading || g.isLoading || c.isLoading
   if (!p.data || !r.data || !g.data) return { data: null, muat }
-  const idPengawas = (t.data ?? []).find((x) => x.jabatan === 'pengawas')?.pengguna_id
-  const pengawas = (a.data ?? []).find((x) => x.id === idPengawas)?.nama
   const kontrak = c.data ? volumeKontrak(c.data.cco, c.data.item) : new Map<string, number>()
   return { data: { proyek: p.data.proyek, pejabat: p.data.pejabat, rab: r.data, pg: g.data, pengawas, kontrak }, muat }
 }
@@ -82,7 +80,7 @@ function Identitas({ proyek, baris }: { proyek: Proyek; baris?: [string, ReactNo
 
 const ttdLapangan = (d: Data, tanggal?: string) => (
   <BlokTandaTangan pejabat={d.pejabat} lokasi={d.proyek.kabupaten ?? undefined} tanggal={tanggal}
-    kolom={[{ judul: 'Pelaksana', peran: 'pelaksana' }, { judul: 'Pengawas', nama: d.pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }]} />
+    kolom={[{ judul: 'Pelaksana', peran: 'pelaksana' }, { judul: 'Pengawas', ...d.pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }]} />
 )
 
 function laporanDalam(pg: DataPengawasan, dari: string, sampai: string) {
@@ -250,7 +248,7 @@ export function HalamanCetakMingguanFasilitator() {
             {ringkasan && <>
             <JudulDok teks={`PROGRAM REVITALISASI SATUAN PENDIDIKAN ${d.proyek.jenjang === 'SD' ? 'SEKOLAH DASAR ' : ''}TAHUN ${d.proyek.tahun_anggaran}\nLAPORAN MINGGUAN FASILITATOR`} />
             <table className="dok-identitas"><tbody>
-              <tr><td>Nama Sekolah</td><td>:</td><td>{d.proyek.nama_sekolah}</td><td>Fasilitator</td><td>:</td><td>{d.pengawas ?? '……………………'}</td></tr>
+              <tr><td>Nama Sekolah</td><td>:</td><td>{d.proyek.nama_sekolah}</td><td>Fasilitator</td><td>:</td><td>{d.pengawas.nama ?? '……………………'}</td></tr>
               <tr><td>NPSN</td><td>:</td><td>{d.proyek.npsn}</td><td>Minggu ke</td><td>:</td><td>{m} ({terbilangAngka(m)})</td></tr>
               <tr><td>Kab/Kota</td><td>:</td><td>{d.proyek.kabupaten ?? '—'}</td><td>Tanggal</td><td>:</td><td>{formatTanggal(rg.mulai)} s.d. {formatTanggal(rg.selesai)}</td></tr>
               <tr><td>Provinsi</td><td>:</td><td>{d.proyek.provinsi ?? '—'}</td><td /><td /><td /></tr>
@@ -275,7 +273,7 @@ export function HalamanCetakMingguanFasilitator() {
             <FotoMenuMinggu d={d} sampai={rg.selesai} />
             <div className="dok-penutup">
               <BlokTandaTangan pejabat={d.pejabat} lokasi={d.proyek.kabupaten ?? undefined} tanggal={rg.selesai}
-                kolom={[{ judul: 'Mengetahui, Kepala Sekolah', peran: 'kepala_sekolah' }, { judul: 'Fasilitator', nama: d.pengawas }]} />
+                kolom={[{ judul: 'Mengetahui, Kepala Sekolah', peran: 'kepala_sekolah' }, { judul: 'Fasilitator', ...d.pengawas }]} />
             </div>
             </>}
             {denganHarian && lap.filter((h) => !hanyaTanggal || h.tanggal === hanyaTanggal).map((h) => {
@@ -403,7 +401,7 @@ export function HalamanCetakMingguan() {
             {lap.filter((l) => l.kendala).length ? <ul>{lap.filter((l) => l.kendala).map((l) => <li key={l.id}>{formatTanggal(l.tanggal)}: <CatatanHarian laporan={l} kolom="kendala" label="Kendala" /></li>)}</ul> : <p>Tidak ada.</p>}
             <div className="dok-penutup">
               <BlokTandaTangan pejabat={d.pejabat} lokasi={d.proyek.kabupaten ?? undefined} tanggal={rg.selesai}
-                kolom={[{ judul: 'Mengetahui, Kepala Sekolah', peran: 'kepala_sekolah' }, { judul: 'Diperiksa, Tim Teknis (Pengawas)', nama: d.pengawas }, { judul: 'Dibuat oleh, Kepala Pelaksana', peran: 'pelaksana' }]} />
+                kolom={[{ judul: 'Mengetahui, Kepala Sekolah', peran: 'kepala_sekolah' }, { judul: 'Diperiksa, Tim Teknis (Pengawas)', ...d.pengawas }, { judul: 'Dibuat oleh, Kepala Pelaksana', peran: 'pelaksana' }]} />
             </div>
           </div>
         )
@@ -545,7 +543,7 @@ export function HalamanCetakMc0() {
             <p>Demikian berita acara ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
             <div className="dok-penutup">
               <BlokTandaTangan pejabat={d.pejabat} lokasi={d.proyek.kabupaten ?? undefined} tanggal={mc.tanggal}
-                kolom={[{ judul: 'Pengawas', nama: d.pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }]} />
+                kolom={[{ judul: 'Pengawas', ...d.pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }]} />
             </div>
           </div>
         )
@@ -592,7 +590,7 @@ export function HalamanCetakPendahuluan() {
             <LampiranFoto0 proyekId={d.proyek.id} rab={d.rab} />
             <div className="dok-penutup">
               <BlokTandaTangan pejabat={d.pejabat} lokasi={d.proyek.kabupaten ?? undefined}
-                kolom={[{ judul: 'Pengawas', nama: d.pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }]} />
+                kolom={[{ judul: 'Pengawas', ...d.pengawas }, { judul: 'Ketua P2SP', peran: 'ketua_p2sp' }, { judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }]} />
             </div>
           </div>
         )

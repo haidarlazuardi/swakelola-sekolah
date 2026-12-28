@@ -6,11 +6,12 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useSesi } from '../../auth/useSesi'
 import { useToast } from '../../layout/Toast'
 import { proyekDariPath } from '../../layout/nav-core'
+import { useProyek } from '../proyek/api'
 import { useAnggotaKantor, usePenugasan } from '../tim/api'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
 import { kunciTeks, simpanTeksDokumen, ubahCatatanHarian, ubahKeteranganFoto, useAturanDokumen, usePenandaTangan } from './api-ttd'
-import { bolehAtur, lokasiDokumen, type LokasiDokumen, type SumberNama, type SusunanTtd } from './atur-core'
+import { bolehAtur, lokasiDokumen, petugasTtd, type LokasiDokumen, type SumberNama, type SusunanTtd } from './atur-core'
 import { PanelTtd, type SasaranTtd } from './PanelTtd'
 
 interface Atur {
@@ -45,6 +46,7 @@ export function AturDokumen({ proyekId, children }: { proyekId: string; children
   const daftar = usePenandaTangan()
   const tugas = usePenugasan(proyekId)
   const anggota = useAnggotaKantor()
+  const proyek = useProyek(proyekId)
   const toast = useToast()
   const [panel, setPanel] = useState<SasaranTtd | null>(null)
   const [draf, setDraf] = useState<SusunanTtd | null>(null)
@@ -54,13 +56,15 @@ export function AturDokumen({ proyekId, children }: { proyekId: string; children
   const kunciJabatan = jabatan.join()
   const nilai = useMemo<Atur>(() => {
     const nama = (j: string) => { const id = (tugas.data ?? []).find((x) => x.jabatan === j)?.pengguna_id; return (anggota.data ?? []).find((x) => x.id === id)?.nama }
+    // Perencana/pengawas: isian Pejabat sekolah dulu, kalau kosong akun yang ditugaskan
+    const petugas = (j: 'perencana' | 'pengawas') => petugasTtd(proyek.data?.pejabat ?? [], j, nama(j))
     const hak = { teamLeader, jabatan }
     // Tanpa data tersimpan (masih memuat atau gagal) tidak ada yang bisa diubah, supaya susunan lama tidak tertimpa bawaan
     const siap = !!aturan.data
     return {
       proyekId,
       muat: aturan.isLoading || daftar.isLoading,
-      sumber: { daftar: daftar.data ?? [], perencana: nama('perencana'), pengawas: nama('pengawas') },
+      sumber: { daftar: daftar.data ?? [], perencana: petugas('perencana'), pengawas: petugas('pengawas') },
       boleh: (d) => siap && bolehAtur(d, hak),
       bolehLapangan: bisa(hak, 'unggah_foto'),
       susunan: (d) => (panel?.dokumen === d && draf ? draf : aturan.data?.ttd[d]),
@@ -79,7 +83,7 @@ export function AturDokumen({ proyekId, children }: { proyekId: string; children
     }
     // jabatan dibaca lewat kunciJabatan: useJabatan membuat larik baru tiap render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [proyekId, teamLeader, kunciJabatan, aturan.data, aturan.isLoading, daftar.data, daftar.isLoading, tugas.data, anggota.data, panel, draf, qc, toast])
+  }, [proyekId, teamLeader, kunciJabatan, aturan.data, aturan.isLoading, daftar.data, daftar.isLoading, tugas.data, anggota.data, proyek.data, panel, draf, qc, toast])
 
   return (
     <Konteks.Provider value={nilai}>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useToast } from '../../layout/Toast'
-import type { PeranPejabat } from '../../lib/db-types'
+import { PERAN_PEJABAT, type PeranPejabat } from '../../lib/db-types'
 import { usePenjagaKeluar } from '../../lib/penjaga-keluar'
 import { useProyek } from '../proyek/api'
 import { LABEL_PERAN } from '../proyek/proyek-core'
@@ -16,6 +16,8 @@ import {
 import { MasterTtd } from './MasterTtd'
 
 const IKON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+// Perencana & pengawas dipilih lewat grup Tim proyek (isian Pejabat sekolah, kalau kosong akun yang ditugaskan)
+const PERAN_SEKOLAH = PERAN_PEJABAT.filter((r) => r !== 'perencana' && r !== 'pengawas')
 const nilaiOrang = (k: KolomTtd) => (k.sumber === 'bawaan' ? `bawaan:${k.asal}` : k.sumber === 'peran' ? `peran:${k.peran ?? ''}` : k.sumber === 'daftar' ? `daftar:${k.penanda_tangan_id ?? ''}` : k.sumber)
 
 export interface SasaranTtd {
@@ -132,10 +134,10 @@ export function PanelTtd({ proyekId, sasaran, awal, draf, setDraf, sumber, boleh
               <div><label className="label" htmlFor={`ttd-o${i}`}>Orang kolom {i + 1}</label>
                 <select id={`ttd-o${i}`} className="input" value={nilaiOrang(k)} onChange={(e) => pilihOrang(i, e.target.value)}>
                   {bawaan.length > 0 && <optgroup label="Susunan asli dokumen">{bawaan.map((b, n) => <option key={n} value={`bawaan:${n}`}>{b.judul}: {namaBawaan(b)}</option>)}</optgroup>}
-                  <optgroup label="Pejabat sekolah">{(Object.keys(LABEL_PERAN) as PeranPejabat[]).map((r) => <option key={r} value={`peran:${r}`}>{LABEL_PERAN[r]}: {namaPeran(r) || 'belum diisi'}</option>)}</optgroup>
+                  <optgroup label="Pejabat sekolah">{PERAN_SEKOLAH.map((r) => <option key={r} value={`peran:${r}`}>{LABEL_PERAN[r]}: {namaPeran(r) || 'belum diisi'}</option>)}</optgroup>
                   <optgroup label="Tim proyek">
-                    <option value="pengawas">Pengawas: {sumber.pengawas || 'belum ditugaskan'}</option>
-                    <option value="perencana">Perencana: {sumber.perencana || 'belum ditugaskan'}</option>
+                    <option value="pengawas">Pengawas: {sumber.pengawas?.nama || 'belum ditugaskan'}</option>
+                    <option value="perencana">Perencana: {sumber.perencana?.nama || 'belum ditugaskan'}</option>
                   </optgroup>
                   <optgroup label="Daftar kantor">
                     {sumber.daftar.map((p) => <option key={p.id} value={`daftar:${p.id}`}>{p.nama || '(tanpa nama)'}, {p.jabatan}</option>)}

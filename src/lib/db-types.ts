@@ -2,12 +2,13 @@
 
 export type Jenjang = 'TK-PAUD' | 'SD' | 'SMP' | 'SMA' | 'SLB'
 export type Jabatan = 'perencana' | 'pengawas' | 'admin'
-export type PeranPejabat = 'kepala_sekolah' | 'bendahara' | 'ketua_p2sp' | 'pelaksana' | 'sekretaris' | 'ppk'
+export type PeranPejabat = 'kepala_sekolah' | 'bendahara' | 'ketua_p2sp' | 'pelaksana' | 'sekretaris' | 'perencana' | 'pengawas'
 export type StatusRab = 'draf' | 'disahkan'
 
 export const JENJANG: readonly Jenjang[] = ['TK-PAUD', 'SD', 'SMP', 'SMA', 'SLB']
 export const JABATAN: readonly Jabatan[] = ['perencana', 'pengawas', 'admin']
-export const PERAN_PEJABAT: readonly PeranPejabat[] = ['kepala_sekolah', 'bendahara', 'ketua_p2sp', 'pelaksana', 'sekretaris', 'ppk']
+// Baris PPK pemberi bantuan diganti Perencana dan Pengawas (Des 2026). Baris 'ppk' lama di database diabaikan aplikasi.
+export const PERAN_PEJABAT: readonly PeranPejabat[] = ['kepala_sekolah', 'bendahara', 'ketua_p2sp', 'pelaksana', 'sekretaris', 'perencana', 'pengawas']
 
 export interface Kantor {
   id: string

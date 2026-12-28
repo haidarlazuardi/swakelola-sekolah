@@ -19,7 +19,7 @@ import { persenTkdn, tkdnRpd } from '../perencanaan/rpd-tkdn'
 import { useKerusakan } from '../perencanaan/api-kerusakan'
 import { adaTahap2, KELAS_RUSAK, klasifikasiKerusakan, rusakKomponen, sistemKomponen, tingkatKerusakan, type KomponenRusak } from '../perencanaan/kerusakan-core'
 import { useFoto, useUrlTanda } from '../pengawasan/api-foto'
-import { useAnggotaKantor, usePenugasan } from '../tim/api'
+import { usePetugas } from './usePetugas'
 import { useProyek } from '../proyek/api'
 import { BlokTandaTangan } from './BlokTandaTangan'
 import { HalamanA4, KonteksBundel } from './HalamanA4'
@@ -234,8 +234,7 @@ const p2 = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 }
 export function HalamanCetakKerusakanLama() {
   const { id } = useParams()
   const qK = useKerusakan(id!)
-  const qT = usePenugasan(id!)
-  const qA = useAnggotaKantor()
+  const perencana = usePetugas(id!, 'perencana')
   return (
     <Bingkai jenis="Penilaian Kerusakan" orientasi="landscape">
       {(d) => {
@@ -243,8 +242,6 @@ export function HalamanCetakKerusakanLama() {
           const k = qK.data?.find((x) => x.menu_id === m.id)
           return k ? [{ m, k }] : []
         })
-        const idPerencana = (qT.data ?? []).find((x) => x.jabatan === 'perencana')?.pengguna_id
-        const perencana = (qA.data ?? []).find((x) => x.id === idPerencana)?.nama
         if (!ada.length) return <p>Belum ada analisis kerusakan yang diisi.</p>
         return (
           <div>
@@ -306,7 +303,7 @@ export function HalamanCetakKerusakanLama() {
             })}
             <div className="dok-penutup"><BlokTandaTangan pejabat={d.pejabat} lokasi={d.proyek.kabupaten ?? undefined}
               kolom={[
-                { judul: 'Petugas Survei', nama: perencana },
+                { judul: 'Petugas Survei', ...perencana },
                 { pengantar: 'Mengetahui,', judul: 'Kepala Sekolah', peran: 'kepala_sekolah' },
                 { pengantar: 'Mengetahui,', judul: `Kepala Dinas Pendidikan ${d.proyek.kabupaten || 'Kabupaten/Kota'}` },
               ]} /></div>

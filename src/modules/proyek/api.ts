@@ -41,7 +41,8 @@ export async function arsipkanProyek(id: string, arsip: boolean): Promise<void> 
 
 export function keProyekInput(p: Proyek, pejabat: PejabatProyek[]): ProyekInput {
   const i = proyekInputKosong()
-  for (const j of pejabat) i.pejabat[j.peran] = { nama: j.nama, nip: j.nip ?? '' }
+  // Peran yang tidak ada lagi di tabel (PPK lama) tidak ikut, jadi terhapus saat pejabat disimpan
+  for (const j of pejabat) if (PERAN_PEJABAT.includes(j.peran)) i.pejabat[j.peran] = { nama: j.nama, nip: j.nip ?? '' }
   return {
     ...i,
     nama_sekolah: p.nama_sekolah, npsn: p.npsn, jenjang: p.jenjang,

@@ -8,7 +8,9 @@ const proyek = {
 } as unknown as Proyek
 const pj = (peran: PejabatProyek['peran'], nama: string, nip: string | null = null) => ({ id: peran, proyek_id: 'p1', peran, nama, nip })
 const pejabat = [pj('kepala_sekolah', 'Nurjaman, S.Pd.SD', '198000000000000'), pj('bendahara', 'Ratu, S.Pd.', '1994000000000000000'),
-  pj('ketua_p2sp', 'H. Dadang'), pj('ppk', 'Zimmy Z. Iman, S.E., M.M', '19780721200801009')]
+  pj('ketua_p2sp', 'H. Dadang'),
+  // Baris PPK lama yang masih tersimpan di database: tidak lagi dipakai
+  pj('ppk' as PejabatProyek['peran'], 'Zimmy Z. Iman, S.E., M.M', '19780721200801009')]
 
 test('kuitansi BOSP: semua isian dari transaksi & pejabat; terbilang dan nominal', () => {
   const k = susunKuitansi({
@@ -52,7 +54,7 @@ test('laporan kemajuan sekolah: pernyataan KS dengan hari/tanggal terbilang, SK,
   expect(d.tempatTanggal).toBe('Kota Semarang, 1 Oktober 2026')
 })
 
-test('BAST P2SP→KS dan KS→PPK: pihak dari data pejabat, dasar CCO terakhir, rincian nilai akhir & total', () => {
+test('BAST P2SP→KS dan KS→PPK: pihak dari data pejabat (nama PPK diisi tangan), dasar CCO terakhir, rincian nilai akhir & total', () => {
   const dasar = { proyek, pejabat, menu, nilaiAkhir: { perMenu: new Map([['m1', 5e6], ['m2', 119e6], ['m3', 80e6]]), pekerjaanBaru: 1_500_000, total: 205_500_000 },
     progresMenu: new Map([['m1', 100], ['m2', 100], ['m3', 96.5]]), progres: 98.7, cco: { nomor: 'CCO-01', tanggal: '2026-09-20' }, dok: { nomor: 'BAST/01', tanggal: '2026-11-30' } }
   const a = susunBast({ ...dasar, pihak: 'p2sp' })
@@ -73,7 +75,7 @@ test('BAST P2SP→KS dan KS→PPK: pihak dari data pejabat, dasar CCO terakhir, 
   expect(a.terbilang).toBe('Dua Ratus Lima Juta Lima Ratus Ribu Rupiah')
   const b = susunBast({ ...dasar, pihak: 'dinas', cco: null })
   expect(b.pihak1.nama).toBe('Nurjaman, S.Pd.SD')
-  expect(b.pihak2).toMatchObject({ nama: 'Zimmy Z. Iman, S.E., M.M', nip: '19780721200801009', jabatan: 'Pejabat Pembuat Komitmen Direktorat Sekolah Dasar' })
+  expect(b.pihak2).toMatchObject({ nama: '', nip: null, jabatan: 'Pejabat Pembuat Komitmen Direktorat Sekolah Dasar' })
   expect(b.dasar).not.toContain('CCO')
 })
 

@@ -6,7 +6,7 @@ import { HalamanCetakDaftarIsi, HalamanCetakFoto, HalamanCetakPengantar, Halaman
 
 const proyek = { id: 'p1', nama_sekolah: 'SDN 1 Merdeka', npsn: '20311677', jenjang: 'SD', kabupaten: 'Kota Bogor', tahun_anggaran: 2026, nomor_pks: 'PKS/1', tanggal_mulai: '2026-08-03', durasi_hari: 120 }
 vi.mock('../proyek/api', () => ({ useProyek: () => ({ isLoading: false, data: { proyek, pejabat: [{ proyek_id: 'p1', peran: 'kepala_sekolah', nama: 'Nama Kepala', nip: null }] } }) }))
-vi.mock('./CetakLanjutan', () => ({ usePengawas: () => 'Nama Pengawas' }))
+vi.mock('./CetakLanjutan', () => ({ usePengawas: () => ({ nama: 'Nama Pengawas', nip: '198501012010011001' }) }))
 vi.mock('../pengawasan/api-pengawasan', () => ({ usePengawasan: () => ({ isLoading: false, data: {
   harian: [{ id: 'h1', tanggal: '2026-08-05' }, { id: 'h2', tanggal: '2026-08-12' }],
   material: [{ id: 'x1', laporan_id: 'h1', nama: 'Semen', satuan: 'zak', volume: '40' }, { id: 'x2', laporan_id: 'h2', nama: 'Pasir', satuan: 'm3', volume: '4' }],
@@ -43,9 +43,10 @@ test('periode tidak dikenal tidak membuat halaman galat', () => {
   expect(screen.getByText(/periodenya tidak dikenal/)).toBeInTheDocument()
 })
 
-test('pengesahan dan daftar isi', () => {
+test('pengesahan (nama & NIP pengawas dari Pejabat sekolah) dan daftar isi', () => {
   tampil('pengesahan', 'pengesahan', <HalamanCetakPengesahan />)
   expect(screen.getByText('Nama Pengawas')).toBeInTheDocument()
+  expect(screen.getByText('NIP. 198501012010011001')).toBeInTheDocument()
   tampil('daftar-isi?isi=Kurva+S&isi=Laporan+akhir', 'daftar-isi', <HalamanCetakDaftarIsi />)
   expect(screen.getByRole('row', { name: '2 Laporan akhir' })).toBeInTheDocument()
 })

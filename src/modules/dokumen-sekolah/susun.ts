@@ -108,7 +108,8 @@ export function susunBast(o: {
   const alamat = alamatSekolah(p)
   const ketua: Pihak = { ...orang(o.pejabat, 'ketua_p2sp'), jabatan: `Ketua Panitia Pembangunan Satuan Pendidikan (P2SP) ${p.nama_sekolah}`, alamat }
   const ks: Pihak = { ...orang(o.pejabat, 'kepala_sekolah'), jabatan: `Kepala ${p.nama_sekolah}`, alamat }
-  const ppk: Pihak = { ...orang(o.pejabat, 'ppk'), jabatan: `Pejabat Pembuat Komitmen ${direktoratPemberi(p.jenjang)}`, alamat: '' }
+  // PPK tidak lagi diisi di Pejabat sekolah (Des 2026): nama & NIP ditulis tangan saat tanda tangan
+  const ppk: Pihak = { nama: '', nip: null, jabatan: `Pejabat Pembuat Komitmen ${direktoratPemberi(p.jenjang)}`, alamat: '' }
   const [pihak1, pihak2] = o.pihak === 'p2sp' ? [ketua, ks] : [ks, ppk]
   const tgl = o.dok?.tanggal ?? null
   const dasar = [`Surat Keputusan Nomor ${p.nomor_sk || TITIK}`, `Perjanjian Kerja Sama Nomor ${p.nomor_pks || TITIK}`]

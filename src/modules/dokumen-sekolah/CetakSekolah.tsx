@@ -152,7 +152,7 @@ export function HalamanCetakPendahuluanSekolah() {
 function Pendahuluan({ d }: { d: DataSekolah }) {
   const menu = [...d.rab.menu].sort((a, b) => a.urutan - b.urutan)
   const kontrak = nilaiKontrakAkhir(d.rab, { cco: [], item: [] })
-  const isi = susunPendahuluan({ proyek: d.proyek, pejabat: d.pejabat, menu, nilai: kontrak.perMenu, rincian: rincianTotal(kontrak), total: kontrak.total, danaMasuk: danaMasukPertama(d.k.transaksi), pengawas: d.pengawas })
+  const isi = susunPendahuluan({ proyek: d.proyek, pejabat: d.pejabat, menu, nilai: kontrak.perMenu, rincian: rincianTotal(kontrak), total: kontrak.total, danaMasuk: danaMasukPertama(d.k.transaksi), pengawas: d.pengawas.nama })
   const foto = menu.flatMap((m) => fotoMenu(d.foto, m.id, 'nol').slice(0, 6).map((f) => ({ menu: m.nama, f })))
   const url = useUrlTanda(foto.map((x) => x.f.path_thumb).filter(Boolean))
   const nama = namaFileDokumen('Laporan Pendahuluan Sekolah', d.proyek.nama_sekolah)

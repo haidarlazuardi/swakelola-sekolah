@@ -1,11 +1,11 @@
 // Aturan murni Atur TTD & live edit: jenis dokumen dari alamatnya, siapa boleh mengatur, dan isi kolom tanda tangan.
-import type { Jabatan, PeranPejabat } from '../../lib/db-types'
+import type { Jabatan, PejabatProyek, PeranPejabat } from '../../lib/db-types'
 
 export interface KolomTtd {
   pengantar?: string
   judul: string
   /**
-   * bawaan = nama kolom ke-`asal` dari susunan asli dokumen (mis. penyedia pada PBJ); perencana/pengawas = yang ditugaskan di proyek;
+   * bawaan = nama kolom ke-`asal` dari susunan asli dokumen (mis. penyedia pada PBJ); perencana/pengawas = isian Pejabat sekolah, kalau kosong yang ditugaskan di proyek;
    * peran = pejabat proyek; daftar = Master TTD; tulis = isian manual.
    */
   sumber: 'bawaan' | 'perencana' | 'pengawas' | 'peran' | 'daftar' | 'tulis'
@@ -93,7 +93,16 @@ export function dokumenSekelompok(dokumen: string): string[] {
 export const susunanBawaan = (bawaan: KolomBlok[]): SusunanTtd =>
   ({ kolom: bawaan.map((k, asal) => ({ pengantar: k.pengantar, judul: k.judul, sumber: 'bawaan', asal })), ukuran: {} })
 
-export interface SumberNama { daftar: PenandaTangan[]; perencana?: string; pengawas?: string }
+/** Perencana/pengawas di blok tanda tangan. */
+export interface Petugas { nama?: string; nip?: string }
+export interface SumberNama { daftar: PenandaTangan[]; perencana?: Petugas; pengawas?: Petugas }
+
+/** Nama & NIP dari tabel Pejabat sekolah; kalau namanya belum diisi, nama akun yang ditugaskan di proyek (tanpa NIP). */
+export function petugasTtd(pejabat: Pick<PejabatProyek, 'peran' | 'nama' | 'nip'>[], peran: 'perencana' | 'pengawas', namaAkun: string | undefined): Petugas {
+  const p = pejabat.find((x) => x.peran === peran && x.nama.trim())
+  if (p) return { nama: p.nama.trim(), ...(p.nip?.trim() ? { nip: p.nip.trim() } : {}) }
+  return namaAkun ? { nama: namaAkun } : {}
+}
 
 /** Susunan tersimpan → kolom siap cetak. */
 export function keKolomBlok(kolom: KolomTtd[], bawaan: KolomBlok[], s: SumberNama): KolomBlok[] {
@@ -101,8 +110,8 @@ export function keKolomBlok(kolom: KolomTtd[], bawaan: KolomBlok[], s: SumberNam
     const isi = { pengantar: k.pengantar, judul: k.judul }
     switch (k.sumber) {
       case 'bawaan': { const b = bawaan[k.asal ?? -1]; return { ...isi, peran: b?.peran, nama: b?.nama, nip: b?.nip } }
-      case 'perencana': return { ...isi, nama: s.perencana || undefined }
-      case 'pengawas': return { ...isi, nama: s.pengawas || undefined }
+      case 'perencana': return { ...isi, nama: s.perencana?.nama, nip: s.perencana?.nip }
+      case 'pengawas': return { ...isi, nama: s.pengawas?.nama, nip: s.pengawas?.nip }
       case 'peran': return { ...isi, peran: k.peran }
       case 'daftar': { const p = s.daftar.find((x) => x.id === k.penanda_tangan_id) ?? k; return { ...isi, nama: p.nama || undefined, nip: p.nip || undefined } }
       default: return { ...isi, nama: k.nama || undefined, nip: k.nip || undefined }
@@ -117,8 +126,8 @@ export function lepasBawaan(kolom: KolomTtd[], bawaan: KolomBlok[], s: SumberNam
     const b = bawaan[k.asal ?? -1]
     const isi = { pengantar: k.pengantar, judul: k.judul }
     if (b?.peran) return { ...isi, sumber: 'peran', peran: b.peran }
-    if (b?.nama && b.nama === s.pengawas) return { ...isi, sumber: 'pengawas' }
-    if (b?.nama && b.nama === s.perencana) return { ...isi, sumber: 'perencana' }
+    if (b?.nama && b.nama === s.pengawas?.nama) return { ...isi, sumber: 'pengawas' }
+    if (b?.nama && b.nama === s.perencana?.nama) return { ...isi, sumber: 'perencana' }
     return { ...isi, sumber: 'tulis', nama: b?.nama, nip: b?.nip }
   })
 }

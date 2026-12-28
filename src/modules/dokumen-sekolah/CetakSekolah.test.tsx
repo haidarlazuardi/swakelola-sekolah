@@ -90,11 +90,12 @@ test('laporan kemajuan sekolah: persen kemajuan s.d. tanggal laporan dari harian
   expect(screen.getByAltText('Ruang Kelas 1 arah 1 50%')).toBeInTheDocument()
 })
 
-test('BAST sekolah ke PPK: pihak dari data pejabat, dasar CCO terakhir, nilai akhir, tanda belum 100%', () => {
+test('BAST sekolah ke PPK: nama PPK dikosongkan untuk diisi tangan, dasar CCO terakhir, nilai akhir, tanda belum 100%', () => {
   tampil('/proyek/p1/cetak/sekolah/bast/dinas', '/proyek/:id/cetak/sekolah/bast/:pihak', <HalamanCetakBast />)
   expect(screen.getByText('Nomor: BAST/02')).toBeInTheDocument()
   expect(screen.getByText('Pejabat Pembuat Komitmen Direktorat Sekolah Dasar')).toBeInTheDocument()
-  expect(screen.getAllByText('Zimmy, S.E.').length).toBeGreaterThan(0)
+  expect(screen.queryByText('Zimmy, S.E.')).not.toBeInTheDocument()
+  expect(screen.getAllByText('(..............................)').length).toBeGreaterThan(0)
   expect(screen.getByText(/Berita Acara Perubahan Pekerjaan \(CCO\) Nomor CCO-01 tanggal 20 September 2026/)).toBeInTheDocument()
   expect(screen.getAllByText('13.500.000,00').length).toBeGreaterThan(0)
   expect(screen.getByText('BELUM 100%')).toBeInTheDocument()

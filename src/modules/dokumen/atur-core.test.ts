@@ -1,4 +1,4 @@
-import { bolehAtur, dokumenSekelompok, DOKUMEN_BERTTD, jagaUkuran, keKolomBlok, lepasBawaan, lokasiDokumen, rapikanTeks, susunanBawaan, type KolomBlok } from './atur-core'
+import { bolehAtur, dokumenSekelompok, DOKUMEN_BERTTD, jagaUkuran, keKolomBlok, lepasBawaan, lokasiDokumen, petugasTtd, rapikanTeks, susunanBawaan, type KolomBlok } from './atur-core'
 import { RUTE_DOKUMEN } from './rute-cetak'
 
 test('jenis dokumen dari alamat: susunan TTD per jenis, teks per lembar', () => {
@@ -35,7 +35,7 @@ test('pakai di semua lembar hanya dalam kelompok yang sama', () => {
 })
 
 const bawaan: KolomBlok[] = [{ judul: 'Kepala Sekolah', peran: 'kepala_sekolah' }, { judul: 'Pengawas', nama: 'Ir. Awas' }, { judul: 'Penyedia', nama: 'CV Toko', nip: '9' }]
-const sumber = { daftar: [{ id: 't1', jabatan: 'PPK', nama: 'Nama Baru', nip: '', instansi: '' }], pengawas: 'Ir. Awas', perencana: 'Ir. Rencana' }
+const sumber = { daftar: [{ id: 't1', jabatan: 'PPK', nama: 'Nama Baru', nip: '', instansi: '' }], pengawas: { nama: 'Ir. Awas' }, perencana: { nama: 'Ir. Rencana', nip: '1980' } }
 
 test('susunan bawaan mencetak sama persis; nama dari Master TTD mengikuti daftar, salinan dipakai bila sudah dihapus', () => {
   expect(keKolomBlok(susunanBawaan(bawaan).kolom, bawaan, sumber)).toEqual(bawaan)
@@ -46,6 +46,20 @@ test('susunan bawaan mencetak sama persis; nama dari Master TTD mengikuti daftar
 test('untuk dokumen lain, kolom bawaan diganti sumber yang tetap mengikuti data', () => {
   expect(lepasBawaan(susunanBawaan(bawaan).kolom, bawaan, sumber)).toEqual([
     { judul: 'Kepala Sekolah', sumber: 'peran', peran: 'kepala_sekolah' }, { judul: 'Pengawas', sumber: 'pengawas' }, { judul: 'Penyedia', sumber: 'tulis', nama: 'CV Toko', nip: '9' }])
+})
+
+test('perencana & pengawas di TTD: isian Pejabat sekolah dulu, kalau kosong nama akun yang ditugaskan', () => {
+  const pejabat = [{ peran: 'pengawas' as const, nama: 'Budi Santoso, S.T.', nip: '198501012010011001' }, { peran: 'perencana' as const, nama: 'Ir. Rina', nip: null }]
+  expect(petugasTtd(pejabat, 'pengawas', 'budi')).toEqual({ nama: 'Budi Santoso, S.T.', nip: '198501012010011001' })
+  expect(petugasTtd(pejabat, 'perencana', 'rina')).toEqual({ nama: 'Ir. Rina' })
+  expect(petugasTtd([], 'pengawas', 'Akun Pengawas')).toEqual({ nama: 'Akun Pengawas' })
+  expect(petugasTtd([{ peran: 'pengawas', nama: '  ', nip: '1' }], 'pengawas', 'Akun Pengawas')).toEqual({ nama: 'Akun Pengawas' })
+  expect(petugasTtd([], 'pengawas', undefined)).toEqual({})
+})
+
+test('kolom Atur TTD bersumber perencana/pengawas ikut membawa NIP', () => {
+  expect(keKolomBlok([{ judul: 'Perencana', sumber: 'perencana' }, { judul: 'Pengawas', sumber: 'pengawas' }], [], sumber))
+    .toEqual([{ judul: 'Perencana', nama: 'Ir. Rencana', nip: '1980' }, { judul: 'Pengawas', nama: 'Ir. Awas' }])
 })
 
 test('ukuran dijaga dan ketikan dirapikan', () => {
