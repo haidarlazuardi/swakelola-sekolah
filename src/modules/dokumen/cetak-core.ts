@@ -89,7 +89,8 @@ export function dokumenTab(tab: TabCetak, p: Periode, o: { kerusakan?: { id: str
       ...susun('Dokumen', [
         ['sampul', 'Sampul', 'cetak/sampul/perencanaan/semua'],
         ['rab', 'RAB, analisa & rekap', 'cetak/rab'], ['boq', 'BOQ', 'cetak/boq'], ['rks', 'RKS', 'cetak/rks'],
-        ['rpd', 'RPD (penggunaan dana)', 'cetak/rpd'], ['rpd-mingguan', 'Penarikan dana per minggu', 'cetak/rpd-mingguan'],
+        // Penarikan dana per minggu dikeluarkan dari daftar atas permintaan tim (Des 2026); halamannya tetap bisa dibuka lewat alamatnya
+        ['rpd', 'RPD (penggunaan dana)', 'cetak/rpd'],
         ['kurva-s', 'Kurva S rencana (standar)', 'cetak/kurva-s'], ['kurva-s-klasik', 'Jadwal pelaksanaan (kurva S klasik)', 'cetak/kurva-s?templat=klasik'],
       ]),
       ...susun('Pelengkap', [

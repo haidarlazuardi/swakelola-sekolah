@@ -14,7 +14,7 @@ test('tab cetak per peran: perencana Perencanaan; pengawas Harian/Mingguan/Bulan
 
 test('dokumen per tab memakai periode terpilih; kerusakan opsional; CCO per nomor', () => {
   const pr = dokumenTab('perencanaan', periode, {})
-  expect(pr.map((d) => d.path)).toEqual(['cetak/sampul/perencanaan/semua', 'cetak/rab', 'cetak/boq', 'cetak/rks', 'cetak/rpd', 'cetak/rpd-mingguan', 'cetak/kurva-s', 'cetak/kurva-s?templat=klasik', 'cetak/papan-nama'])
+  expect(pr.map((d) => d.path)).toEqual(['cetak/sampul/perencanaan/semua', 'cetak/rab', 'cetak/boq', 'cetak/rks', 'cetak/rpd', 'cetak/kurva-s', 'cetak/kurva-s?templat=klasik', 'cetak/papan-nama'])
   expect(dokumenTab('perencanaan', periode, { kerusakan: [{ id: 'f1', label: 'Gedung B lantai 1' }], kerusakanLama: true }).map((d) => d.path)).toEqual(expect.arrayContaining(['cetak/kerusakan/f1', 'cetak/kerusakan-lama']))
   expect(dokumenTab('harian', periode).map((d) => d.path)).toEqual(['cetak/harian/2026-08-03', 'cetak/foto/harian/2026-08-03'])
   expect(dokumenTab('harian', { ...periode, tanggal: '' })).toEqual([])
@@ -65,4 +65,10 @@ test('draf CCO tidak masuk daftar cetak; usulan ditandai', () => {
   const isi = JSON.stringify(dokumenTab('surat', { ...periode, cco: [{ id: 'd1', nomor: 'CCO-02', status: 'draf' }, { id: 'u1', nomor: 'CCO-03', status: 'usulan' }] }))
   expect(isi).not.toContain('CCO-02')
   expect(isi).toContain('BA CCO CCO-03 (usulan)')
+})
+
+test('Penarikan dana per minggu tidak ada lagi di daftar Cetak perencanaan (permintaan tim)', () => {
+  const pr = dokumenTab('perencanaan', periode, {})
+  expect(pr.map((d) => d.judul)).not.toContain('Penarikan dana per minggu')
+  expect(pr.some((d) => d.path.includes('rpd-mingguan'))).toBe(false)
 })
