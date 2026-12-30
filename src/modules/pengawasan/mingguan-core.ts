@@ -1,5 +1,5 @@
-// Inti isi mingguan: pengawas mengisi volume seminggu sekali; aplikasi membaginya ke laporan harian
-// tiap hari kerja (laporan harian tetap satu-satunya sumber data progres).
+// Inti isi mingguan: pengawas mengisi volume seminggu sekali; item yang belum punya volume harian dibagi ke hari kerja.
+// Total yang beda dari harian disimpan terpisah (volume-minggu-core.ts).
 import { desDb, keTeksDb, parseDes, parseDesKetik, SKALA, type Des } from '../ahsp-rab/desimal'
 import type { Cuaca, HarianKirim } from './api-pengawasan'
 import { rentangMinggu, type JenisTenagaHarian } from './progres-core'
@@ -72,29 +72,34 @@ export function susunKirimMingguan(o: {
   tanggalMinggu: string[]
   tanggalKerja: string[]
   ada: Map<string, HarianKirim>
+  /** Total baru per item, dibagi rata ke tanggalKerja. */
   ubahItem: Map<string, string>
+  /** Volume per tanggal yang sudah ditentukan (dari ubahVolumeMinggu); item lain di laporan tidak disentuh. */
+  gantiHarian?: Map<string, Map<string, string>>
   cuaca: Map<string, Cuaca | null>
   tenaga: Map<string, { jenis: JenisTenagaHarian; jumlah: number }[]>
   alat: { nama: string; jumlah: number }[] | null
   buatId: () => string
 }): HarianKirim[] {
   const kerja = new Set(o.tanggalKerja)
-  const bagian = new Map([...o.ubahItem].map(([id, total]) => [id, bagiVolume(total, o.tanggalKerja)]))
+  const bagian = new Map([...[...o.ubahItem].map(([id, total]) => [id, bagiVolume(total, o.tanggalKerja)] as const), ...(o.gantiHarian ?? [])])
   const hasil: HarianKirim[] = []
   for (const tgl of o.tanggalMinggu) {
     const lama = o.ada.get(tgl)
     const kegiatan = [
-      ...(lama?.kegiatan ?? []).filter((k) => !o.ubahItem.has(k.rab_item_id)).map((k) => ({ rab_item_id: k.rab_item_id, volume: normalVol(k.volume) })),
+      ...(lama?.kegiatan ?? []).filter((k) => !bagian.has(k.rab_item_id)).map((k) => ({ rab_item_id: k.rab_item_id, volume: normalVol(k.volume) })),
       ...[...bagian].flatMap(([id, per]) => (per.has(tgl) ? [{ rab_item_id: id, volume: per.get(tgl)! }] : [])),
     ]
     const c = o.cuaca.has(tgl) ? o.cuaca.get(tgl)! : undefined
+    // Isian mingguan hanya satu cuaca per hari: rincian pagi dan sore laporan yang sudah ada dibiarkan
+    const rinci = !!lama && !!(lama.cuaca_pagi || lama.cuaca_siang || lama.cuaca_sore)
     const calon: HarianKirim = {
       id: lama?.id ?? '',
       proyek_id: o.proyekId,
       tanggal: tgl,
-      cuaca_pagi: c !== undefined ? c : lama?.cuaca_pagi ?? null,
+      cuaca_pagi: c !== undefined && !rinci ? c : lama?.cuaca_pagi ?? null,
       cuaca_siang: c !== undefined ? c : lama?.cuaca_siang ?? null,
-      cuaca_sore: c !== undefined ? c : lama?.cuaca_sore ?? null,
+      cuaca_sore: c !== undefined && !rinci ? c : lama?.cuaca_sore ?? null,
       cuaca_malam: lama?.cuaca_malam ?? null,
       catatan: lama?.catatan ?? '',
       kendala: lama?.kendala ?? '',

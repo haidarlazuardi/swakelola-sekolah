@@ -17,6 +17,7 @@ import { useFotoTanggal } from '../pengawasan/FotoTanggal'
 import { tanggalPakai } from '../pengawasan/galeri-grup-core'
 import { JENIS_TENAGA, JENIS_TENAGA_HARIAN, LABEL_TENAGA_HARIAN, mingguKe, rekapTenaga, rentangMinggu, type JenisTenaga } from '../pengawasan/progres-core'
 import { formatPersen, hariIniIso, itemPelaksanaan, num, rekapPerMenu, ringkasProgres as ringkasDasar, volumeKontrak, type Ringkasan } from '../pengawasan/ringkas'
+import { volumePeriode } from '../pengawasan/volume-minggu-core'
 import { useCco } from '../cco/api-cco'
 import { useProyek } from '../proyek/api'
 import { tanggalSelesai } from '../proyek/proyek-core'
@@ -107,10 +108,11 @@ function TabelTenaga({ pg, laporan }: { pg: DataPengawasan; laporan: { id: strin
   )
 }
 
-function TabelKegiatan({ d, laporan, ring }: { d: Data; laporan: { id: string }[]; ring: Ringkasan }) {
-  const ids = new Set(laporan.map((l) => l.id))
-  const per = new Map<string, number>()
-  for (const k of d.pg.kegiatan) if (ids.has(k.laporan_id)) per.set(k.rab_item_id, (per.get(k.rab_item_id) ?? 0) + num(k.volume))
+/** Lembar harian memakai angka laporan harian; lembar mingguan dan bulanan memakai volume resmi (total mingguan menang). */
+function TabelKegiatan({ d, ring, ...o }: { d: Data; ring: Ringkasan } & ({ laporan: { id: string } } | { dari: string; sampai: string })) {
+  const per = 'laporan' in o
+    ? new Map(d.pg.kegiatan.filter((k) => k.laporan_id === o.laporan.id).map((k) => [k.rab_item_id, num(k.volume)]))
+    : volumePeriode(d.pg, o.dari, o.sampai)
   const baris = ring.item.filter((i) => per.has(i.id))
   if (!baris.length) return <p>Tidak ada kegiatan tercatat pada periode ini.</p>
   return (
@@ -351,7 +353,7 @@ export function HalamanCetakHarian() {
             <p className="dok-subjudul">A. Tenaga kerja</p>
             <TabelTenaga pg={d.pg} laporan={[h]} />
             <p className="dok-subjudul">B. Kegiatan pekerjaan</p>
-            <TabelKegiatan d={d} laporan={[h]} ring={ring} />
+            <TabelKegiatan d={d} laporan={h} ring={ring} />
             <p className="dok-subjudul">C. Material masuk</p>
             <MaterialHarian proyekId={d.proyek.id} pg={d.pg} laporan={h} />
             <p className="dok-subjudul">D. Peralatan</p>
@@ -392,7 +394,7 @@ export function HalamanCetakMingguan() {
             <TabelProgresMenu d={d} ini={ring} lalu={ringLalu} />
             <p>Rencana kumulatif {formatPersen(rencana)}, realisasi kumulatif {formatPersen(real)}, deviasi {formatPersen(Math.round((real - rencana) * 100) / 100)}.</p>
             <p className="dok-subjudul">B. Kegiatan minggu ini</p>
-            <TabelKegiatan d={d} laporan={lap} ring={ring} />
+            <TabelKegiatan d={d} dari={rg.mulai} sampai={rg.selesai} ring={ring} />
             <p className="dok-subjudul">C. Tenaga kerja</p>
             <TabelTenaga pg={d.pg} laporan={lap} />
             <p className="dok-subjudul">D. Material masuk</p>
@@ -429,7 +431,7 @@ export function HalamanCetakBulanan() {
             <p className="dok-subjudul">A. Kurva S</p>
             <KurvaS rencana={ring.rencana} realisasi={ring.realisasi} mingguSekarang={ring.mingguSekarang} cetak />
             <p className="dok-subjudul">B. Kegiatan bulan ini</p>
-            <TabelKegiatan d={d} laporan={lap} ring={ring} />
+            <TabelKegiatan d={d} dari={dari} sampai={sampai} ring={ring} />
             <p className="dok-subjudul">C. Tenaga kerja</p>
             <TabelTenaga pg={d.pg} laporan={lap} />
             <p className="dok-subjudul">D. Material masuk</p>

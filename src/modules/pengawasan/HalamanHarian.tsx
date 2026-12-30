@@ -12,7 +12,7 @@ import { useRab } from '../ahsp-rab/api-rab'
 import { useProyek } from '../proyek/api'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
-import { bacaAntreanHarian, bacaGagalHarian, hapusGagalHarian, kirimAntreanHarian, usePengawasan } from './api-pengawasan'
+import { bacaAntreanHarian, bacaAntreanMinggu, bacaGagalHarian, hapusGagalHarian, kirimAntreanHarian, usePengawasan } from './api-pengawasan'
 import { mingguKe } from './progres-core'
 import { hariIniIso, ringkasProgres, volumeKontrak } from './ringkas'
 import { useCco } from '../cco/api-cco'
@@ -28,11 +28,12 @@ import { FormHarian, type HasilHarian } from './FormHarian'
 import { gabungAntrean } from './antrean-harian-core'
 import type { ItemHarian } from './harian-form-core'
 
+const jumlahAntrean = () => bacaAntreanHarian().length + bacaAntreanMinggu().length
 /** Jumlah laporan harian yang menunggu sinyal; ikut berubah saat antrean berubah. */
 export function useAntreanHarian(): number {
-  const [n, setN] = useState(() => bacaAntreanHarian().length)
+  const [n, setN] = useState(jumlahAntrean)
   useEffect(() => {
-    const segar = () => setN(bacaAntreanHarian().length)
+    const segar = () => setN(jumlahAntrean())
     const kirim = () => void kirimAntreanHarian().then(segar)
     window.addEventListener('antrean-harian', segar)
     window.addEventListener('online', kirim)
@@ -91,7 +92,7 @@ export function HalamanHarian() {
   if (!qP.data || !qG.data) return <GalatMuat teks="Laporan harian tidak bisa dimuat." />
   const proyek = qP.data.proyek
   const antrean = bacaAntreanHarian().filter((a) => a.proyek_id === proyekId)
-  const data = gabungAntrean(qG.data, antrean)
+  const data = gabungAntrean(qG.data, antrean, bacaAntreanMinggu().filter((a) => a.proyek_id === proyekId))
   const hariIni = hariIniIso()
   const segarkan = () => qc.invalidateQueries({ queryKey: ['pengawasan', proyekId] })
   const urut = [...data.harian].sort((a, b) => b.tanggal.localeCompare(a.tanggal))
