@@ -901,6 +901,33 @@ html:has(.bar-simpan) .toast-wilayah { bottom: calc(var(--ruang-dock) + 72px); }
 .cuaca-hari { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px; align-items: center; font-size: 13px; }
 .cuaca-hari .seg-btn { padding: 3px 8px; height: auto; min-height: 30px; }
 .baris-alat { display: grid; grid-template-columns: minmax(0, 1fr) 56px auto; gap: 6px; align-items: center; }
+.kotak-tiga { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) {
+  .kotak-tiga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kotak-tiga .stepper { gap: 2px; }
+  .kotak-tiga .stepper > .btn { width: 26px; height: 32px; }
+  .kotak-tiga .stepper > .input { padding: 4px 2px; min-width: 0; }
+}
+.cuaca-empat { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cuaca-empat .input { padding-inline: 4px; }
+.pita-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: var(--text-primary); background: var(--bg-table-group); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); }
+.pita-info.is-ok { background: var(--success-bg); }
+button.pita-info { min-height: 44px; cursor: pointer; }
+button.pita-info:hover { background: var(--bg-hover); }
+button.pita-info:focus-visible, .tombol-lipat:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.isian-berdua { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 4px; }
+.isian-berdua > .input { padding-inline: 4px; }
+.app-main table.tabel tbody tr.is-target > :first-child { box-shadow: inset 3px 0 0 var(--warning); }
+.app-main table.tabel tbody tr.baris-kelompok > td { padding: 4px 8px; font-size: 12px; font-style: italic; background: var(--baris-judul); }
+.tombol-lipat { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.target-kisi { display: grid; gap: 10px; }
+@media (min-width: 768px) { .target-kisi { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } }
+.target-kelompok { min-width: 0; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); }
+.target-judul { display: flex; align-items: center; gap: 8px; padding-bottom: 4px; font-size: 13px; }
+.target-judul > :first-child { width: 7px; height: 7px; border-radius: 50%; }
+.target-judul > :last-child { margin-left: auto; color: var(--text-secondary); }
+.target-hari > li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-subtle); }
+.target-hari > li > :last-child { flex-shrink: 0; }
 .catatan-garis { padding: 4px 0 4px 10px; border-left: 3px solid var(--accent-line); font-size: 13px; color: var(--text-secondary); }
 .daftar-tipis { font-size: 13px; }
 .daftar-tipis > li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }

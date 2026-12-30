@@ -21,6 +21,7 @@ export function PitaMinggu({ hari, aktif, hp, minggu, rencana, realisasi, devias
 }) {
   const [buka, setBuka] = useState(false)
   const belum = hariBelumLengkap(hari)
+  const kosong = hari.find((h) => h.jenis === 'kosong' && h.tanggal !== aktif)
   const ringkas = belum ? `${belum} hari minggu ini belum lengkap` : 'Laporan minggu ini lengkap'
   return (
     <section className="card space-y-2" aria-label="Minggu ini" style={hp ? { padding: 'var(--space-2) var(--space-3)' } : undefined}>
@@ -30,6 +31,7 @@ export function PitaMinggu({ hari, aktif, hp, minggu, rencana, realisasi, devias
             <span className={`badge ${belum ? 'warn' : 'ok'}`}>{ringkas}</span> {buka ? 'Tutup' : 'Lihat'}
           </button>
         ) : <span className={`badge ${belum ? 'warn' : 'ok'}`}>{ringkas}</span>}
+        {hp && !buka && kosong && <button type="button" className="btn btn-sm ml-auto" onClick={() => onPilih(kosong.tanggal)}>Isi {HARI[hariKe(kosong.tanggal)]} {Number(kosong.tanggal.slice(8))}</button>}
         {(!hp || buka) && minggu !== null && rencana !== null && (
           <p className="num ml-auto text-left">
             Minggu ke-{minggu} · Rencana <strong>{formatPersen(rencana)}</strong>{realisasi !== null && <> · Realisasi <strong>{formatPersen(realisasi)}</strong></>}

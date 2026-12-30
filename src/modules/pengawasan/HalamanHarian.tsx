@@ -9,6 +9,8 @@ import { useToast } from '../../layout/Toast'
 import { useSesi } from '../../auth/useSesi'
 import { formatTanggal } from '../../lib/format'
 import { useRab } from '../ahsp-rab/api-rab'
+import { kelompokItem } from '../ahsp-rab/kelompok-core'
+import { nomorItem } from '../ahsp-rab/rab-tabel-core'
 import { useProyek } from '../proyek/api'
 import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
@@ -28,6 +30,9 @@ import { useMaterialMutasi } from '../keuangan/api-keuangan'
 import { FormHarian, type HasilHarian } from './FormHarian'
 import { gabungAntrean } from './antrean-harian-core'
 import type { ItemHarian } from './harian-form-core'
+import { hitungTarget } from './target-core'
+import { TargetMinggu } from './TargetKerja'
+import { volumeResmi } from './volume-minggu-core'
 
 const jumlahAntrean = () => bacaAntreanHarian().length + bacaAntreanMinggu().length
 /** Jumlah laporan harian yang menunggu sinyal; ikut berubah saat antrean berubah. */
@@ -101,8 +106,11 @@ export function HalamanHarian() {
   for (const f of qF.data ?? []) for (const t of tanggalPakai(f)) fotoPerTanggal.set(t, (fotoPerTanggal.get(t) ?? 0) + 1)
   const buka = (tanggal: string, salinDari?: string) => { setBanyak(false); setAktif(tanggal); setForm((f) => ({ tanggal, salinDari, n: f.n + 1 })) }
   const ring = qR.data?.komponen ? ringkasProgres(qR.data, data, proyek, hariIni, qC.data ? volumeKontrak(qC.data.cco, qC.data.item) : undefined) : null
+  const semuaItem = qR.data ? [...qR.data.item, ...(qR.data.itemCco ?? [])] : []
+  const nomor = qR.data?.menu ? nomorItem(qR.data.menu, semuaItem) : new Map<string, string>()
+  const kelompok = new Map(semuaItem.map((i) => [i.id, kelompokItem(i)]))
   const itemHarian: ItemHarian[] = ring
-    ? ring.item.map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian, satuan: i.satuan, volume: i.volume, bobot: i.bobot }))
+    ? ring.item.map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian, satuan: i.satuan, volume: i.volume, bobot: i.bobot, nomor: nomor.get(i.id), kelompok: kelompok.get(i.id) }))
     : (qR.data?.item ?? []).map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian, satuan: i.satuan, volume: Number(i.volume) || 0, bobot: 0 }))
   async function selesai(hasil: HasilHarian, tanggal: string) {
     await segarkan()
@@ -135,8 +143,9 @@ export function HalamanHarian() {
   const minggu = proyek.tanggal_mulai && aktif >= proyek.tanggal_mulai ? mingguKe(proyek.tanggal_mulai, aktif) : null
   const rencana = minggu === null ? null : ring?.rencana[minggu - 1] ?? null
   const realisasi = minggu === null || aktif > hariIni ? null : ring?.realisasi[minggu - 1] ?? null
+  const target = ring ? hitungTarget({ item: itemHarian, jadwal: data.jadwal, volume: volumeResmi(data), mulai: proyek.tanggal_mulai, tanggal: aktif }) : null
   const pita = (
-    <PitaMinggu aktif={aktif} hp={hp} minggu={minggu} rencana={rencana} realisasi={realisasi} onPilih={buka}
+    <PitaMinggu aktif={aktif} hp={hp} minggu={minggu} rencana={boleh && !hp ? null : rencana} realisasi={realisasi} onPilih={buka}
       deviasi={boleh && rencana !== null && realisasi !== null ? realisasi - rencana : null}
       hari={statusHari(semingguDari(aktif, proyek.tanggal_mulai), { hariIni, mulai: proyek.tanggal_mulai, kelengkapan: new Map(data.harian.map((h) => [h.tanggal, lengkapHari(h, rekapHari(h))])) })} />
   )
@@ -144,7 +153,12 @@ export function HalamanHarian() {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold mr-auto">{mingguan ? 'Laporan mingguan' : 'Laporan harian'}</h1>
+        <h1 className={hp ? 'sr-only' : 'text-lg font-semibold'}>{mingguan ? 'Laporan mingguan' : 'Laporan harian'}</h1>
+        <nav className="flex gap-1 mr-auto" aria-label="Harian atau mingguan">
+          {([[false, 'Harian', `/proyek/${proyekId}/harian`], [true, 'Mingguan', `/proyek/${proyekId}/harian?mode=mingguan`]] as const).map(([m, t, ke]) => (
+            <Link key={t} to={ke} className={`seg-btn${mingguan === m ? ' is-active' : ''}`} aria-current={mingguan === m ? 'page' : undefined}>{t}</Link>
+          ))}
+        </nav>
         {antre > 0 && <span className="badge warn" role="status">{antre} laporan menunggu sinyal</span>}
         {!mingguan && boleh && !belumDikunci && (
           <div className="flex gap-1" role="group" aria-label="Cara mengisi">
@@ -153,7 +167,7 @@ export function HalamanHarian() {
             ))}
           </div>
         )}
-        <Link to={`/proyek/${proyekId}/laporan`} className="btn btn-sm btn-ghost">Cetak laporan</Link>
+        <Link to={`/proyek/${proyekId}/laporan`} className="btn btn-sm btn-ghost">{hp ? 'Cetak' : 'Cetak laporan'}</Link>
       </div>
       {gagal.map((g) => (
         <div key={g.laporan.id} className="list-row flex flex-wrap items-center gap-2 text-sm" role="alert">
@@ -168,10 +182,11 @@ export function HalamanHarian() {
       ) : mingguan ? <DaftarMinggu proyekId={proyekId} boleh={boleh} /> : banyak && boleh ? <IsiBanyakTanggal proyekId={proyekId} sampai={hariIni} /> : (
         <>
           {pita}
-          <div className="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
+          {target && <TargetMinggu key={hp ? 'hp' : 'lebar'} target={target} hp={hp} />}
+          <div className="grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_17rem] items-start">
             {boleh ? (
               <FormHarian key={`${form.tanggal}-${form.salinDari ?? ''}-${form.n}`} proyekId={proyekId} namaProyek={proyek.nama_sekolah} mulaiProyek={proyek.tanggal_mulai}
-                tanggal={form.tanggal} salinDari={form.salinDari} keFoto={form.keFoto} data={data} logistik={logistik} item={itemHarian}
+                tanggal={form.tanggal} minggu={minggu} progres={boleh && rencana !== null && realisasi !== null ? { rencana, realisasi } : null} salinDari={form.salinDari} keFoto={form.keFoto} data={data} logistik={logistik} item={itemHarian}
                 menu={(qR.data?.menu ?? []).map((m) => ({ id: m.id, nama: m.nama, urutan: m.urutan }))} pengunggah={pengguna?.id} riwayat={riwayat} menungguSinyal={new Set(antrean.map((a) => a.tanggal))}
                 onGantiTanggal={setAktif} onSelesai={(h, t) => void selesai(h, t)} />
             ) : <p className="card text-sm" style={{ color: 'var(--text-secondary)' }}>Laporan harian diisi Pengawas. Anda bisa melihat dan mencetaknya dari riwayat.</p>}

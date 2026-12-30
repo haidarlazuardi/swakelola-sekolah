@@ -3,7 +3,7 @@
 import { formatTanggal } from '../../lib/format'
 import { totalMenang, volumeResmi, type VolumeMinggu } from './volume-minggu-core'
 
-export interface ItemHarian { id: string; menu_id: string; uraian: string; satuan: string; volume: number; bobot: number }
+export interface ItemHarian { id: string; menu_id: string; uraian: string; satuan: string; volume: number; bobot: number; /** Nomor lengkap di RAB, mis. B.II.3. */ nomor?: string; /** Judul pekerjaan di RAB. */ kelompok?: string }
 export interface BarisRealisasi extends ItemHarian {
   /** Volume dari laporan lain bertanggal sebelum laporan ini. */
   sdKemarin: number

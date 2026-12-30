@@ -3,12 +3,12 @@
 import { Fragment, useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { satuanTampil } from '../../lib/format'
-import { bobotVolume, persenDariVolume, saringBaris, teksIsian, volumeDariPersen, type BarisRealisasi, type SaringanHarian } from './harian-form-core'
+import { bobotVolume, persenDariVolume, saringBaris, teksIsian, volumeDariPersen, volumeMenambah, type BarisRealisasi, type SaringanHarian } from './harian-form-core'
 
 const desimal = (n: number, d = 3) => (Math.abs(n) < 10 ** -d / 2 ? '0' : n.toLocaleString('id-ID', { maximumFractionDigits: d }))
 const bersih = (t: string) => t.replace(/[^\d.,]/g, '')
 
-export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakhir, hp }: {
+export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakhir, target, hp }: {
   rows: BarisRealisasi[]
   menu: { id: string; nama: string }[]
   vol: Record<string, string>
@@ -16,6 +16,8 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
   onVolume: (id: string, v: string) => void
   /** Item dari laporan terakhir, ditaruh paling atas. */
   terakhir: ReadonlySet<string>
+  /** Target hari ini per item (volume yang dimasukkan tombol Isi). */
+  target?: ReadonlyMap<string, number>
   hp: boolean
 }) {
   const [saring, setSaring] = useState<SaringanHarian>('aktif')
@@ -41,22 +43,29 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
     },
     sisa: () => { onVolume(r.id, teksIsian(r.sisa)); buangKetik(r.id) },
   })
-  const lebih = (r: BarisRealisasi) => volumeAngka(r.id) > r.sisa + 1e-9 && <span className="badge warn">Melebihi sisa {desimal(r.sisa)}</span>
+  const lebih = (r: BarisRealisasi) => !r.totalMinggu && volumeAngka(r.id) > r.sisa + 1e-9 && <span className="badge warn">Melebihi sisa {desimal(r.sisa)}</span>
+  const catatan = (r: BarisRealisasi) => <>
+    {target?.has(r.id) && !r.selesai && <span className="tanda-beda">Target hari ini {desimal(target.get(r.id)!, 2)} {satuanTampil(r.satuan)}</span>}
+    {r.totalMinggu && <span className="tanda-beda">Total minggu ini {desimal(Number(r.totalMinggu.volume))} {satuanTampil(r.satuan)} sudah diisi di Isi mingguan, jadi volume harian tidak mengubah progres.</span>}
+  </>
 
   const baris = (r: BarisRealisasi, denganRuang: boolean) => {
     const v = volumeAngka(r.id), i = isian(r)
     return (
-      <tr key={r.id}>
+      <tr key={r.id} className={target?.has(r.id) ? 'is-target' : undefined}>
+        <td>{r.nomor}</td>
         <td className="kiri">
           <span className="block">{r.uraian}</span>{r.selesai && <span className="badge ok">100%</span>}
-          <span className="sel-ket block">{denganRuang && `${namaMenu.get(r.menu_id) ?? ''} · `}Kontrak {desimal(r.volume)} · bobot {desimal(r.bobot)}%</span>
+          {denganRuang && <span className="sel-ket block">{namaMenu.get(r.menu_id)}</span>}
+          {catatan(r)}
         </td>
         <td>{satuanTampil(r.satuan)}</td>
-        <td>{r.sisa > 0 ? <button type="button" className="btn btn-sm btn-ghost w-full num" style={{ padding: '0 4px' }} aria-label={`Isi sisa ${r.uraian}`} title="Isi semua sisanya" onClick={i.sisa}>{desimal(r.sisa)}</button> : '0'}</td>
-        <td className="p-1"><input className="input text-center" {...i.volume} />{lebih(r)}</td>
-        <td className="p-1"><input className="input text-center" {...i.persen} /></td>
-        <td>{desimal(bobotVolume(r, v))}</td>
-        <td>{desimal(bobotVolume(r, r.sdKemarin + v))}</td>
+        <td>{desimal(r.volume)}</td>
+        <td>{desimal(r.bobot)}%</td>
+        <td className="p-1">{r.sisa > 0 ? <button type="button" className="btn btn-sm w-full num" style={{ padding: '0 4px' }} aria-label={`Isi sisa ${r.uraian}`} title="Isi semua sisanya" onClick={i.sisa}>{desimal(r.sisa)}</button> : '0'}</td>
+        <td className="p-1"><span className="isian-berdua"><input className="input text-center" placeholder="0" {...i.volume} /><input className="input text-center" placeholder="%" {...i.persen} /></span>{lebih(r)}</td>
+        <td>{desimal(bobotVolume(r, volumeMenambah(r, v)), 2)}%</td>
+        <td>{desimal(bobotVolume(r, r.sdKemarin + volumeMenambah(r, v)), 2)}%</td>
       </tr>
     )
   }
@@ -69,8 +78,10 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
         <button type="button" className="kartu-item-kepala" aria-expanded={buka}
           onClick={() => setDibalik((s) => { const x = new Set(s); if (!x.delete(r.id)) x.add(r.id); return x })}>
           <span className="grow min-w-0">
+            <span className="sel-ket block"><span className="num">{r.nomor}</span>{denganRuang && ` · ${namaMenu.get(r.menu_id) ?? ''}`}</span>
             <span className="block font-semibold">{r.uraian}</span>
-            <span className="sel-ket block">{denganRuang && `${namaMenu.get(r.menu_id) ?? ''} · `}Sisa {desimal(r.sisa)} {satuanTampil(r.satuan)}</span>
+            <span className="sel-ket block">Sisa {desimal(r.sisa)} {satuanTampil(r.satuan)}</span>
+            {catatan(r)}
           </span>
           {r.selesai ? <span className="badge ok">100%</span> : v > 0 && <span className="badge ok num">{desimal(v)} {satuanTampil(r.satuan)}</span>}
           <IkonBuka aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />
@@ -82,7 +93,10 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
               <div><label className="label" htmlFor={`hr-p-${r.id}`}>Persen</label><input id={`hr-p-${r.id}`} className="input num" {...i.persen} /></div>
             </div>
             {lebih(r)}
-            {r.sisa > 0 && <button type="button" className="btn w-full" aria-label={`Isi sisa ${r.uraian}`} onClick={i.sisa}>Isi sisa sampai 100%</button>}
+            <div className="flex flex-wrap gap-2">
+              {target?.has(r.id) && <button type="button" className="btn grow" onClick={() => { onVolume(r.id, teksIsian(target.get(r.id)!)); buangKetik(r.id) }}>Isi target {desimal(target.get(r.id)!, 2)}</button>}
+              {r.sisa > 0 && <button type="button" className="btn grow" aria-label={`Isi sisa ${r.uraian}`} onClick={i.sisa}>Isi sisa {desimal(r.sisa)}</button>}
+            </div>
           </div>
         )}
       </li>
@@ -92,7 +106,7 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
   const kosong = !tampil.length && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{rows.length ? 'Tidak ada item yang cocok dengan saringan.' : 'RAB belum berisi item.'}</p>
   const kelompok = menu.map((m) => ({ ...m, isi: lain.filter((r) => r.menu_id === m.id) })).filter((m) => m.isi.length)
   const JUDUL_ATAS = 'Item terakhir dikerjakan', JUDUL_LAIN = atas.length ? 'Item lain' : 'Item pekerjaan'
-  const jumlah = (f: (r: BarisRealisasi) => number) => desimal(rows.reduce((s, r) => s + f(r), 0))
+  const jumlah = (f: (r: BarisRealisasi) => number) => desimal(rows.reduce((s, r) => s + f(r), 0), 2)
 
   return (
     <>
@@ -118,31 +132,36 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
         <>
           <p className="form-ket">Tekan angka di kolom Sisa untuk mengisi sampai 100%. Volume dan persen saling mengisi.</p>
           <div className="lembar-gulir">
-            <table className="tabel tabel-rupiah tabel-isian w-full text-sm" aria-label="Realisasi volume pekerjaan hari ini" style={{ tableLayout: 'fixed', minWidth: 640 }}>
-              <colgroup><col /><col style={{ width: 52 }} /><col style={{ width: 76 }} /><col style={{ width: 96 }} /><col style={{ width: 80 }} /><col style={{ width: 72 }} /><col style={{ width: 84 }} /></colgroup>
+            <table className="tabel tabel-rupiah tabel-isian w-full text-sm" aria-label="Realisasi volume pekerjaan hari ini" style={{ tableLayout: 'fixed', minWidth: 760 }}>
+              <colgroup><col style={{ width: 62 }} /><col /><col style={{ width: 46 }} /><col style={{ width: 72 }} /><col style={{ width: 66 }} /><col style={{ width: 78 }} /><col style={{ width: 138 }} /><col style={{ width: 64 }} /><col style={{ width: 80 }} /></colgroup>
               <thead>
                 <tr>
-                  <th scope="col" className="kiri">Uraian item pekerjaan</th><th scope="col">Sat</th><th scope="col">Sisa</th>
-                  <th scope="col">Volume hari ini</th><th scope="col">% hari ini</th><th scope="col">Bobot (%)</th><th scope="col">Kumulatif (%)</th>
+                  <th scope="col">No</th><th scope="col" className="kiri">Uraian item pekerjaan</th><th scope="col">Sat</th><th scope="col">Vol. kontrak</th><th scope="col">Bobot</th><th scope="col">Sisa</th>
+                  <th scope="col">Volume / % hari ini</th><th scope="col">Hari ini</th><th scope="col">Kumulatif</th>
                 </tr>
               </thead>
               <tbody>
-                {atas.length > 0 && <tr className="baris-ruang"><td colSpan={7} className="kiri">{JUDUL_ATAS}</td></tr>}
+                {atas.length > 0 && <tr className="baris-ruang"><td colSpan={9} className="kiri">{JUDUL_ATAS}</td></tr>}
                 {atas.map((r) => baris(r, true))}
-                {atas.length > 0 && kelompok.length > 0 && <tr className="baris-ruang"><td colSpan={7} className="kiri">{JUDUL_LAIN}</td></tr>}
+                {atas.length > 0 && kelompok.length > 0 && <tr className="baris-ruang"><td colSpan={9} className="kiri">{JUDUL_LAIN}</td></tr>}
                 {kelompok.map((m) => (
                   <Fragment key={m.id}>
-                    <tr className={atas.length ? 'baris-judul' : 'baris-ruang'}><td colSpan={7} className="kiri">{m.nama}</td></tr>
-                    {m.isi.map((r) => baris(r, false))}
+                    <tr className={atas.length ? 'baris-judul' : 'baris-ruang'}><td colSpan={9} className="kiri">{m.nama}</td></tr>
+                    {m.isi.map((r, n) => (
+                      <Fragment key={r.id}>
+                        {r.kelompok && r.kelompok !== m.isi[n - 1]?.kelompok && <tr className="baris-kelompok"><td colSpan={9} className="kiri">{r.kelompok}</td></tr>}
+                        {baris(r, false)}
+                      </Fragment>
+                    ))}
                   </Fragment>
                 ))}
-                {kosong && <tr><td colSpan={7} className="kiri">{kosong}</td></tr>}
+                {kosong && <tr><td colSpan={9} className="kiri">{kosong}</td></tr>}
               </tbody>
               <tfoot>
                 <tr className="baris-total">
-                  <th scope="row" colSpan={5} className="kiri">Total</th>
-                  <td>{jumlah((r) => bobotVolume(r, volumeAngka(r.id)))}</td>
-                  <td>{jumlah((r) => bobotVolume(r, r.sdKemarin + volumeAngka(r.id)))}</td>
+                  <th scope="row" colSpan={7} className="kiri">Total</th>
+                  <td>{jumlah((r) => bobotVolume(r, volumeMenambah(r, volumeAngka(r.id))))}%</td>
+                  <td>{jumlah((r) => bobotVolume(r, r.sdKemarin + volumeMenambah(r, volumeAngka(r.id))))}%</td>
                 </tr>
               </tfoot>
             </table>
