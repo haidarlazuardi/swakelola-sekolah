@@ -440,7 +440,7 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
   const dokumentasi = (
     <Kotak judul="Foto" ikon={Camera}>
       {!boleh ? <p className="form-ket">Foto diunggah Pengawas di Galeri.</p> : foto && pengguna ? (
-        <FormUnggah proyekId={proyekId} penggunaId={pengguna.id} files={foto.files} sumber={foto.sumber} menu={rab.menu}
+        <FormUnggah proyekId={proyekId} penggunaId={pengguna.id} files={foto.files} sumber={foto.sumber} cap={{ sekolah: proyek.nama_sekolah, pengawas: pengguna.nama }} menu={rab.menu}
           item={r.item.map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian }))}
           onSelesai={() => { setFoto(null); void qc.invalidateQueries({ queryKey: ['foto', proyekId] }) }} onBatal={() => setFoto(null)} />
       ) : (

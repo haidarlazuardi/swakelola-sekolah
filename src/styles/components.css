@@ -899,7 +899,9 @@ html:has(.bar-simpan) .toast-wilayah { bottom: calc(var(--ruang-dock) + 72px); }
 .chip-tanggal > .seg-btn:not(.is-active) { border-style: dashed; }
 .chip-tanggal .chip-ket { font-size: 12px; font-weight: 400; }
 .cuaca-hari { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px; align-items: center; font-size: 13px; }
-.cuaca-hari .seg-btn { padding: 3px 8px; height: auto; min-height: 30px; }
+.cuaca-hari .seg-btn { padding: 3px 6px; height: auto; min-height: 30px; }
+@media (min-width: 1024px) { .isi-samping .cuaca-hari { grid-template-columns: 44px minmax(0, 1fr); font-size: 12px; } .isi-samping .cuaca-hari .seg-btn { padding: 3px 5px; font-size: 12px; } .isi-samping .cuaca-hari > :last-child { flex-wrap: nowrap; gap: 3px; } }
+.is-rata > .seg-btn { flex: 1; justify-content: center; }
 .baris-alat { display: grid; grid-template-columns: minmax(0, 1fr) 56px auto; gap: 6px; align-items: center; }
 .kotak-tiga { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 768px) {

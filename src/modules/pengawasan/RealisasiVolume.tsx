@@ -61,7 +61,7 @@ export function RealisasiVolume({ rows, menu, vol, volumeAngka, onVolume, terakh
         </td>
         <td>{satuanTampil(r.satuan)}</td>
         <td>{desimal(r.volume)}</td>
-        <td>{desimal(r.bobot)}%</td>
+        <td>{desimal(r.bobot, 2)}%</td>
         <td className="p-1">{r.sisa > 0 ? <button type="button" className="btn btn-sm w-full num" style={{ padding: '0 4px' }} aria-label={`Isi sisa ${r.uraian}`} title="Isi semua sisanya" onClick={i.sisa}>{desimal(r.sisa)}</button> : '0'}</td>
         <td className="p-1"><span className="isian-berdua"><input className="input text-center" placeholder="0" {...i.volume} /><input className="input text-center" placeholder="%" {...i.persen} /></span>{lebih(r)}</td>
         <td>{desimal(bobotVolume(r, volumeMenambah(r, v)), 2)}%</td>

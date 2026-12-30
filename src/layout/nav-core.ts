@@ -173,19 +173,8 @@ export function geserDock(menu: ItemDock[], tab: TabDock, arah: -1 | 1, urutan: 
   return [...t, ...urutan.filter((x) => !t.includes(x))]
 }
 
-/** kamera: langsung membuka kamera; hasilnya dibawa ke galeri untuk diberi keterangan. */
-export interface AksiCepat { label: string; ke: string; kamera?: boolean }
-
 /** Tombol + hanya untuk pengawas (pekerjaan lapangan yang berulang); peran lain tanpa tombol +. */
-export function aksiCepat(o: { teamLeader: boolean; jabatan: Jabatan[] }, id: string, mingguSekarang: number | null = null): AksiCepat[] | null {
-  if (!o.jabatan.includes('pengawas')) return null
-  const d = `/proyek/${id}`
-  return [
-    { label: 'Ambil foto', ke: `${d}/galeri`, kamera: true },
-    { label: 'Isi harian hari ini', ke: `${d}/harian?isi=hari-ini` },
-    ...(mingguSekarang ? [{ label: 'Isi minggu ini', ke: `${d}/harian/minggu/${mingguSekarang}` }] : []),
-  ]
-}
+export const aksiTambah = (o: { jabatan: Jabatan[] }, id: string): string | null => (o.jabatan.includes('pengawas') ? `/proyek/${id}/harian?isi=hari-ini` : null)
 
 const HALAMAN_INDUK = ['rab', 'analisa', 'kebutuhan', 'jadwal', 'kerusakan', 'harian', 'galeri', 'dokumen', 'riwayat', 'mc0', 'backup', 'cco', 'keuangan', 'pbj', 'logistik', 'laporan', 'info']
 

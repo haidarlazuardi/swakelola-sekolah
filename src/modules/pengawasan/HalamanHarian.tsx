@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { tanya } from '../../layout/Tanya'
+import { Printer } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { GalatMuat } from '../../layout/GalatMuat'
@@ -144,6 +145,7 @@ export function HalamanHarian() {
   const rencana = minggu === null ? null : ring?.rencana[minggu - 1] ?? null
   const realisasi = minggu === null || aktif > hariIni ? null : ring?.realisasi[minggu - 1] ?? null
   const target = ring ? hitungTarget({ item: itemHarian, jadwal: data.jadwal, volume: volumeResmi(data), mulai: proyek.tanggal_mulai, tanggal: aktif }) : null
+  const cetak = <Link to={`/proyek/${proyekId}/laporan`} className="btn btn-sm btn-ghost"><Printer size={16} strokeWidth={1.75} aria-hidden="true" /> Cetak laporan</Link>
   const pita = (
     <PitaMinggu aktif={aktif} hp={hp} minggu={minggu} rencana={boleh && !hp ? null : rencana} realisasi={realisasi} onPilih={buka}
       deviasi={boleh && rencana !== null && realisasi !== null ? realisasi - rencana : null}
@@ -159,15 +161,16 @@ export function HalamanHarian() {
             <Link key={t} to={ke} className={`seg-btn${mingguan === m ? ' is-active' : ''}`} aria-current={mingguan === m ? 'page' : undefined}>{t}</Link>
           ))}
         </nav>
+        {hp && cetak}
         {antre > 0 && <span className="badge warn" role="status">{antre} laporan menunggu sinyal</span>}
         {!mingguan && boleh && !belumDikunci && (
-          <div className="flex gap-1" role="group" aria-label="Cara mengisi">
+          <div className={`flex gap-1${hp ? ' w-full is-rata' : ''}`} role="group" aria-label="Cara mengisi">
             {([[false, 'Satu tanggal'], [true, 'Banyak tanggal']] as const).map(([b, t]) => (
               <button key={t} type="button" aria-pressed={banyak === b} className={`seg-btn${banyak === b ? ' is-active' : ''}`} onClick={() => setBanyak(b)}>{t}</button>
             ))}
           </div>
         )}
-        <Link to={`/proyek/${proyekId}/laporan`} className="btn btn-sm btn-ghost">{hp ? 'Cetak' : 'Cetak laporan'}</Link>
+        {!hp && cetak}
       </div>
       {gagal.map((g) => (
         <div key={g.laporan.id} className="list-row flex flex-wrap items-center gap-2 text-sm" role="alert">
@@ -187,7 +190,7 @@ export function HalamanHarian() {
             {boleh ? (
               <FormHarian key={`${form.tanggal}-${form.salinDari ?? ''}-${form.n}`} proyekId={proyekId} namaProyek={proyek.nama_sekolah} mulaiProyek={proyek.tanggal_mulai}
                 tanggal={form.tanggal} minggu={minggu} progres={boleh && rencana !== null && realisasi !== null ? { rencana, realisasi } : null} salinDari={form.salinDari} keFoto={form.keFoto} data={data} logistik={logistik} item={itemHarian}
-                menu={(qR.data?.menu ?? []).map((m) => ({ id: m.id, nama: m.nama, urutan: m.urutan }))} pengunggah={pengguna?.id} riwayat={riwayat} menungguSinyal={new Set(antrean.map((a) => a.tanggal))}
+                menu={(qR.data?.menu ?? []).map((m) => ({ id: m.id, nama: m.nama, urutan: m.urutan }))} pengunggah={pengguna?.id} namaPengawas={pengguna?.nama ?? ''} riwayat={riwayat} menungguSinyal={new Set(antrean.map((a) => a.tanggal))}
                 onGantiTanggal={setAktif} onSelesai={(h, t) => void selesai(h, t)} />
             ) : <p className="card text-sm" style={{ color: 'var(--text-secondary)' }}>Laporan harian diisi Pengawas. Anda bisa melihat dan mencetaknya dari riwayat.</p>}
             {(!hp || !boleh) && riwayat}

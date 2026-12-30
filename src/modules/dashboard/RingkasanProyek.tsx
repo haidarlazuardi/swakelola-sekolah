@@ -14,6 +14,8 @@ import { ambilCco } from '../cco/api-cco'
 import { ambilPajak, ambilTransaksi } from '../keuangan/api-keuangan'
 import { ambilPengawasan } from '../pengawasan/api-pengawasan'
 import { rabBelumDikunci } from '../pengawasan/RabBelumDikunci'
+import { hitungTarget } from '../pengawasan/target-core'
+import { volumeResmi } from '../pengawasan/volume-minggu-core'
 import { formatPersen, hariIniIso, ringkasProgres, volumeKontrak } from '../pengawasan/ringkas'
 import { arusKas, peringatanProyek, progresPerMenu, statusDokumen } from './dashboard-core'
 import { tanggalSelesai } from '../proyek/proyek-core'
@@ -40,7 +42,8 @@ async function ambilRingkasan(p: Proyek) {
     fotoTerakhir: foto.map((f) => String(f.diambil_pada ?? '').slice(0, 10)).filter((t) => t && t <= hariIni).sort().pop() ?? null,
   })]
   const isiRab = { jumlahItem: rab.item.length, tanpaAnalisa: daftarTanpaAnalisa(rab.menu, rab.item).length, tanpaVolume: tanpaVolume(rab.item) }
-  return { ring, belumDikunci, dok, rab: isiRab, kas: arusKas(transaksi, pajak), peringatan, perMenu: progresPerMenu(rab.menu, ring.item), tanggalHarian: pg.harian.map((h) => h.tanggal) }
+  const target = belumDikunci ? null : hitungTarget({ item: ring.item, jadwal: pg.jadwal, volume: volumeResmi(pg), mulai: p.tanggal_mulai, tanggal: hariIni })
+  return { ring, belumDikunci, target, hariIni, menu: [...rab.menu].sort((a, b) => a.urutan - b.urutan).map((m) => ({ id: m.id, nama: m.nama })), dok, rab: isiRab, kas: arusKas(transaksi, pajak), peringatan, perMenu: progresPerMenu(rab.menu, ring.item), tanggalHarian: pg.harian.map((h) => h.tanggal) }
 }
 
 /** Satu ringkasan = belasan permintaan; dibatasi supaya halaman depan dengan puluhan sekolah tidak menyumbat koneksi HP. */

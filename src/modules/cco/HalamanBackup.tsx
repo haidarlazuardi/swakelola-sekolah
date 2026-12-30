@@ -173,7 +173,7 @@ export function HalamanBackup() {
           <div className="kotak-ukur"><dt>Hasil ukur</dt><dd className="num" data-testid="vol-realisasi">{hasil.dariSegmen ? `${desimal(hasil.volume)} ${sat}` : 'Belum diukur'}</dd></div>
           <div className="kotak-ukur"><dt>Deviasi</dt><dd className="num" data-testid="deviasi">{!hasil.dariSegmen ? '–' : dev === 0 ? '0' : `${dev > 0 ? '+' : '−'}${desimal(Math.abs(dev))} ${sat}`}</dd></div>
         </dl>
-        <FotoBukti key={`foto-${aktif.id}`} proyekId={proyekId} item={aktif} pengunggah={boleh ? pengguna?.id : undefined} tanggalLaporan={tanggalLaporan} />
+        <FotoBukti key={`foto-${aktif.id}`} proyekId={proyekId} item={aktif} pengunggah={boleh ? pengguna?.id : undefined} tanggalLaporan={tanggalLaporan} cap={{ sekolah: qP.data!.proyek.nama_sekolah, pengawas: pengguna?.nama ?? '' }} />
       </div>
     )
   })()

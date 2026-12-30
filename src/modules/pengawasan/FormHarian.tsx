@@ -139,7 +139,7 @@ type TabHarian = 'progres' | 'detail' | 'foto' | 'riwayat'
 
 export type HasilHarian = 'terkirim' | 'antre' | 'dihapus'
 
-export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = null, progres = null, tanggal, salinDari, keFoto = false, data, item, menu, logistik = [], pengunggah, riwayat, menungguSinyal = TANPA_ANTREAN, onGantiTanggal, onSelesai }: {
+export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = null, progres = null, tanggal, salinDari, keFoto = false, data, item, menu, logistik = [], pengunggah, namaPengawas, riwayat, menungguSinyal = TANPA_ANTREAN, onGantiTanggal, onSelesai }: {
   proyekId: string
   namaProyek: string
   /** Tanggal mulai proyek; laporan sebelum tanggal ini ditolak. */
@@ -147,6 +147,8 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = 
   /** Nomor minggu tanggal yang dibuka, dan progres kumulatifnya (persen). */
   minggu?: number | null
   progres?: { rencana: number; realisasi: number } | null
+  /** Dicantumkan di cap foto kamera. */
+  namaPengawas?: string
   tanggal: string
   salinDari?: string
   /** Buka langsung di bagian Foto (dari pemberitahuan setelah laporan tersimpan). */
@@ -344,7 +346,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = 
         </div>
         {progres && deviasi !== null && !hp && (
           <div className="pita-info">
-            <span className="mr-auto num text-left">Realisasi <strong>{formatPersen(progres.realisasi)}</strong> · Rencana <strong>{formatPersen(progres.rencana)}</strong></span>
+            <span className="mr-auto num text-left">Realisasi <strong>{formatPersen(progres.realisasi)}</strong> · Rencana s.d. akhir minggu <strong>{formatPersen(progres.rencana)}</strong></span>
             <span className={`badge num ${deviasi < -5 ? 'bad' : deviasi < 0 ? 'warn' : 'ok'}`}>Deviasi {deviasi > 0 ? '+' : ''}{formatPersen(deviasi)}</span>
           </div>
         )}
@@ -469,7 +471,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = 
       {lihat('foto') && (
         <div ref={bagianFoto}>
         <GrupForm judul="Dokumentasi foto" kegunaan="menambah foto untuk tanggal ini; foto dicetak di lembar dokumentasi laporan.">
-          <FotoTanggal proyekId={proyekId} tanggal={f.tanggal} pengunggah={pengunggah} tanggalLaporan={tanggalLaporan} item={itemFoto} />
+          <FotoTanggal proyekId={proyekId} tanggal={f.tanggal} pengunggah={pengunggah} tanggalLaporan={tanggalLaporan} item={itemFoto} cap={namaPengawas === undefined ? undefined : { sekolah: namaProyek, pengawas: namaPengawas }} />
         </GrupForm>
         </div>
       )}

@@ -8,6 +8,8 @@ import type { Proyek } from '../../lib/db-types'
 import { formatRupiah, formatTanggal, formatTanggalPendek } from '../../lib/format'
 import { useRingkasanProyek } from '../dashboard/RingkasanProyek'
 import { LABEL_CUACA, usePengawasan } from '../pengawasan/api-pengawasan'
+import { ItemTertinggal } from '../pengawasan/ItemTertinggal'
+import { PengingatSore } from '../pengawasan/PengingatSore'
 import { KurvaS } from '../pengawasan/KurvaS'
 import { GrafikBatang } from '../../lib/GrafikBatang'
 import { tahapRab } from '../ahsp-rab/status-rab-core'
@@ -113,6 +115,8 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
         </div>
       )}
 
+      {jabatan.includes('pengawas') && q.data && pg.data && <PengingatSore proyek={proyek} belumDikunci={q.data.belumDikunci} progres={q.data.ring.progresFisik} tanggalLaporan={harian.map((h) => h.tanggal)} />}
+
       {pengguna?.team_leader && <KendaliProyek proyek={proyek} />}
 
       <LangkahMulai langkah={langkah} />
@@ -120,6 +124,7 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
       {gagal ? <GalatMuat teks="Ringkasan proyek tidak bisa dimuat." /> : belumAda ? (!penyusun &&
         <p className="list-row text-sm" role="status">RAB belum disusun. Progres dan kurva S tampil setelah perencana mengisi RAB.</p>
       ) : <>
+      {q.data?.target && <ItemTertinggal proyekId={proyek.id} target={q.data.target} tanggal={q.data.hariIni} menu={q.data.menu} />}
       <div className="grid gap-3 sm:gap-4 grid-cols-2 xl:grid-cols-4">
         <KartuAngka judul="Progres rencana" Ikon={CalendarClock}>
           {!r ? <Kerangka /> : <>

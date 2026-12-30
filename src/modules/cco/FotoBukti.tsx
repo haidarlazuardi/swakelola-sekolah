@@ -7,20 +7,25 @@ import { useFoto, useUrlTanda } from '../pengawasan/api-foto'
 import { pakaiItem } from '../pengawasan/api-galeri'
 import { itemPakai } from '../pengawasan/galeri-grup-core'
 import { LepasPakai } from '../pengawasan/LepasPakai'
-import { siapkanFoto } from '../pengawasan/kompres'
+import { siapkanFotoCap, useCapFoto } from '../pengawasan/cap-foto'
+import type { IsiCap } from '../pengawasan/cap-foto-core'
+import { PilihanCap } from '../pengawasan/PilihanCap'
 import { PilihDariGaleri, teksFoto, UbinFoto } from '../pengawasan/PilihDariGaleri'
 import { PilihFile } from '../pengawasan/PilihFile'
 
-export function FotoBukti({ proyekId, item, pengunggah, tanggalLaporan }: {
+export function FotoBukti({ proyekId, item, pengunggah, tanggalLaporan, cap }: {
   proyekId: string
   item: { id: string; menu_id: string; uraian: string }
   /** Id pengguna yang boleh menambah foto; kosong = hanya melihat. */
   pengunggah?: string
   tanggalLaporan: ReadonlySet<string>
+  /** Isi cap untuk foto kamera. */
+  cap?: IsiCap
 }) {
   const foto = (useFoto(proyekId).data ?? []).filter((f) => itemPakai(f).includes(item.id))
   const url = useUrlTanda(foto.map((f) => f.path_thumb)).data
   const antre = useAntreanProyek(proyekId).filter((a) => a.tag.rab_item_id === item.id)
+  const [pakaiCap, setPakaiCap] = useCapFoto()
   const [proses, setProses] = useState(false)
   const [galat, setGalat] = useState<string[]>([])
   const [pilih, setPilih] = useState(false)
@@ -31,7 +36,7 @@ export function FotoBukti({ proyekId, item, pengunggah, tanggalLaporan }: {
     const gagal: string[] = []
     for (const file of files) {
       try {
-        await tambahKeAntrean(proyekId, await siapkanFoto(file), { menu_id: item.menu_id, rab_item_id: item.id, tahap: 'progres', arah: null, keterangan: item.uraian }, sumber, pengunggah)
+        await tambahKeAntrean(proyekId, await siapkanFotoCap(file, sumber, pakaiCap && cap ? cap : null), { menu_id: item.menu_id, rab_item_id: item.id, tahap: 'progres', arah: null, keterangan: item.uraian }, sumber, pengunggah)
       } catch (e) { gagal.push(e instanceof Error ? e.message : `Gagal memproses ${file.name}`) }
     }
     setGalat(gagal); setProses(false)
@@ -56,6 +61,7 @@ export function FotoBukti({ proyekId, item, pengunggah, tanggalLaporan }: {
           )}
         </div>
       )}
+      {pengunggah && cap && <PilihanCap nilai={pakaiCap} onUbah={setPakaiCap} />}
       {galat.length > 0 && <ul role="alert">{galat.map((g, i) => <li key={i} className="field-error">{g}</li>)}</ul>}
       {pilih && (
         <PilihDariGaleri proyekId={proyekId} judul={`Foto bukti ${item.uraian}`} tanggalLaporan={tanggalLaporan} kecuali={(f) => itemPakai(f).includes(item.id)}
