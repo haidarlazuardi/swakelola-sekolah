@@ -37,9 +37,9 @@ export function ItemTertinggal({ proyekId, target: t, tanggal, menu }: {
         </ul>
       ) : (
         <table className="tabel w-full text-sm" aria-label="Item tertinggal per bangunan">
-          <thead><tr><th scope="col" style={{ width: 48 }}>No</th><th scope="col">Bangunan</th><th scope="col" className="kanan">Rencana minggu ini</th><th scope="col" className="kanan">Realisasi minggu ini</th><th scope="col" className="kanan">Kurang kumulatif</th><th scope="col" className="kanan">Item</th></tr></thead>
+          <thead><tr><th scope="col" style={{ width: 48 }}>No</th><th scope="col">Bangunan</th><th scope="col" className="text-right">Rencana minggu ini</th><th scope="col" className="text-right">Realisasi minggu ini</th><th scope="col" className="text-right">Kurang kumulatif</th><th scope="col" className="text-right">Item</th></tr></thead>
           <tbody>{baris.map((m) => (
-            <tr key={m.menuId}><td className="text-center">{m.huruf}</td><td>{m.nama}</td><td className="num kanan">{formatPersen(m.rencana)}</td><td className="num kanan">{formatPersen(m.realisasi)}</td><td className="kanan"><strong><Kurang n={m.kurang} /></strong></td><td className="num kanan">{m.jumlah}</td></tr>
+            <tr key={m.menuId}><td className="text-center">{m.huruf}</td><td>{m.nama}</td><td className="num text-right">{formatPersen(m.rencana)}</td><td className="num text-right">{formatPersen(m.realisasi)}</td><td className="text-right"><strong><Kurang n={m.kurang} /></strong></td><td className="num text-right">{m.jumlah}</td></tr>
           ))}</tbody>
         </table>
       )}

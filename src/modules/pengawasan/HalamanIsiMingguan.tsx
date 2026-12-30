@@ -360,8 +360,8 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
   }
   const tabel = (label: string, isi: ItemProgres[], denganRuang: boolean) => (
     <div className="lembar-gulir">
-      <table className="tabel tabel-rupiah tabel-isian w-full text-sm" aria-label={label} style={{ tableLayout: 'fixed', minWidth: 680 }}>
-        <colgroup><col style={{ width: 64 }} /><col /><col style={{ width: 80 }} /><col style={{ width: 80 }} /><col style={{ width: 150 }} /><col style={{ width: 76 }} /><col style={{ width: 92 }} /></colgroup>
+      <table className="tabel tabel-rupiah tabel-isian w-full text-sm" aria-label={label} style={{ tableLayout: 'fixed', minWidth: 640 }}>
+        <colgroup><col style={{ width: 58 }} /><col /><col style={{ width: 66 }} /><col style={{ width: 66 }} /><col style={{ width: 128 }} /><col style={{ width: 72 }} /><col style={{ width: 86 }} /></colgroup>
         <thead><tr><th scope="col">No</th><th scope="col" className="kiri">Uraian item pekerjaan</th><th scope="col">Kontrak</th><th scope="col">s.d. lalu</th><th scope="col">{judulVolume}</th><th scope="col">%</th><th scope="col">Kumulatif</th></tr></thead>
         <tbody>
           {isi.map((i) => {

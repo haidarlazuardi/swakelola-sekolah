@@ -901,6 +901,13 @@ html:has(.bar-simpan) .toast-wilayah { bottom: calc(var(--ruang-dock) + 72px); }
 .cuaca-hari { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px; align-items: center; font-size: 13px; }
 .cuaca-hari .seg-btn { padding: 3px 6px; height: auto; min-height: 30px; }
 @media (min-width: 1024px) { .isi-samping .cuaca-hari { grid-template-columns: 44px minmax(0, 1fr); font-size: 12px; } .isi-samping .cuaca-hari .seg-btn { padding: 3px 5px; font-size: 12px; } .isi-samping .cuaca-hari > :last-child { flex-wrap: nowrap; gap: 3px; } }
+.kotak-isian .badge { white-space: nowrap; flex-shrink: 0; }
+.kartu-nilai { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .kartu-nilai { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
+.kartu-nilai > div { padding: 10px var(--space-4); background: var(--bg-surface-solid); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); min-width: 0; }
+.kartu-nilai dt { font-size: 12px; color: var(--text-secondary); }
+.kartu-nilai dd { text-align: left; font-weight: 700; font-size: 17px; }
+@media (max-width: 767px) { .kartu-nilai > div { padding: 8px 12px; } .kartu-nilai dd { font-size: 14px; } }
 .is-rata > .seg-btn { flex: 1; justify-content: center; }
 .baris-alat { display: grid; grid-template-columns: minmax(0, 1fr) 56px auto; gap: 6px; align-items: center; }
 .kotak-tiga { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }

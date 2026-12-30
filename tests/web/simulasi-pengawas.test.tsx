@@ -61,20 +61,17 @@ test('pengawas: belum dilaporkan minggu ini → isi minggu ke-3 (volume, cuaca, 
   buka('/')
   expect(screen.getByRole('heading', { name: 'Belum dilaporkan minggu ini' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: /^Isi minggu ke-3/ }))
-  expect(await screen.findByRole('heading', { name: /Minggu ke-3/ })).toBeInTheDocument()
+  expect(await screen.findByLabelText('Pilih minggu')).toHaveValue('3')
   // Progres
-  await userEvent.type(screen.getByLabelText('Volume minggu ini Pasang plafon'), '10')
-  // Tenaga & cuaca: Senin hujan, 4 pekerja
-  await userEvent.click(screen.getByRole('tab', { name: 'Tenaga & cuaca' }))
-  const senin = screen.getByRole('region', { name: /^Sen/ })
-  await userEvent.click(within(senin).getByRole('radio', { name: 'Hujan' }))
-  await userEvent.clear(within(senin).getByLabelText('Pekerja'))
-  await userEvent.type(within(senin).getByLabelText('Pekerja'), '4')
-  // Alat & bahan, foto
-  await userEvent.click(screen.getByRole('tab', { name: 'Alat & bahan' }))
+  await userEvent.type(screen.getByLabelText('Total minggu ini Pasang plafon'), '10')
+  // Tenaga dan cuaca: Selasa hujan, 4 pekerja (Senin 17 Agustus libur nasional)
+  await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Cuaca 18 Agustus 2026' })).getByRole('radio', { name: 'Hujan' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Per hari' }))
+  await userEvent.clear(screen.getByLabelText('Pekerja'))
+  await userEvent.type(screen.getByLabelText('Pekerja'), '4')
+  // Alat dan foto
   await userEvent.type(screen.getByLabelText('Tambah alat'), 'Scaffolding')
   await userEvent.click(screen.getByRole('button', { name: 'Tambah' }))
-  await userEvent.click(screen.getByRole('tab', { name: 'Foto' }))
   expect(screen.getByText('Ambil foto')).toBeInTheDocument()
   // Klik ganda simpan: tiap tanggal kerja hanya terkirim sekali
   await userEvent.dblClick(screen.getByRole('button', { name: 'Simpan minggu ke-3' }))
@@ -83,20 +80,19 @@ test('pengawas: belum dilaporkan minggu ini → isi minggu ke-3 (volume, cuaca, 
   expect(new Set(kirimHarian().map((k) => k.tanggal)).size).toBe(5)
   expect(kirimHarian()).toHaveLength(5)
   expect(S.sim.kegiatan.reduce((s, k) => s + Number(k.volume), 0)).toBe(10)
-  expect(S.sim.harian.find((h) => h.tanggal === '2026-08-17')).toMatchObject({ cuaca_siang: 'hujan' })
+  expect(S.sim.harian.find((h) => h.tanggal === '2026-08-18')).toMatchObject({ cuaca_siang: 'hujan' })
   expect(S.sim.alat.some((a) => a.nama === 'Scaffolding')).toBe(true)
   expect(await screen.findByText('Minggu ke-3 tersimpan')).toBeInTheDocument()
   // Minggu berikutnya: s/d lalu sudah 10 (realisasi naik); tanpa draf tidak ada dialog
-  await userEvent.click(screen.getByRole('tab', { name: 'Progres' }))
   await userEvent.click(screen.getByRole('button', { name: 'Minggu berikutnya' }))
-  const kartu = await screen.findByRole('row', { name: /^Pasang plafon/ })
-  expect(within(kartu).getAllByRole('cell')[2]).toHaveTextContent(/^10$/) // kolom Sebelumnya
+  const kartu = await screen.findByRole('row', { name: /Pasang plafon/ })
+  expect(within(kartu).getAllByRole('cell')[3]).toHaveTextContent(/^10$/) // kolom s.d. lalu
   // Salah langkah: angka berlebih → peringatan; pindah minggu dengan draf → dialog, Batal tetap
-  await userEvent.type(within(kartu).getByLabelText('Volume minggu ini Pasang plafon'), '15')
+  await userEvent.type(within(kartu).getByLabelText('Total minggu ini Pasang plafon'), '15')
   expect(within(kartu).getByText(/Kumulatif jadi 25, lebih dari volume kontrak 20/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Minggu sebelumnya' }))
   await userEvent.click(within(screen.getByRole('dialog', { name: 'Pindah minggu' })).getByRole('button', { name: 'Batal' }))
-  expect(screen.getByRole('heading', { name: /Minggu ke-4/ })).toBeInTheDocument()
+  expect(screen.getByLabelText('Pilih minggu')).toHaveValue('4')
 })
 
 test('pengawas mengajukan revisi jadwal; Team Leader menyetujui dan jadwal berganti', async () => {

@@ -21,10 +21,12 @@ export function PengingatSore({ proyek, tanggalLaporan, belumDikunci, progres }:
     tanggalLaporan: [...tanggalLaporan, ...antre], belumDikunci, progres, ditunda })) return null
   return (
     <section className="pita-status is-perhatian items-center" role="status" aria-label="Pengingat laporan">
-      <Bell size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0 self-start mt-1" style={{ color: 'var(--warning)' }} />
-      <div className="grow min-w-0">
-        <p className="font-semibold">Laporan hari ini belum diisi</p>
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{proyek.nama_sekolah} · {waktuWib(kini)}</p>
+      <div className="flex grow min-w-0 gap-3">
+        <Bell size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0 mt-1" style={{ color: 'var(--warning)' }} />
+        <div className="min-w-0">
+          <p className="font-semibold">Laporan hari ini belum diisi</p>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{proyek.nama_sekolah} · {waktuWib(kini)}</p>
+        </div>
       </div>
       <Link to={`/proyek/${proyek.id}/harian?isi=hari-ini`} className="btn btn-primary">Isi sekarang</Link>
       <button type="button" className="btn" onClick={() => { try { localStorage.setItem(kunci, '1') } catch { /* abaikan */ } segar((n) => n + 1) }}>Nanti</button>

@@ -47,7 +47,13 @@ _Avoid_: Nilai bantuan
 _Avoid_: Disahkan
 
 **Pekerjaan lapangan mulai**:
-Saat proyek pertama kali punya laporan harian, MC 0%, atau CCO.
+Saat proyek pertama kali punya laporan harian, total mingguan, MC 0%, atau CCO.
+
+**Total mingguan**:
+Volume satu item untuk satu minggu yang diisi di halaman Isi mingguan. Dipakai untuk progres, kurva S, dan cetak mingguan; volume di laporan harian tidak ikut berubah.
+
+**Tunggakan**:
+Volume yang menurut jadwal sudah harus selesai sebelum minggu ini tetapi belum dikerjakan.
 
 ## Harga
 
