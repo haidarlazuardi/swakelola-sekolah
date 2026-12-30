@@ -32,7 +32,7 @@ export function TenagaCuaca({ isi, tanggal, kerja, onUbah }: { isi: IsiSamping; 
   }
   return (
     <>
-      <Kotak judul="Tenaga kerja" ikon={Users} kanan={<span className="badge num">{total} orang{perHari ? '' : ' per hari'}</span>}>
+      <Kotak kunci="mingguan-tenaga" judul="Tenaga kerja" ikon={Users} kanan={<span className="badge num">{total} orang{perHari ? '' : ' per hari'}</span>}>
         <div className="flex flex-wrap gap-1" role="group" aria-label="Cara mengisi tenaga">
           <button type="button" className={`seg-btn${perHari ? '' : ' is-active'}`} aria-pressed={!perHari} onClick={samakan}>Sama tiap hari</button>
           <button type="button" className={`seg-btn${perHari ? ' is-active' : ''}`} aria-pressed={perHari} onClick={() => setPerHari(true)}>Per hari</button>
@@ -51,7 +51,7 @@ export function TenagaCuaca({ isi, tanggal, kerja, onUbah }: { isi: IsiSamping; 
           ))}
         </div>
       </Kotak>
-      <Kotak judul="Cuaca" ikon={CloudSun}>
+      <Kotak kunci="mingguan-cuaca" judul="Cuaca" ikon={CloudSun}>
         {!kerja.length && <p className="form-ket">Pilih tanggal kerja dulu.</p>}
         {kerja.map((t) => (
           <div key={t} className="cuaca-hari">
@@ -80,7 +80,7 @@ export function AlatBahan({ isi, masuk, kata, onUbah }: { isi: IsiSamping; masuk
   }
   return (
     <>
-      <Kotak judul="Alat" ikon={Wrench} kanan={<span className="badge num">{isi.alat.length} alat</span>}>
+      <Kotak kunci="mingguan-alat" judul="Alat" ikon={Wrench} kanan={<span className="badge num">{isi.alat.length} alat</span>}>
         {isi.alat.map((a, k) => (
           <div key={`${a.nama}-${k}`} className="baris-alat">
             <span className="text-sm">{a.nama}</span>
@@ -96,7 +96,7 @@ export function AlatBahan({ isi, masuk, kata, onUbah }: { isi: IsiSamping; masuk
           <button type="button" className="btn" onClick={tambah}>Tambah</button>
         </div>
       </Kotak>
-      <Kotak judul="Bahan diterima" ikon={Package}>
+      <Kotak kunci="mingguan-bahan" judul="Bahan diterima" ikon={Package}>
         {masuk.length ? (
           <ul className="daftar-tipis">
             {masuk.map((m) => <li key={m.id}><span>{m.nama} <span className="sel-ket">{formatTanggal(m.tanggal)}</span></span><strong className="num">{Number(m.volume).toLocaleString('id-ID', { maximumFractionDigits: 4 })} {satuanTampil(m.satuan)}</strong></li>)}

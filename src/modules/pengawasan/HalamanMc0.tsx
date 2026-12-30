@@ -123,7 +123,7 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
         <Link to={`/proyek/${proyekId}/cetak/mc0`} className="btn btn-sm">Cetak berita acara</Link>
       </div>
       <p className="form-ket">Digunakan untuk: mengukur ulang volume sebelum pekerjaan dimulai. Ubah hanya yang hasil ukurnya beda dari RAB.</p>
-      <KartuNilai judul="Nilai MC 0%" label={['Nilai RAB', 'Nilai hasil ukur']} nilai={nilai} />
+      <KartuNilai kunci="nilai-mc0" judul="Nilai MC 0%" label={['Nilai RAB', 'Nilai hasil ukur']} nilai={nilai} />
       <div className="card panel">
         <TabBangunan adaSemua lembar={lembar} aktif={semua ? SEMUA : dibuka?.id ?? null} kurang={beda} ketKurang="item beda dari RAB" onPilih={setTab} />
         <div className="bilah-alat">

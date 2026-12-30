@@ -192,7 +192,7 @@ export function HalamanBackup() {
         <Link to={`/proyek/${proyekId}/cco`} className="btn btn-sm">Ke CCO</Link>
       </div>
       <p className="form-ket">Digunakan untuk: mencatat ukuran lapangan per segmen sebagai dasar volume CCO. Item yang belum diukur memakai volume kontrak.</p>
-      <KartuNilai judul="Nilai backup volume" label={['Nilai kontrak', 'Nilai hasil ukur']} nilai={nilai} />
+      <KartuNilai kunci="nilai-backup" judul="Nilai backup volume" label={['Nilai kontrak', 'Nilai hasil ukur']} nilai={nilai} />
       <div className="card panel">
         <TabBangunan adaSemua lembar={lembar} aktif={semua ? SEMUA : dibuka?.id ?? null} kurang={belum} ketKurang="item belum diukur" onPilih={keTab} />
         <div className="panel-isi">

@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom'
 import { TriangleAlert } from 'lucide-react'
 import { formatTanggal } from '../../lib/format'
+import { KartuLipat } from '../../layout/KartuLipat'
 import { useLayarHp } from '../../layout/useLayarHp'
 import { hurufMenu } from '../ahsp-rab/rab-tabel-core'
 import { formatPersen } from './ringkas'
@@ -22,14 +23,11 @@ export function ItemTertinggal({ proyekId, target: t, tanggal, menu }: {
   const terbesar = t.kejar.slice(0, 3)
   const sebut = (b: (typeof terbesar)[number]) => (terbesar.filter((x) => x.uraian === b.uraian).length > 1 ? `${b.uraian} (${menu.find((m) => m.id === b.menu_id)?.nama ?? ''})` : b.uraian)
   return (
-    <section className="card space-y-3" aria-label="Item tertinggal">
-      <div className="flex flex-wrap items-center gap-2">
-        <TriangleAlert size={16} strokeWidth={1.75} aria-hidden="true" style={{ color: 'var(--danger)' }} />
-        <h2 className="font-semibold text-lg">Item tertinggal</h2>
+    <KartuLipat kunci="item-tertinggal" judul="Item tertinggal" sebut="Item tertinggal" ikon={TriangleAlert} className="is-bahaya" kelasJudul="font-semibold text-lg" kelasIsi="space-y-3" kanan={<>
         <span className="badge bad num">{t.kejar.length} item</span>
         <span className="text-sm mr-auto" style={{ color: 'var(--text-secondary)' }}>s.d. {formatTanggal(tanggal)}, minggu ke-{t.minggu}</span>
         {!hp && <Link to={`/proyek/${proyekId}/harian?isi=hari-ini`} className="btn">Buka target di harian</Link>}
-      </div>
+      </>}>
       <p className="text-sm">Terbesar: {terbesar.map((b, i) => <span key={b.id}>{i > 0 && ', '}<strong>{sebut(b)}</strong> (<Kurang n={(b.bobot * b.kurang) / b.volume} />)</span>)}.</p>
       {hp ? (
         <ul className="daftar-tipis" aria-label="Item tertinggal per bangunan">
@@ -44,6 +42,6 @@ export function ItemTertinggal({ proyekId, target: t, tanggal, menu }: {
         </table>
       )}
       {hp && <Link to={`/proyek/${proyekId}/harian?isi=hari-ini`} className="btn">Buka target di harian</Link>}
-    </section>
+    </KartuLipat>
   )
 }

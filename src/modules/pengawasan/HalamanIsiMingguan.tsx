@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
 import { GalatMuat } from '../../layout/GalatMuat'
+import { IsianTerkunci, KartuLipat } from '../../layout/KartuLipat'
 import { Kotak } from '../../layout/Kotak'
 import { useSesi } from '../../auth/useSesi'
 import type { Proyek, SumberFoto } from '../../lib/db-types'
@@ -400,11 +401,8 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
   const hariSemua = tanggal.filter((t) => ada.has(t) || (hariKerja(t) && bisaHari(t)))
 
   const pilihTanggal = (
-    <section className="card space-y-2" aria-label="Tanggal kerja">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold mr-auto">Tanggal kerja <span className="font-normal text-sm" style={{ color: 'var(--text-secondary)' }}>({kerja.length} dipilih)</span></h2>
-        <button type="button" className="btn btn-sm" onClick={() => ubahDraf({ hariKerja: hariSemua })}>Semua hari kerja</button>
-      </div>
+    <KartuLipat kunci="mingguan-tanggal" sebut="Tanggal kerja" judul="Tanggal kerja" kanan={<span className="text-sm" style={{ color: 'var(--text-secondary)' }}>({kerja.length} dipilih)</span>}
+      alat={<button type="button" className="btn btn-sm" onClick={() => ubahDraf({ hariKerja: hariSemua })}>Semua hari kerja</button>}>
       <div className="chip-tanggal" role="group" aria-label="Hari kerja">
         {tanggal.map((t) => {
           const on = kerja.includes(t)
@@ -417,11 +415,11 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
         })}
       </div>
       {!kerja.length && !belumTiba && <p className="field-error">Pilih minimal satu tanggal kerja supaya volumenya bisa disimpan</p>}
-    </section>
+    </KartuLipat>
   )
 
   const progres = (
-    <section className={hp ? 'space-y-3' : 'card space-y-3'} aria-label="Item pekerjaan">
+    <section className={hp ? 'min-w-0' : 'card min-w-0'} aria-label="Item pekerjaan"><fieldset disabled={!boleh} className="min-w-0 border-0 p-0 m-0 space-y-3">
       {sudah.length > 0 && <><h3 className="font-semibold">Sudah diisi {kata} ({sudah.length})</h3>{daftar(`Sudah diisi ${kata}`, sudah)}</>}
       <h3 className="font-semibold">Dijadwalkan, belum diisi ({terjadwal.length})</h3>
       {terjadwal.length ? daftar('Dijadwalkan, belum diisi', terjadwal) : <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Tidak ada lagi item yang dijadwalkan {kata}.</p>}
@@ -434,11 +432,11 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
         ? <>Yang dipakai untuk progres, kurva S, dan cetak mingguan: <strong>total minggu ini</strong>. Volume yang sudah diisi di laporan harian tidak diubah.</>
         : 'Volume dibagi rata ke tanggal kerja yang dipilih, lalu masuk ke laporan harian masing-masing.'}</p>
       {beda.length > 0 && <button type="button" className="btn btn-sm" onClick={samakan}>Samakan dengan harian ({beda.length} item)</button>}
-    </section>
+    </fieldset></section>
   )
 
   const dokumentasi = (
-    <Kotak judul="Foto" ikon={Camera}>
+    <Kotak kunci="mingguan-foto" judul="Foto" ikon={Camera}>
       {!boleh ? <p className="form-ket">Foto diunggah Pengawas di Galeri.</p> : foto && pengguna ? (
         <FormUnggah proyekId={proyekId} penggunaId={pengguna.id} files={foto.files} sumber={foto.sumber} cap={{ sekolah: proyek.nama_sekolah, pengawas: pengguna.nama }} menu={rab.menu}
           item={r.item.map((i) => ({ id: i.id, menu_id: i.menu_id, uraian: i.uraian }))}
@@ -495,7 +493,7 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
         {beda.length > 0 && <li className="is-beda"><strong>{beda.length} item</strong> beda dari harian</li>}
       </ul>
 
-      <fieldset disabled={!boleh} className="min-w-0 border-0 p-0 m-0 space-y-3">
+      <IsianTerkunci value={!boleh}>
         {pilihTanggal}
         {hp ? (
           <>
@@ -512,7 +510,7 @@ function IsiMinggu({ proyek, rab, pg, minggu, tanggal: tanggalAwal, kontrak }: {
             <div className="space-y-3 min-w-0">{tenaga}{alat}{dokumentasi}</div>
           </div>
         )}
-      </fieldset>
+      </IsianTerkunci>
 
       {boleh && <div className="bar-simpan">
         <span className="text-sm mr-auto"><strong className="num">{nTerisi}</strong> item terisi{beda.length > 0 && !hp && <> · {beda.length} beda dari harian</>} · <span role="status">{proses ? 'Menyimpan…' : kotor ? 'belum disimpan, draf aman' : 'tidak ada perubahan'}</span></span>

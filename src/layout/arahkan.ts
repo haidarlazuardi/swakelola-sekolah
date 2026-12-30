@@ -29,9 +29,19 @@ function tampak(el: Element): boolean {
   return true
 }
 
-function cari(tujuan: Tujuan[]): HTMLElement[] {
-  const hasil = tujuan.flatMap((t) => (!t ? [] : typeof t === 'string' ? [...document.querySelectorAll(t)] : [t]))
-  return [...new Set(hasil)].filter((x): x is HTMLElement => x instanceof HTMLElement && tampak(x))
+const semua = (tujuan: Tujuan[]) => [...new Set(tujuan.flatMap((t) => (!t ? [] : typeof t === 'string' ? [...document.querySelectorAll(t)] : [t])))]
+const cari = (tujuan: Tujuan[]) => semua(tujuan).filter((x): x is HTMLElement => x instanceof HTMLElement && tampak(x))
+
+/** Isian ada di dalam kartu yang ditutup (KartuLipat, Kotak): buka lewat tombol judulnya, isiannya tampak di bingkai berikutnya. */
+function bukaKartu(tujuan: Tujuan[]) {
+  const tombol = new Set<HTMLElement>()
+  for (const el of semua(tujuan)) {
+    for (let k = el.closest('[hidden][id]'); k; k = k.parentElement?.closest('[hidden][id]') ?? null) {
+      const t = document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(k.id)}"][aria-expanded="false"].judul-lipat`)
+      if (t) tombol.add(t)
+    }
+  }
+  tombol.forEach((t) => t.click())
 }
 
 const tenang = () => typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)')?.matches
@@ -48,6 +58,7 @@ export function arahkan(pesan: string, tujuan: Tujuan | Tujuan[], opsi: OpsiArah
   const coba = () => {
     if (batal) return
     const ketemu = cari(daftar)
+    if (!ketemu.length) bukaKartu(daftar)
     if (ketemu.length || !daftar.some(Boolean) || Date.now() - mulai > TUNGGU) tampilkan(pesan, ketemu, opsi)
     else bingkai = requestAnimationFrame(coba)
   }

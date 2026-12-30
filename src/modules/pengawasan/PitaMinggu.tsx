@@ -1,5 +1,6 @@
 // Pita tujuh hari di atas formulir harian: status tiap hari, dan langsung pindah tanggal saat ditekan.
 import { useState } from 'react'
+import { JudulLipat, useLipat } from '../../layout/KartuLipat'
 import { formatTanggal } from '../../lib/format'
 import { hariBelumLengkap, hariKe, type StatusHari } from './harian-core'
 import { formatPersen } from './ringkas'
@@ -19,7 +20,9 @@ export function PitaMinggu({ hari, aktif, hp, minggu, rencana, realisasi, devias
   deviasi: number | null
   onPilih: (tanggal: string) => void
 }) {
-  const [buka, setBuka] = useState(false)
+  const [bukaHp, setBuka] = useState(false)
+  const l = useLipat('pita-minggu')
+  const buka = hp ? bukaHp : !l.lipat
   const belum = hariBelumLengkap(hari)
   const kosong = hari.find((h) => h.jenis === 'kosong' && h.tanggal !== aktif)
   const ringkas = belum ? `${belum} hari minggu ini belum lengkap` : 'Laporan minggu ini lengkap'
@@ -30,7 +33,7 @@ export function PitaMinggu({ hari, aktif, hp, minggu, rencana, realisasi, devias
           <button type="button" className="btn btn-ghost" style={{ minHeight: 40, padding: 0 }} aria-expanded={buka} onClick={() => setBuka(!buka)}>
             <span className={`badge ${belum ? 'warn' : 'ok'}`}>{ringkas}</span> {buka ? 'Tutup' : 'Lihat'}
           </button>
-        ) : <span className={`badge ${belum ? 'warn' : 'ok'}`}>{ringkas}</span>}
+        ) : <><JudulLipat judul="Minggu ini" l={l} /><span className={`badge ${belum ? 'warn' : 'ok'}`}>{ringkas}</span></>}
         {hp && !buka && kosong && <button type="button" className="btn btn-sm ml-auto" onClick={() => onPilih(kosong.tanggal)}>Isi {HARI[hariKe(kosong.tanggal)]} {Number(kosong.tanggal.slice(8))}</button>}
         {(!hp || buka) && minggu !== null && rencana !== null && (
           <p className="num ml-auto text-left">
@@ -40,7 +43,7 @@ export function PitaMinggu({ hari, aktif, hp, minggu, rencana, realisasi, devias
         )}
       </div>
       {(!hp || buka) && (
-        <ul className="pita-minggu">
+        <ul className="pita-minggu" id={hp ? undefined : l.idIsi} hidden={!buka}>
           {hari.map((h) => (
             <li key={h.tanggal}>
               <button type="button" className={`pita-hari${h.tanggal === aktif ? ' is-active' : ''}`} aria-current={h.tanggal === aktif ? 'date' : undefined}

@@ -371,13 +371,13 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = 
 
         {lihat('detail') && <>
         <div className="kotak-tiga">
-          <Kotak judul="1. Tenaga kerja" ikon={Users} kanan={<span className="badge num">{totalOrang} orang</span>}>
+          <Kotak kunci="harian-tenaga" judul="1. Tenaga kerja" ikon={Users} kanan={<span className="badge num">{totalOrang} orang</span>}>
             <div className="grid gap-2 grid-cols-2">
               {f.tenaga.map((t) => <Stepper key={t.jenis} id={`hr-t-${t.jenis}`} label={t.jenis === 'logistik' ? 'Logistik' : LABEL_TENAGA_HARIAN[t.jenis]} nilai={t.jumlah} onUbah={(n) => ubahTenaga(t.jenis, n)} />)}
             </div>
           </Kotak>
 
-          <Kotak judul="2. Bahan diterima" ikon={Package}>
+          <Kotak kunci="harian-bahan" judul="2. Bahan diterima" ikon={Package}>
             <p className="form-ket">Dari catatan Logistik di tanggal ini.</p>
             {masuk.length || material.length ? (
               <ul className="daftar-tipis">
@@ -388,7 +388,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = 
             <Link to={`/proyek/${proyekId}/logistik`} className="btn btn-sm">Catat bahan masuk di Logistik</Link>
           </Kotak>
 
-          <Kotak judul="3. Peralatan" ikon={Wrench} kanan={<button type="button" className="btn btn-sm" aria-label="Tambah alat" onClick={() => setAlat([...alat, { nama: '', jumlah: '1' }])}>+ Alat</button>}>
+          <Kotak kunci="harian-alat" judul="3. Peralatan" ikon={Wrench} kanan={<button type="button" className="btn btn-sm" aria-label="Tambah alat" onClick={() => setAlat([...alat, { nama: '', jumlah: '1' }])}>+ Alat</button>}>
             {alat.length > 0 && <div className="baris-alat sel-ket" aria-hidden="true"><span>Nama alat</span><span>Jumlah</span></div>}
             {alat.map((a, i) => (
               <div key={i} className="baris-alat">
@@ -405,7 +405,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = 
         </div>
 
         <div className="grid gap-3 grid-cols-[minmax(0,1fr)] lg:grid-cols-2">
-          <Kotak judul="4. Jam kerja dan cuaca" ikon={Clock}>
+          <Kotak kunci="harian-cuaca" judul="4. Jam kerja dan cuaca" ikon={Clock}>
             <div className="grid gap-2 grid-cols-2">
               <div><label className="label" htmlFor="hr-jam-siang">Jam kerja siang</label>
                 <input id="hr-jam-siang" className="input" maxLength={40} value={f.jam_kerja_siang} onChange={(e) => setF({ jam_kerja_siang: e.target.value })} /></div>
@@ -439,7 +439,7 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = 
             )}
           </Kotak>
 
-          <Kotak judul="5. Instruksi dan rencana besok" ikon={ClipboardPen}>
+          <Kotak kunci="harian-instruksi" judul="5. Instruksi dan rencana besok" ikon={ClipboardPen}>
             <div>
               <label className="label" htmlFor="hr-catatan">Instruksi pengawas / direksi</label>
               <textarea id="hr-catatan" className="input" rows={2} style={{ minHeight: 60 }} value={f.catatan} onChange={(e) => setF({ catatan: e.target.value })}

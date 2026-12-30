@@ -1,3 +1,4 @@
+import { KartuLipat } from '../../layout/KartuLipat'
 import { useFoto, useUrlTanda } from '../pengawasan/api-foto'
 import { usePengawasan } from '../pengawasan/api-pengawasan'
 import { PilihDariGaleri, teksFoto, UbinFoto } from '../pengawasan/PilihDariGaleri'
@@ -344,7 +345,7 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
           <div className="grow min-w-0"><p className="font-semibold">CCO dikembalikan Team Leader</p><p className="text-sm whitespace-pre-line" style={{ overflowWrap: 'anywhere' }}>{awal.catatan}</p></div>
         </div>
       )}
-      <KartuNilai judul="Ringkasan CCO" label={['Nilai kontrak', 'Nilai setelah CCO']} nilai={ring}>
+      <KartuNilai kunci="nilai-cco" judul="Ringkasan CCO" label={['Nilai kontrak', 'Nilai setelah CCO']} nilai={ring}>
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className={`badge ${ring.jenis === 'cco' ? 'ok' : 'warn'}`}>{ring.jenis === 'cco' ? 'CCO (nilai kontrak tetap)' : 'Adendum (nilai kontrak berubah)'}</span>
           {ring.persen !== 0 && <span className="num" style={{ color: 'var(--text-secondary)' }}>{ring.persen > 0 ? '+' : ''}{ring.persen.toLocaleString('id-ID')}%</span>}
@@ -451,11 +452,8 @@ function FotoCco({ proyekId, ids, siap, tanggalLaporan, onUbah }: { proyekId: st
   const foto = (useFoto(proyekId).data ?? []).filter((f) => ids.includes(f.id))
   const url = useUrlTanda(foto.map((f) => f.path_thumb)).data
   return (
-    <section className="card space-y-2" aria-label="Foto CCO">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold mr-auto">Foto lapangan <span className="badge num">{foto.length} foto</span></h2>
-        <button type="button" className="btn btn-sm" disabled={!siap} onClick={() => setPilih(true)}>Dari galeri</button>
-      </div>
+    <KartuLipat kunci="cco-foto" sebut="Foto CCO" judul={<>Foto lapangan <span className="badge num">{foto.length} foto</span></>}
+      alat={<button type="button" className="btn btn-sm" disabled={!siap} onClick={() => setPilih(true)}>Dari galeri</button>}>
       {foto.length ? (
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
           {foto.map((f) => <li key={f.id}><UbinFoto src={url?.get(f.path_thumb)} alt={teksFoto(f)} />
@@ -464,6 +462,6 @@ function FotoCco({ proyekId, ids, siap, tanggalLaporan, onUbah }: { proyekId: st
       ) : <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum ada foto. Foto yang dipilih ikut tercetak di berita acara CCO.</p>}
       {pilih && <PilihDariGaleri proyekId={proyekId} judul="Foto untuk CCO" tanggalLaporan={tanggalLaporan} kecuali={(f) => ids.includes(f.id)}
         onPakai={async (baru) => onUbah([...ids, ...baru])} onTutup={() => setPilih(false)} />}
-    </section>
+    </KartuLipat>
   )
 }

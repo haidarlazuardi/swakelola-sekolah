@@ -455,12 +455,15 @@
   .panel-isi { padding: var(--space-4); }
   .panel.is-lipat > .panel-kepala { border-bottom: 0; }
   .judul-lipat { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-left: -6px; padding: 0 6px; border: 0; border-radius: var(--radius-control); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .judul-lipat svg { flex-shrink: 0; color: var(--text-secondary); transition: transform 0.15s ease; }
-  .judul-lipat[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  .judul-lipat svg { flex-shrink: 0; color: var(--accent-primary); }
+  .judul-lipat > svg:first-child { color: var(--text-secondary); transition: transform 0.15s ease; }
+  .kartu-lipat.is-lipat { align-self: start; }
+  .kartu-lipat.is-bahaya .judul-lipat > svg + svg { color: var(--danger); }
+  .judul-lipat[aria-expanded="false"] > svg:first-child { transform: rotate(-90deg); }
   .judul-lipat:hover { background: var(--bg-hover); }
   .judul-lipat:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
   @media (max-width: 767px) { .judul-lipat { min-height: 40px; } }
-  @media (prefers-reduced-motion: reduce) { .judul-lipat svg { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .judul-lipat > svg:first-child { transition: none; } }
   .daftar-data { display: grid; gap: 8px; font-size: 13px; }
   .daftar-data > div { display: grid; grid-template-columns: minmax(96px, 2fr) 3fr; gap: var(--space-2); }
   .daftar-data dt { color: var(--text-secondary); }
@@ -862,7 +865,9 @@ html:has(.bar-simpan) .toast-wilayah { bottom: calc(var(--ruang-dock) + 72px); }
 .pita-hari .badge { white-space: nowrap; max-width: 100%; }
 @media (min-width: 768px) and (max-width: 1279px) { .pita-hari .badge { font-size: 11px; padding-inline: 6px; } }
 /* Laptop: riwayat ikut turun dan digulir sendiri, supaya halaman tidak memanjang karena daftar laporan */
-@media (min-width: 1024px) { .panel-riwayat { position: sticky; top: 16px; max-height: calc(100dvh - 120px); overflow-y: auto; } }
+/* Riwayat ditutup: jadi satu baris di atas, formulir memakai lebar penuh */
+@media (min-width: 1280px) { .kisi-harian:has(> .panel-riwayat.is-lipat) { grid-template-columns: minmax(0, 1fr); } .kisi-harian > .panel-riwayat.is-lipat { order: -1; } }
+@media (min-width: 1024px) { .panel-riwayat:not(.is-lipat) { position: sticky; top: 16px; max-height: calc(100dvh - 120px); overflow-y: auto; } }
 .stepper > .btn { width: 40px; height: 40px; padding: 0; flex-shrink: 0; font-size: 16px; }
 .kartu-item { border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--bg-surface-solid); }
 .kartu-item.is-isi { box-shadow: inset 3px 0 0 var(--surplus); }
@@ -880,7 +885,9 @@ html:has(.bar-simpan) .toast-wilayah { bottom: calc(var(--ruang-dock) + 72px); }
 /* Kotak isian ala Rumpaka (layout/Kotak.tsx) dan halaman isi mingguan */
 .kotak-isian { min-width: 0; padding: 12px 14px; background: var(--bg-table-group); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); }
 .kotak-kepala { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); }
-.kotak-kepala > svg { flex-shrink: 0; color: var(--accent-primary); }
+.pita-minggu[hidden] { display: none; }
+.kotak-isian.is-lipat { align-self: start; }
+.kotak-isian.is-lipat > .kotak-kepala { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
 .kotak-kepala > h3 { margin-right: auto; font-size: 14px; font-weight: 600; }
 .isi-samping { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 1280px) { .isi-samping { grid-template-columns: minmax(0, 1fr) 21.5rem; } }
@@ -914,6 +921,10 @@ html:has(.bar-simpan) .toast-wilayah { bottom: calc(var(--ruang-dock) + 72px); }
 @media (min-width: 768px) {
   .kotak-tiga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kotak-tiga .stepper { gap: 2px; }
+  /* Tiga kotak sejajar sempit: ikon judul mengalah supaya judul dan angkanya tetap satu baris */
+  .kotak-tiga > .kotak-isian { padding-inline: 12px; }
+  .kotak-tiga .judul-lipat { gap: 3px; padding-right: 0; }
+  .kotak-tiga .judul-lipat > svg + svg { display: none; }
   .kotak-tiga .stepper > .btn { width: 26px; height: 32px; }
   .kotak-tiga .stepper > .input { padding: 4px 2px; min-width: 0; }
 }

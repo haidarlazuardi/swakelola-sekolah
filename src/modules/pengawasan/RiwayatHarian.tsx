@@ -1,5 +1,6 @@
 // Panel riwayat laporan: per tanggal (dengan kelengkapan), per minggu, dan per bulan.
 import { lengkapDulu } from '../../layout/arahkan'
+import { KartuLipat } from '../../layout/KartuLipat'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { aksiAda } from '../../layout/MenuAksi'
@@ -33,15 +34,12 @@ export function RiwayatHarian({ proyekId, mulai, urut, rekap, aktif, hariIni, bo
   const adaHariIni = urut.some((h) => h.tanggal === hariIni)
   const hariPer = new Map(urut.map((h) => [h.id, h]))
   return (
-    <aside className="card space-y-2 panel-riwayat" aria-label="Riwayat">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold mr-auto">Riwayat</h2>
+    <KartuLipat kunci="riwayat-harian" elemen="aside" judul="Riwayat" sebut="Riwayat" className="panel-riwayat" kanan={<span className="badge num ml-auto">{urut.length} laporan</span>}>
         <div className="flex gap-1" role="group" aria-label="Tampilan riwayat">
           {([['tanggal', 'Tanggal'], ['minggu', 'Mingguan'], ['bulan', 'Bulanan']] as const).map(([k, t]) => (
             <button key={k} type="button" aria-pressed={lihat === k} className={`seg-btn${lihat === k ? ' is-active' : ''}`} onClick={() => setLihat(k)}>{t}</button>
           ))}
         </div>
-      </div>
       {lihat === 'minggu' && <DaftarMinggu proyekId={proyekId} boleh={boleh} sempit />}
       {lihat === 'bulan' && (
         <ul className="space-y-2" aria-label="Riwayat per bulan">
@@ -113,6 +111,6 @@ export function RiwayatHarian({ proyekId, mulai, urut, rekap, aktif, hariIni, bo
           </PilihBaris>
         )}
       </>}
-    </aside>
+    </KartuLipat>
   )
 }

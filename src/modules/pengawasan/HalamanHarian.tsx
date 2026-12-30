@@ -186,7 +186,7 @@ export function HalamanHarian() {
         <>
           {pita}
           {target && <TargetMinggu key={hp ? 'hp' : 'lebar'} target={target} hp={hp} />}
-          <div className="grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_17rem] items-start">
+          <div className="grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_17rem] items-start kisi-harian">
             {boleh ? (
               <FormHarian key={`${form.tanggal}-${form.salinDari ?? ''}-${form.n}`} proyekId={proyekId} namaProyek={proyek.nama_sekolah} mulaiProyek={proyek.tanggal_mulai}
                 tanggal={form.tanggal} minggu={minggu} progres={boleh && rencana !== null && realisasi !== null ? { rencana, realisasi } : null} salinDari={form.salinDari} keFoto={form.keFoto} data={data} logistik={logistik} item={itemHarian}
