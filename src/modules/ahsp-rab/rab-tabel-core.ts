@@ -104,3 +104,17 @@ export function rekapRab(menu: RabMenu[], hasil: HasilRab, ppn: { aktif: boolean
   const dibulatkan = (total / 1000n) * 1000n
   return { baris, jumlah, ppn: pajak, total, dibulatkan, terbilang: terbilang(Number(dibulatkan)) }
 }
+
+/** Nomor lengkap tiap item seperti di RAB: bangunan, judul, lalu nomor item ("B.II.3"). Unik di seluruh RAB. */
+export function nomorItem<B extends { id: string; menu_id: string; uraian: string; kelompok?: string | null; urutan?: number }>(menu: { id: string; urutan: number }[], item: B[]): Map<string, string> {
+  const hasil = new Map<string, string>()
+  susunBerjenjang(menu, item).forEach(({ grup }, m) => {
+    let judul: string[] = []
+    for (const g of grup) {
+      // Judul kecil sudah memuat huruf sub judulnya ("a.1")
+      for (const k of g.kepala) judul = [...judul.slice(0, k.tingkat === 3 ? 1 : k.tingkat - 1), k.nomor]
+      g.item.forEach((b, i) => hasil.set(b.id, [hurufMenu(m), ...judul, i + 1].join('.')))
+    }
+  })
+  return hasil
+}

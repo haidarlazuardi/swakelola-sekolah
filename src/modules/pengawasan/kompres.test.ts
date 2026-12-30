@@ -55,3 +55,16 @@ test('iPhone lama (iOS 15) yang menolak opsi orientasi tetap bisa memproses foto
   expect(r.galat).toEqual([])
   expect(r.siap).toHaveLength(1)
 })
+
+test('foto kamera yang baru dipotret diberi cap di foto penuh dan kecil, GPS-nya ikut tersimpan; foto lama tidak', async () => {
+  const teks: string[] = []
+  HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage: vi.fn(), fillRect: vi.fn(), fillText: (t: string) => teks.push(t) })) as never
+  const cap = vi.fn(async () => ({ baris: ['SDN 1', 'Lokasi'], lokasi: { lat: -6.5, lng: 106.7, akurasi: 5 } }))
+  const s = await siapkanFoto(file('a.jpg'), cap)
+  expect(teks).toEqual(['SDN 1', 'Lokasi', 'SDN 1', 'Lokasi'])
+  expect(s.meta).toMatchObject({ lat: -6.5, lng: 106.7 })
+  teks.length = 0
+  await siapkanFoto(new File([new Uint8Array([1])], 'lama.jpg', { type: 'image/jpeg', lastModified: Date.now() - 3_600_000 }), cap)
+  expect(teks).toEqual([])
+  expect(cap).toHaveBeenCalledTimes(1)
+})

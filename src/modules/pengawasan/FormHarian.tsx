@@ -6,7 +6,9 @@ import { arahkan } from '../../layout/arahkan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { tanya } from '../../layout/Tanya'
 import { Link } from 'react-router-dom'
+import { ClipboardPen, Clock, Package, Users, Wrench, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { GrupForm } from '../../layout/GrupForm'
+import { Kotak } from '../../layout/Kotak'
 import { useLayarHp } from '../../layout/useLayarHp'
 import { formatTanggal, satuanTampil } from '../../lib/format'
 import { panahTab } from '../../lib/panah-tab'
@@ -15,10 +17,13 @@ import type { MaterialMutasi } from '../keuangan/api-keuangan'
 import { hapusHarian, LABEL_CUACA, simpanHarian, type Cuaca, type DataPengawasan, type HarianKirim } from './api-pengawasan'
 import { FotoTanggal } from './FotoTanggal'
 import {
-  barisRealisasi, bobotVolume, itemTerakhir, laporanSebelum, teksIsian, teksWaHarian, type ItemHarian,
+  barisRealisasi, bobotVolume, itemTerakhir, laporanSebelum, teksIsian, teksWaHarian, volumeMenambah, type ItemHarian,
 } from './harian-form-core'
 import { JENIS_TENAGA_HARIAN, LABEL_TENAGA_HARIAN, type JenisTenagaHarian } from './progres-core'
 import { RealisasiVolume } from './RealisasiVolume'
+import { hitungTarget, isiTarget } from './target-core'
+import { TargetHari } from './TargetKerja'
+import { volumeResmi } from './volume-minggu-core'
 import { galatTanggal } from './harian-core'
 import { formatPersen, hariIniIso, num } from './ringkas'
 
@@ -134,11 +139,16 @@ type TabHarian = 'progres' | 'detail' | 'foto' | 'riwayat'
 
 export type HasilHarian = 'terkirim' | 'antre' | 'dihapus'
 
-export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, salinDari, keFoto = false, data, item, menu, logistik = [], pengunggah, riwayat, menungguSinyal = TANPA_ANTREAN, onGantiTanggal, onSelesai }: {
+export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, minggu = null, progres = null, tanggal, salinDari, keFoto = false, data, item, menu, logistik = [], pengunggah, namaPengawas, riwayat, menungguSinyal = TANPA_ANTREAN, onGantiTanggal, onSelesai }: {
   proyekId: string
   namaProyek: string
   /** Tanggal mulai proyek; laporan sebelum tanggal ini ditolak. */
   mulaiProyek?: string | null
+  /** Nomor minggu tanggal yang dibuka, dan progres kumulatifnya (persen). */
+  minggu?: number | null
+  progres?: { rencana: number; realisasi: number } | null
+  /** Dicantumkan di cap foto kamera. */
+  namaPengawas?: string
   tanggal: string
   salinDari?: string
   /** Buka langsung di bagian Foto (dari pemberitahuan setelah laporan tersimpan). */
@@ -207,12 +217,19 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
     else setKetikTanggal(t)
   }
   const menuUrut = [...menu].sort((a, b) => a.urutan - b.urutan)
-  const rows = useMemo(() => barisRealisasi(item, data.harian, data.kegiatan, f.id, f.tanggal), [item, data.harian, data.kegiatan, f.id, f.tanggal])
+  const rows = useMemo(() => barisRealisasi(item, data.harian, data.kegiatan, f.id, f.tanggal, data.mingguan), [item, data.harian, data.kegiatan, data.mingguan, f.id, f.tanggal])
   const vNum = (id: string) => Number(angka(vol[id] ?? '') ?? 0)
   const terakhir = useMemo(() => itemTerakhir(data.harian, data.kegiatan, f.id, f.tanggal), [data.harian, data.kegiatan, f.id, f.tanggal])
   const terisi = rows.filter((r) => vNum(r.id) > 0)
-  const bobotHariIni = rows.reduce((s, r) => s + bobotVolume(r, vNum(r.id)), 0)
-  const bobotTotal = rows.reduce((s, r) => s + bobotVolume(r, r.sdKemarin + vNum(r.id)), 0)
+  const bobotHariIni = rows.reduce((s, r) => s + bobotVolume(r, volumeMenambah(r, vNum(r.id))), 0)
+  const bobotTotal = rows.reduce((s, r) => s + bobotVolume(r, r.sdKemarin + volumeMenambah(r, vNum(r.id))), 0)
+  // Item yang minggunya memakai total mingguan tidak ditargetkan harian: volumenya tidak menambah progres
+  const target = useMemo(() => {
+    const t = hitungTarget({ item, jadwal: data.jadwal, volume: volumeResmi(data), mulai: mulaiProyek, tanggal: f.tanggal })
+    const menang = new Set(rows.filter((r) => r.totalMinggu || r.selesai).map((r) => r.id))
+    return t && { ...t, hariIni: t.hariIni.filter((b) => !menang.has(b.id)) }
+  }, [item, data, mulaiProyek, f.tanggal, rows])
+  const targetPer = useMemo(() => new Map(target?.hariIni.map((b) => [b.id, isiTarget(b)])), [target])
   // Foto paling sering untuk pekerjaan yang diisi hari ini atau yang terakhir dikerjakan
   const itemFoto = rows.filter((r) => vNum(r.id) > 0 || terakhir.has(r.id))
   const tanggalLaporan = useMemo(() => new Set(data.harian.map((h) => h.tanggal)), [data.harian])
@@ -296,158 +313,165 @@ export function FormHarian({ proyekId, namaProyek, mulaiProyek = null, tanggal, 
   const ubahTenaga = (j: JenisTenagaHarian, n: number) => setF({ tenaga: f.tenaga.map((t) => (t.jenis === j ? { ...t, jumlah: n } : t)) })
   const totalOrang = f.tenaga.reduce((s, t) => s + t.jumlah, 0)
 
+  const deviasi = progres && Math.round((progres.realisasi - progres.rencana) * 100) / 100
+  const cuacaUtama = f.cuaca_siang ?? f.cuaca_pagi
+  const tabHp = hp && (
+    <div role="tablist" onKeyDown={panahTab} aria-label="Bagian laporan harian" className="grid grid-cols-4 gap-1">
+      {([['progres', 'Progres'], ['detail', 'Detail'], ['foto', 'Foto'], ['riwayat', 'Riwayat']] as const).map(([k, t]) => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} className={`seg-btn${tab === k ? ' is-active' : ''}`} style={{ height: 40 }} onClick={() => setTab(k)}>{t}</button>
+      ))}
+    </div>
+  )
+  const targetHari = target && lihat('progres') && (
+    <TargetHari target={target} tanggal={f.tanggal} hp={hp} nomor={(id) => item.find((i) => i.id === id)?.nomor} terisi={vNum} onIsi={(id, v) => setVol(id, teksIsian(v))} />
+  )
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      {tabHp}
+      {!hp && targetHari}
       <div className="card space-y-3">
-        <div className={hp ? 'sr-only' : undefined}>
-          <h2 className="font-semibold">Formulir laporan harian</h2>
-          <p className="form-ket">Pilih tanggal laporan. Tanggal baru terisi otomatis dari laporan sebelumnya; isian yang belum terkirim tersimpan sebagai draf di HP.</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <div>
-            <label className="label" htmlFor="hr-tanggal">Tanggal laporan</label>
-            <div className="flex items-center gap-1">
-              <button type="button" className="btn btn-sm btn-icon" aria-label="Tanggal sebelumnya" disabled={!!mulaiProyek && f.tanggal <= mulaiProyek} onClick={() => pilihTanggal(geserTanggal(f.tanggal, -1))}>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-              </button>
-              <input id="hr-tanggal" type="date" className="input" value={ketikTanggal ?? f.tanggal} min={mulaiProyek ?? undefined} max={hariIni}
-                aria-invalid={!!salahTanggal || undefined} aria-describedby={salahTanggal ? 'hr-tanggal-galat' : undefined} onChange={(e) => pilihTanggal(e.target.value)} />
-              <button type="button" className="btn btn-sm btn-icon" aria-label="Tanggal berikutnya" disabled={f.tanggal >= hariIni} onClick={() => pilihTanggal(geserTanggal(f.tanggal, 1))}>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-              </button>
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className={hp ? 'sr-only' : 'font-semibold text-lg mr-auto'}>Formulir laporan harian</h2>
+          <div className={`flex items-center gap-1${hp ? ' w-full' : ''}`}>
+            <button type="button" className="btn btn-icon" aria-label="Tanggal sebelumnya" disabled={!!mulaiProyek && f.tanggal <= mulaiProyek} onClick={() => pilihTanggal(geserTanggal(f.tanggal, -1))}><ChevronLeft aria-hidden="true" size={16} strokeWidth={1.75} /></button>
+            <input id="hr-tanggal" type="date" aria-label="Tanggal laporan" className={`input${hp ? ' grow' : ''}`} style={hp ? undefined : { width: 148 }} value={ketikTanggal ?? f.tanggal} min={mulaiProyek ?? undefined} max={hariIni}
+              aria-invalid={!!salahTanggal || undefined} aria-describedby={salahTanggal ? 'hr-tanggal-galat' : undefined} onChange={(e) => pilihTanggal(e.target.value)} />
+            <button type="button" className="btn btn-icon" aria-label="Tanggal berikutnya" disabled={f.tanggal >= hariIni} onClick={() => pilihTanggal(geserTanggal(f.tanggal, 1))}><ChevronRight aria-hidden="true" size={16} strokeWidth={1.75} /></button>
+            {f.tanggal !== hariIni && <button type="button" className="btn" onClick={() => pilihTanggal(hariIni)}>Hari ini</button>}
           </div>
+          {minggu !== null && !hp && <span className="badge info">Minggu ke-{minggu}</span>}
+          {menunggu ? <span className="badge warn">Tersimpan di HP, menunggu sinyal</span> : tersimpan ? <span className="badge ok">Laporan tersimpan</span> : !hp && <span className="badge">Laporan baru</span>}
           {salahTanggal && <p id="hr-tanggal-galat" className="field-error w-full" role="alert">{salahTanggal}{mulaiProyek && salahTanggal.includes('sebelum') ? ` (${formatTanggal(mulaiProyek)})` : ''}</p>}
-          {menunggu ? <span className="badge warn">Tersimpan di HP, menunggu sinyal</span> : tersimpan ? <span className="badge ok">Laporan tersimpan</span> : <span className="badge">Laporan baru</span>}
         </div>
+        {progres && deviasi !== null && !hp && (
+          <div className="pita-info">
+            <span className="mr-auto num text-left">Realisasi <strong>{formatPersen(progres.realisasi)}</strong> · Rencana s.d. akhir minggu <strong>{formatPersen(progres.rencana)}</strong></span>
+            <span className={`badge num ${deviasi < -5 ? 'bad' : deviasi < 0 ? 'warn' : 'ok'}`}>Deviasi {deviasi > 0 ? '+' : ''}{formatPersen(deviasi)}</span>
+          </div>
+        )}
         {otomatis && (
-          <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
-            <span className="badge info">Terisi otomatis dari laporan {formatTanggal(otomatis)}. Periksa lagi sebelum menyimpan.</span>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={kosongkan}>Kosongkan form</button>
+          <div className="pita-info is-ok" role="status">
+            <span className="mr-auto">Tenaga, jam, cuaca, dan alat terisi otomatis dari laporan {formatTanggal(otomatis)}.</span>
+            <button type="button" className="btn btn-sm" onClick={kosongkan}>Kosongkan form</button>
           </div>
         )}
         {dipulihkan && (
-          <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
-            <span className="badge info">Draf yang belum terkirim dipulihkan.</span>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={buangDraf}>Buang draf</button>
+          <div className="pita-info" role="status">
+            <span className="mr-auto">Draf yang belum terkirim dipulihkan.</span>
+            <button type="button" className="btn btn-sm" onClick={buangDraf}>Buang draf</button>
           </div>
         )}
-      </div>
+        {hp && tab === 'progres' && (
+          <button type="button" className="pita-info w-full" onClick={() => setTab('detail')}>
+            <strong className="mr-auto text-left num">{totalOrang} orang{cuacaUtama && ` · ${LABEL_CUACA[cuacaUtama]}`} · {alat.length} alat</strong>
+            <span className="font-semibold" style={{ color: 'var(--accent-primary)' }}>Ubah detail</span>
+          </button>
+        )}
 
-      {hp && (
-        <div role="tablist" onKeyDown={panahTab} aria-label="Bagian laporan harian" className="grid grid-cols-4 gap-1">
-          {([['progres', 'Progres'], ['detail', 'Detail'], ['foto', 'Foto'], ['riwayat', 'Riwayat']] as const).map(([k, t]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} className={`seg-btn${tab === k ? ' is-active' : ''}`} style={{ height: 40 }} onClick={() => setTab(k)}>{t}</button>
-          ))}
-        </div>
-      )}
-
-      {lihat('detail') && <>
-      {/* Tiga kolom hanya di layar sangat lebar; di laptop kartu terlalu sempit (teks dan isian berdesakan) */}
-      <div className="grid gap-4 grid-cols-[minmax(0,1fr)] md:grid-cols-2 2xl:grid-cols-3 items-start">
-        <GrupForm judul="1. Tenaga kerja" kegunaan={`mencatat jumlah orang per keahlian yang bekerja hari ini (total ${totalOrang} orang).`}>
-          <div className="grid gap-2 grid-cols-1 min-[360px]:grid-cols-2 2xl:grid-cols-1">
-            {f.tenaga.map((t) => <Stepper key={t.jenis} id={`hr-t-${t.jenis}`} label={LABEL_TENAGA_HARIAN[t.jenis]} nilai={t.jumlah} onUbah={(n) => ubahTenaga(t.jenis, n)} />)}
-          </div>
-        </GrupForm>
-
-        <GrupForm judul="2. Bahan diterima" kegunaan="melihat bahan yang masuk di tanggal ini menurut catatan Logistik (hanya-baca).">
-          {masuk.length || material.length ? (
-            <ul className="text-sm space-y-1">
-              {masuk.map((m) => <li key={m.id} className="list-row">{m.nama} · <span className="num">{Number(m.volume).toLocaleString('id-ID')}</span> {satuanTampil(m.satuan)}{m.nomor_bpb && <> · BPB {m.nomor_bpb}</>}</li>)}
-              {material.map((m, i) => <li key={`m${i}`} className="list-row">{m.nama} · <span className="num">{teksIsian(num(m.volume))}</span> {satuanTampil(m.satuan)} <span style={{ color: 'var(--text-secondary)' }}>(dicatat di laporan)</span></li>)}
-            </ul>
-          ) : <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum ada bahan masuk tanggal ini.</p>}
-          <Link to={`/proyek/${proyekId}/logistik`} className="btn btn-sm">Catat bahan masuk di Logistik</Link>
-        </GrupForm>
-
-        <GrupForm judul="3. Peralatan digunakan" kegunaan="mencatat alat yang dipakai hari ini.">
-          {alat.map((a, i) => (
-            <div key={i} className="grid gap-2 grid-cols-[1fr_5rem_auto] lg:grid-cols-[1fr_auto] items-end">
-              <div className="lg:col-span-2">
-                <label className="label" htmlFor={`hr-a-${i}`}>Nama alat</label>
-                <input id={`hr-a-${i}`} className="input" value={a.nama} onChange={(e) => setAlat(alat.map((x, j) => (j === i ? { ...x, nama: e.target.value } : x)))} />
-              </div>
-              <div>
-                <label className="label" htmlFor={`hr-aj-${i}`}>Jumlah alat</label>
-                <input id={`hr-aj-${i}`} className="input num" inputMode="numeric" value={a.jumlah} onChange={(e) => setAlat(alat.map((x, j) => (j === i ? { ...x, jumlah: e.target.value.replace(/\D/g, '') } : x)))} />
-              </div>
-              <button type="button" className="btn btn-icon btn-ghost btn-danger" aria-label={`Hapus alat ${a.nama || i + 1}`} onClick={() => setAlat(alat.filter((_, j) => j !== i))}>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-              </button>
+        {lihat('detail') && <>
+        <div className="kotak-tiga">
+          <Kotak kunci="harian-tenaga" judul="1. Tenaga kerja" ikon={Users} kanan={<span className="badge num">{totalOrang} orang</span>}>
+            <div className="grid gap-2 grid-cols-2">
+              {f.tenaga.map((t) => <Stepper key={t.jenis} id={`hr-t-${t.jenis}`} label={t.jenis === 'logistik' ? 'Logistik' : LABEL_TENAGA_HARIAN[t.jenis]} nilai={t.jumlah} onUbah={(n) => ubahTenaga(t.jenis, n)} />)}
             </div>
-          ))}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-sm" onClick={() => setAlat([...alat, { nama: '', jumlah: '1' }])}>Tambah alat</button>
+          </Kotak>
+
+          <Kotak kunci="harian-bahan" judul="2. Bahan diterima" ikon={Package}>
+            <p className="form-ket">Dari catatan Logistik di tanggal ini.</p>
+            {masuk.length || material.length ? (
+              <ul className="daftar-tipis">
+                {masuk.map((m) => <li key={m.id}><span>{m.nama}{m.nomor_bpb && <span className="sel-ket block">BPB {m.nomor_bpb}</span>}</span><strong className="num">{Number(m.volume).toLocaleString('id-ID')} {satuanTampil(m.satuan)}</strong></li>)}
+                {material.map((m, i) => <li key={`m${i}`}><span>{m.nama}<span className="sel-ket block">dicatat di laporan</span></span><strong className="num">{teksIsian(num(m.volume))} {satuanTampil(m.satuan)}</strong></li>)}
+              </ul>
+            ) : <p className="text-sm">Belum ada bahan masuk.</p>}
+            <Link to={`/proyek/${proyekId}/logistik`} className="btn btn-sm">Catat bahan masuk di Logistik</Link>
+          </Kotak>
+
+          <Kotak kunci="harian-alat" judul="3. Peralatan" ikon={Wrench} kanan={<button type="button" className="btn btn-sm" aria-label="Tambah alat" onClick={() => setAlat([...alat, { nama: '', jumlah: '1' }])}>+ Alat</button>}>
+            {alat.length > 0 && <div className="baris-alat sel-ket" aria-hidden="true"><span>Nama alat</span><span>Jumlah</span></div>}
+            {alat.map((a, i) => (
+              <div key={i} className="baris-alat">
+                <input id={`hr-a-${i}`} className="input" aria-label="Nama alat" value={a.nama} onChange={(e) => setAlat(alat.map((x, j) => (j === i ? { ...x, nama: e.target.value } : x)))} />
+                <input id={`hr-aj-${i}`} className="input num" aria-label="Jumlah alat" inputMode="numeric" value={a.jumlah} onChange={(e) => setAlat(alat.map((x, j) => (j === i ? { ...x, jumlah: e.target.value.replace(/\D/g, '') } : x)))} />
+                <button type="button" className="btn btn-icon btn-sm btn-ghost btn-danger" aria-label={`Hapus alat ${a.nama || i + 1}`} onClick={() => setAlat(alat.filter((_, j) => j !== i))}><X aria-hidden="true" size={14} strokeWidth={1.75} /></button>
+              </div>
+            ))}
+            {!alat.length && <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum ada alat.</p>}
             {sebelum && data.alat.some((x) => x.laporan_id === sebelum.id) && (
               <button type="button" className="btn btn-sm btn-ghost" aria-label="Isi alat dari laporan sebelumnya" onClick={() => setAlat(alatDari(data, sebelum.id))}>Isi dari kemarin</button>
             )}
-          </div>
-        </GrupForm>
-      </div>
+          </Kotak>
+        </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
-        <GrupForm judul="4. Jam kerja & cuaca" kegunaan="mencatat jam kerja, cuaca pagi–malam, dan apakah hari ini bisa dipakai bekerja penuh.">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div><label className="label" htmlFor="hr-jam-siang">Jam kerja siang</label>
-              <input id="hr-jam-siang" className="input" maxLength={40} value={f.jam_kerja_siang} onChange={(e) => setF({ jam_kerja_siang: e.target.value })} /></div>
-            <div><label className="label" htmlFor="hr-jam-malam">Jam kerja malam</label>
-              <input id="hr-jam-malam" className="input" maxLength={40} placeholder="Opsional / lembur" value={f.jam_kerja_malam} onChange={(e) => setF({ jam_kerja_malam: e.target.value })} /></div>
-          </div>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Pilihan cepat cuaca">
-            {PRESET.map(([t, c]) => <button key={t} type="button" className="btn btn-sm" onClick={() => setF(c)}>{t}</button>)}
-          </div>
-          <div className="grid gap-2 grid-cols-2 sm:grid-cols-4 lg:grid-cols-2">
-            {WAKTU.map(([k, l]) => (
-              <div key={k}>
-                <label className="label" htmlFor={`hr-${k}`}>Cuaca {l.toLowerCase()}</label>
-                <select id={`hr-${k}`} className="input" value={f[k] ?? ''} onChange={(e) => setF({ [k]: (e.target.value || null) as Cuaca | null })}>
-                  <option value="">—</option>
-                  {CUACA.map((c) => <option key={c} value={c}>{LABEL_CUACA[c]}</option>)}
-                </select>
-              </div>
-            ))}
-          </div>
-          <div>
-            <label className="label" htmlFor="hr-status">Status hari kerja</label>
-            <select id="hr-status" className="input" value={status} onChange={(e) => setIsi((x) => ({ ...x, status: e.target.value as Isi['status'] }))}>
-              <option value="penuh">Hari sepenuhnya dapat dipergunakan untuk bekerja</option>
-              <option value="sebagian">Hari sebagian tidak dapat dipergunakan (ada hambatan)</option>
-            </select>
-          </div>
-          {status === 'sebagian' && (
-            <div><label className="label" htmlFor="hr-kendala">Alasan hambatan</label>
-              <input id="hr-kendala" className="input" placeholder="Misal: hujan lebat pukul 14.00–16.00" value={f.kendala} onChange={(e) => setF({ kendala: e.target.value })} /></div>
-          )}
-        </GrupForm>
+        <div className="grid gap-3 grid-cols-[minmax(0,1fr)] lg:grid-cols-2">
+          <Kotak kunci="harian-cuaca" judul="4. Jam kerja dan cuaca" ikon={Clock}>
+            <div className="grid gap-2 grid-cols-2">
+              <div><label className="label" htmlFor="hr-jam-siang">Jam kerja siang</label>
+                <input id="hr-jam-siang" className="input" maxLength={40} value={f.jam_kerja_siang} onChange={(e) => setF({ jam_kerja_siang: e.target.value })} /></div>
+              <div><label className="label" htmlFor="hr-jam-malam">Jam kerja malam</label>
+                <input id="hr-jam-malam" className="input" maxLength={40} placeholder="Opsional" value={f.jam_kerja_malam} onChange={(e) => setF({ jam_kerja_malam: e.target.value })} /></div>
+            </div>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Pilihan cepat cuaca">
+              {PRESET.map(([t, c]) => <button key={t} type="button" className="btn btn-sm" onClick={() => setF(c)}>{t}</button>)}
+            </div>
+            <div className="cuaca-empat">
+              {WAKTU.map(([k, l]) => (
+                <div key={k} className="min-w-0">
+                  <label className="label" htmlFor={`hr-${k}`}>{l}</label>
+                  <select id={`hr-${k}`} aria-label={`Cuaca ${l.toLowerCase()}`} className="input" value={f[k] ?? ''} onChange={(e) => setF({ [k]: (e.target.value || null) as Cuaca | null })}>
+                    <option value="">–</option>
+                    {CUACA.map((c) => <option key={c} value={c}>{LABEL_CUACA[c]}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <div>
+              <label className="label" htmlFor="hr-status">Status hari kerja</label>
+              <select id="hr-status" className="input" value={status} onChange={(e) => setIsi((x) => ({ ...x, status: e.target.value as Isi['status'] }))}>
+                <option value="penuh">Hari sepenuhnya dapat dipergunakan</option>
+                <option value="sebagian">Sebagian tidak dapat dipergunakan (ada hambatan)</option>
+              </select>
+            </div>
+            {status === 'sebagian' && (
+              <div><label className="label" htmlFor="hr-kendala">Alasan hambatan</label>
+                <input id="hr-kendala" className="input" placeholder="Misal: hujan lebat pukul 14.00–16.00" value={f.kendala} onChange={(e) => setF({ kendala: e.target.value })} /></div>
+            )}
+          </Kotak>
 
-        <GrupForm judul="5. Instruksi pengawas & catatan lapangan" kegunaan="menulis instruksi konsultan pengawas/direksi dan rencana kerja besok untuk laporan.">
-          <div>
-            <label className="label" htmlFor="hr-catatan">Instruksi pengawas / direksi</label>
-            <textarea id="hr-catatan" className="input" rows={3} value={f.catatan} onChange={(e) => setF({ catatan: e.target.value })}
-              placeholder="Contoh: pastikan pemasangan sesuai shop drawing dan gunakan APD lengkap." />
-            <div className="flex flex-wrap gap-1 mt-1">{CHIP_INSTRUKSI.map(([t, k]) => <Chip key={t} teks={t} onClick={() => setF({ catatan: tambahKalimat(f.catatan, k) })} />)}</div>
-          </div>
-          <div>
-            <label className="label" htmlFor="hr-besok">Rencana kerja besok</label>
-            <input id="hr-besok" className="input" maxLength={1000} value={f.rencana_besok} onChange={(e) => setF({ rencana_besok: e.target.value })}
-              placeholder="Contoh: lanjut pemasangan rangka dan pengecatan dasar" />
-            <div className="flex flex-wrap gap-1 mt-1">{CHIP_BESOK.map(([t, k]) => <Chip key={t} teks={t} onClick={() => setF({ rencana_besok: tambahKalimat(f.rencana_besok, k) })} />)}</div>
-          </div>
-        </GrupForm>
+          <Kotak kunci="harian-instruksi" judul="5. Instruksi dan rencana besok" ikon={ClipboardPen}>
+            <div>
+              <label className="label" htmlFor="hr-catatan">Instruksi pengawas / direksi</label>
+              <textarea id="hr-catatan" className="input" rows={2} style={{ minHeight: 60 }} value={f.catatan} onChange={(e) => setF({ catatan: e.target.value })}
+                placeholder="Contoh: pastikan pemasangan sesuai gambar" />
+              <div className="flex flex-wrap gap-1 mt-1">{CHIP_INSTRUKSI.map(([t, k]) => <Chip key={t} teks={t} onClick={() => setF({ catatan: tambahKalimat(f.catatan, k) })} />)}</div>
+            </div>
+            <div>
+              <label className="label" htmlFor="hr-besok">Rencana kerja besok</label>
+              <input id="hr-besok" className="input" maxLength={1000} value={f.rencana_besok} onChange={(e) => setF({ rencana_besok: e.target.value })}
+                placeholder="Contoh: lanjut pasang keramik" />
+              <div className="flex flex-wrap gap-1 mt-1">{CHIP_BESOK.map(([t, k]) => <Chip key={t} teks={t} onClick={() => setF({ rencana_besok: tambahKalimat(f.rencana_besok, k) })} />)}</div>
+            </div>
+          </Kotak>
+        </div>
+        </>}
       </div>
-      </>}
+      {hp && targetHari}
 
       {lihat('progres') && (
-        <GrupForm judul="Realisasi volume pekerjaan hari ini" kegunaan="mengisi volume terpasang hari ini per item RAB (atau persen dari volume kontrak); progres dan kurva S dihitung dari sini.">
-          <RealisasiVolume rows={rows} menu={menuUrut} vol={vol} volumeAngka={vNum} onVolume={setVol} terakhir={terakhir} hp={hp} />
-        </GrupForm>
+        <section className={hp ? 'space-y-3' : 'card space-y-3'} aria-labelledby="hr-realisasi">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 id="hr-realisasi" className="font-semibold mr-auto">Realisasi volume pekerjaan hari ini</h3>
+            {!hp && <span className="text-sm num">Hari ini <strong>{formatPersen(bobotHariIni)}</strong> · Total <strong>{formatPersen(bobotTotal)}</strong></span>}
+          </div>
+          <RealisasiVolume rows={rows} menu={menuUrut} vol={vol} volumeAngka={vNum} onVolume={setVol} terakhir={terakhir} target={targetPer} hp={hp} />
+        </section>
       )}
 
       {lihat('foto') && (
         <div ref={bagianFoto}>
         <GrupForm judul="Dokumentasi foto" kegunaan="menambah foto untuk tanggal ini; foto dicetak di lembar dokumentasi laporan.">
-          <FotoTanggal proyekId={proyekId} tanggal={f.tanggal} pengunggah={pengunggah} tanggalLaporan={tanggalLaporan} item={itemFoto} />
+          <FotoTanggal proyekId={proyekId} tanggal={f.tanggal} pengunggah={pengunggah} tanggalLaporan={tanggalLaporan} item={itemFoto} cap={namaPengawas === undefined ? undefined : { sekolah: namaProyek, pengawas: namaPengawas }} />
         </GrupForm>
         </div>
       )}

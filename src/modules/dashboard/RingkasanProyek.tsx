@@ -13,6 +13,9 @@ import { tahapRab, tanpaVolume } from '../ahsp-rab/status-rab-core'
 import { ambilCco } from '../cco/api-cco'
 import { ambilPajak, ambilTransaksi } from '../keuangan/api-keuangan'
 import { ambilPengawasan } from '../pengawasan/api-pengawasan'
+import { rabBelumDikunci } from '../pengawasan/RabBelumDikunci'
+import { hitungTarget } from '../pengawasan/target-core'
+import { volumeResmi } from '../pengawasan/volume-minggu-core'
 import { formatPersen, hariIniIso, ringkasProgres, volumeKontrak } from '../pengawasan/ringkas'
 import { arusKas, peringatanProyek, progresPerMenu, statusDokumen } from './dashboard-core'
 import { tanggalSelesai } from '../proyek/proyek-core'
@@ -22,7 +25,10 @@ async function ambilRingkasan(p: Proyek) {
     ambilRab(p.id), ambilPengawasan(p.id), ambilTransaksi(p.id), ambilPajak(p.id), ambilCco(p.id),
     ambilSemua<{ tahap: string; diambil_pada: string | null }>((a, z) => supabase.from('foto').select('tahap, diambil_pada').eq('proyek_id', p.id).order('id').range(a, z)),
   ])
-  const ring = ringkasProgres(rab, pg, p, hariIniIso(), volumeKontrak(cco.cco, cco.item))
+  const belumDikunci = rabBelumDikunci({ statusRab: p.status_rab, harian: pg.harian.length, mc0: !!pg.mc0, cco: cco.cco.length })
+  const hitungan = ringkasProgres(rab, pg, p, hariIniIso(), volumeKontrak(cco.cco, cco.item))
+  // Rencana RAB draf masih bisa berubah dan laporannya belum bisa diisi: jangan dihitung terlambat
+  const ring = belumDikunci ? { ...hitungan, mingguSekarang: 0, rencanaSekarang: 0, deviasi: 0 } : hitungan
   const dok = statusDokumen({
     statusRab: p.status_rab, adaJadwal: pg.jadwal.length > 0, adaMc0: !!pg.mc0, jumlahHarian: pg.harian.length,
     adaDanaMasuk: transaksi.some((t) => t.jenis === 'masuk'), fotoTahap: [...new Set(foto.map((f) => f.tahap))],
@@ -31,12 +37,13 @@ async function ambilRingkasan(p: Proyek) {
   const hariIni = hariIniIso()
   const peringatan = [...(tahapRab(p) === 'dicek' ? ['RAB menunggu dicek'] : []), ...peringatanProyek({
     hariIni, mulai: p.tanggal_mulai, selesai: p.tanggal_mulai && p.durasi_hari ? tanggalSelesai(p.tanggal_mulai, p.durasi_hari) : null,
-    deviasi: ring.deviasi, progres: ring.progresFisik,
+    deviasi: ring.deviasi, progres: ring.progresFisik, belumDikunci,
     harianTerakhir: pg.harian.map((h) => h.tanggal).filter((t) => t <= hariIni).sort().pop() ?? null,
     fotoTerakhir: foto.map((f) => String(f.diambil_pada ?? '').slice(0, 10)).filter((t) => t && t <= hariIni).sort().pop() ?? null,
   })]
   const isiRab = { jumlahItem: rab.item.length, tanpaAnalisa: daftarTanpaAnalisa(rab.menu, rab.item).length, tanpaVolume: tanpaVolume(rab.item) }
-  return { ring, dok, rab: isiRab, kas: arusKas(transaksi, pajak), peringatan, perMenu: progresPerMenu(rab.menu, ring.item), tanggalHarian: pg.harian.map((h) => h.tanggal) }
+  const target = belumDikunci ? null : hitungTarget({ item: ring.item, jadwal: pg.jadwal, volume: volumeResmi(pg), mulai: p.tanggal_mulai, tanggal: hariIni })
+  return { ring, belumDikunci, target, hariIni, menu: [...rab.menu].sort((a, b) => a.urutan - b.urutan).map((m) => ({ id: m.id, nama: m.nama })), dok, rab: isiRab, kas: arusKas(transaksi, pajak), peringatan, perMenu: progresPerMenu(rab.menu, ring.item), tanggalHarian: pg.harian.map((h) => h.tanggal) }
 }
 
 /** Satu ringkasan = belasan permintaan; dibatasi supaya halaman depan dengan puluhan sekolah tidak menyumbat koneksi HP. */

@@ -8,10 +8,13 @@ import type { Proyek } from '../../lib/db-types'
 import { formatRupiah, formatTanggal, formatTanggalPendek } from '../../lib/format'
 import { useRingkasanProyek } from '../dashboard/RingkasanProyek'
 import { LABEL_CUACA, usePengawasan } from '../pengawasan/api-pengawasan'
+import { ItemTertinggal } from '../pengawasan/ItemTertinggal'
+import { PengingatSore } from '../pengawasan/PengingatSore'
 import { KurvaS } from '../pengawasan/KurvaS'
 import { GrafikBatang } from '../../lib/GrafikBatang'
 import { tahapRab } from '../ahsp-rab/status-rab-core'
 import { DashboardAdmin } from '../dashboard/DashboardAdmin'
+import { KartuLipat } from '../../layout/KartuLipat'
 import { useIntip } from '../../layout/intip'
 import { formatPersen } from '../pengawasan/ringkas'
 import { bisa } from '../tim/akses-core'
@@ -46,14 +49,9 @@ function Riwayat({ proyekId, boleh }: { proyekId: string; boleh: boolean }) {
   const urut = [...(q.data?.harian ?? [])].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 5)
   const tenaga = (id: string) => (q.data?.tenaga ?? []).filter((t) => t.laporan_id === id).reduce((s, t) => s + t.jumlah, 0)
   return (
-    <div className="card space-y-3">
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="mr-auto">
-          <h2 className="font-semibold">Riwayat laporan harian</h2>
-          <Ket>Lima laporan terakhir; buka Harian di menu bawah untuk semua laporan</Ket>
-        </div>
-        {boleh && <Link to={`/proyek/${proyekId}/harian?isi=hari-ini`} className="btn btn-primary">Laporan baru</Link>}
-      </div>
+    <KartuLipat kunci="dasbor-riwayat" judul="Riwayat laporan harian" sebut="Riwayat laporan harian" kelasIsi="space-y-3"
+      kanan={boleh && <Link to={`/proyek/${proyekId}/harian?isi=hari-ini`} className="btn btn-primary ml-auto">Laporan baru</Link>}>
+      <Ket>Lima laporan terakhir; buka Harian di menu bawah untuk semua laporan</Ket>
       {q.isError && !q.data ? <GalatMuat teks="Laporan harian tidak bisa dimuat." /> : !q.data ? <Kerangka /> : urut.length === 0 ? <Ket>Belum ada laporan harian.</Ket> : (
         <div className="overflow-x-auto">
           <table className="tabel w-full text-sm">
@@ -71,7 +69,7 @@ function Riwayat({ proyekId, boleh }: { proyekId: string; boleh: boolean }) {
           </table>
         </div>
       )}
-    </div>
+    </KartuLipat>
   )
 }
 
@@ -113,6 +111,8 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
         </div>
       )}
 
+      {jabatan.includes('pengawas') && q.data && pg.data && <PengingatSore proyek={proyek} belumDikunci={q.data.belumDikunci} progres={q.data.ring.progresFisik} tanggalLaporan={harian.map((h) => h.tanggal)} />}
+
       {pengguna?.team_leader && <KendaliProyek proyek={proyek} />}
 
       <LangkahMulai langkah={langkah} />
@@ -120,6 +120,7 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
       {gagal ? <GalatMuat teks="Ringkasan proyek tidak bisa dimuat." /> : belumAda ? (!penyusun &&
         <p className="list-row text-sm" role="status">RAB belum disusun. Progres dan kurva S tampil setelah perencana mengisi RAB.</p>
       ) : <>
+      {q.data?.target && <ItemTertinggal proyekId={proyek.id} target={q.data.target} tanggal={q.data.hariIni} menu={q.data.menu} />}
       <div className="grid gap-3 sm:gap-4 grid-cols-2 xl:grid-cols-4">
         <KartuAngka judul="Progres rencana" Ikon={CalendarClock}>
           {!r ? <Kerangka /> : <>
@@ -152,19 +153,13 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="card space-y-2 lg:col-span-2">
-          <div className="flex flex-wrap items-start gap-2">
-            <div className="mr-auto">
-              <h2 className="font-semibold text-lg">Grafik Kurva-S (Rencana vs Realisasi)</h2>
-              <Ket>Akumulasi bobot pekerjaan (%) per minggu pelaksanaan proyek</Ket>
-            </div>
-            <Link to={`/proyek/${proyek.id}/jadwal`} className="btn btn-sm">Buka kurva S</Link>
-          </div>
+        <KartuLipat kunci="dasbor-kurva" className="lg:col-span-2" kelasJudul="font-semibold text-lg" judul="Grafik Kurva-S (Rencana vs Realisasi)" sebut="Grafik Kurva-S"
+          kanan={<Link to={`/proyek/${proyek.id}/jadwal`} className="btn btn-sm ml-auto">Buka kurva S</Link>}>
+          <Ket>Akumulasi bobot pekerjaan (%) per minggu pelaksanaan proyek</Ket>
           {!r ? <Kerangka /> : r.rencana.length === 0 ? <Ket>Jadwal rencana belum diisi.</Ket>
             : <KurvaS rencana={r.rencana} realisasi={r.realisasi} mingguSekarang={r.mingguSekarang} />}
-        </div>
-        <div className="card space-y-3">
-          <h2 className="font-semibold text-lg">Keuangan proyek</h2>
+        </KartuLipat>
+        <KartuLipat kunci="dasbor-keuangan" kelasJudul="font-semibold text-lg" kelasIsi="space-y-3" judul="Keuangan proyek" sebut="Keuangan proyek">
           {!q.data ? <Kerangka /> : <>
             <dl className="space-y-1.5 text-sm">
               {([['Nilai kontrak', Number(proyek.nilai_bantuan)], ['Dana masuk', q.data.kas.masuk], ['Dana keluar', q.data.kas.keluar]] as const).map(([l, v]) => (
@@ -185,15 +180,14 @@ function Dashboard({ proyek }: { proyek: Proyek }) {
               </div>
             )}
           </>}
-        </div>
+        </KartuLipat>
       </div>
 
       {(q.data?.perMenu?.length ?? 0) > 1 && (
-        <div className="card space-y-2">
-          <h2 className="font-semibold text-lg">Progres per bangunan</h2>
+        <KartuLipat kunci="dasbor-bangunan" kelasJudul="font-semibold text-lg" judul="Progres per bangunan" sebut="Progres per bangunan">
           <GrafikBatang judul="Progres per bangunan" maks={100} kategori={q.data!.perMenu.map((m) => m.nama)} format={formatPersen}
             seri={[{ nama: 'Realisasi', nilai: q.data!.perMenu.map((m) => m.progres), warna: 'banding' }]} />
-        </div>
+        </KartuLipat>
       )}
       </>}
 

@@ -4,6 +4,7 @@ import { ambilSemua } from '../../lib/ambil-semua'
 import { pesanServer } from '../../lib/pesan-server'
 import { supabase } from '../../lib/supabase'
 import type { JenisTenagaHarian } from './progres-core'
+import type { VolumeMinggu } from './volume-minggu-core'
 
 const cek = <T>(r: { data: T | null; error: { message: string } | null }): T => {
   if (r.error) throw new Error(r.error.message)
@@ -71,6 +72,8 @@ export interface DataPengawasan {
   alat: HarianAlat[]
   material: HarianMaterial[]
   kegiatan: HarianKegiatan[]
+  /** Total volume mingguan yang disimpan terpisah; dibaca lewat volumeResmi. */
+  mingguan?: VolumeMinggu[]
   jadwal: JadwalItem[]
   /** Revisi jadwal yang diajukan pengawas (kosong bila belum ada). */
   revisi?: JadwalRevisi[]
@@ -81,13 +84,13 @@ export interface DataPengawasan {
 /** Urutan baca berhalaman harus unik (kunci primer), kalau tidak baris bisa dobel/hilang antar halaman. */
 export const URUT_PENGAWASAN: Record<string, string[]> = {
   laporan_harian: ['tanggal', 'id'], harian_tenaga: ['laporan_id', 'jenis'], harian_alat: ['id'], harian_material: ['id'],
-  harian_kegiatan: ['laporan_id', 'rab_item_id'], jadwal_item: ['rab_item_id'], jadwal_revisi: ['nomor'], mc0_item: ['rab_item_id'],
+  harian_kegiatan: ['laporan_id', 'rab_item_id'], volume_minggu: ['rab_item_id', 'mulai'], jadwal_item: ['rab_item_id'], jadwal_revisi: ['nomor'], mc0_item: ['rab_item_id'],
 }
 const semua = <T>(tabel: string, proyekId: string) =>
   ambilSemua<T>((a, z) => URUT_PENGAWASAN[tabel].reduce((q, k) => q.order(k), supabase.from(tabel).select('*').eq('proyek_id', proyekId)).range(a, z))
 
 export async function ambilPengawasan(proyekId: string): Promise<DataPengawasan> {
-  const [harian, tenaga, alat, material, kegiatan, jadwal, mc0, mc0Item, revisi] = await Promise.all([
+  const [harian, tenaga, alat, material, kegiatan, jadwal, mc0, mc0Item, revisi, mingguan] = await Promise.all([
     semua<LaporanHarian>('laporan_harian', proyekId),
     semua<HarianTenaga>('harian_tenaga', proyekId),
     semua<HarianAlat>('harian_alat', proyekId),
@@ -97,8 +100,9 @@ export async function ambilPengawasan(proyekId: string): Promise<DataPengawasan>
     supabase.from('mc0').select('*').eq('proyek_id', proyekId).maybeSingle(),
     semua<Mc0Item>('mc0_item', proyekId),
     semua<JadwalRevisi>('jadwal_revisi', proyekId),
+    semua<VolumeMinggu>('volume_minggu', proyekId),
   ])
-  return { harian, tenaga, alat, material, kegiatan, jadwal, revisi, mc0: cek(mc0) as Mc0 | null, mc0Item }
+  return { harian, tenaga, alat, material, kegiatan, mingguan, jadwal, revisi, mc0: cek(mc0) as Mc0 | null, mc0Item }
 }
 
 export const usePengawasan = (proyekId: string) =>
@@ -125,6 +129,7 @@ export interface HarianKirim {
 
 // ---------- Antre offline: laporan yang gagal terkirim karena sinyal disimpan lalu dikirim ulang ----------
 const KUNCI_ANTREAN = 'rs-antrean-harian'
+const KUNCI_MINGGU = 'rs-antrean-minggu'
 const KUNCI_GAGAL = 'rs-antrean-harian-gagal'
 
 function baca<T>(kunci: string): T[] {
@@ -135,6 +140,9 @@ function baca<T>(kunci: string): T[] {
   }
 }
 export const bacaAntreanHarian = () => baca<HarianKirim>(KUNCI_ANTREAN)
+/** Total mingguan satu proyek dan minggu; volume null = hapus totalnya. */
+export interface MingguKirim { proyek_id: string; mulai: string; isi: { rab_item_id: string; tanggal: string; volume: string | null; dibagi: boolean }[] }
+export const bacaAntreanMinggu = () => baca<MingguKirim>(KUNCI_MINGGU)
 /** Laporan yang ditolak database (mis. tanggal bentrok); disimpan supaya bisa dilihat, tidak dibuang diam-diam. */
 export const bacaGagalHarian = () => baca<{ laporan: HarianKirim; pesan: string }>(KUNCI_GAGAL)
 function tulis(kunci: string, isi: unknown[]) {
@@ -150,8 +158,8 @@ const gangguanJaringan = (e: unknown) =>
 /** Hanya galat data (kelas 22/23: nilai salah, bentrok) yang pasti tidak akan berhasil bila dikirim ulang. */
 const galatData = (e: unknown) => e instanceof GalatKirim && /^2[23]/.test(e.kode ?? '')
 
-async function kirim(p: HarianKirim) {
-  const r = await supabase.rpc('simpan_harian', { p })
+async function kirim(p: HarianKirim | MingguKirim) {
+  const r = await supabase.rpc('isi' in p ? 'simpan_volume_minggu' : 'simpan_harian', { p })
   // Status 0 = permintaan tidak pernah sampai (sinyal lemah), walau perangkat merasa online
   if (r.error && r.status === 0) throw new TypeError(r.error.message)
   if (r.error) throw new GalatKirim(r.error.message, (r.error as { code?: string }).code)
@@ -169,6 +177,24 @@ export async function simpanHarian(p: HarianKirim): Promise<'terkirim' | 'antre'
   } catch (e) {
     if (!gangguanJaringan(e)) throw e
     tulis(KUNCI_ANTREAN, [...bacaAntreanHarian().filter((x) => x.id !== p.id && !(x.proyek_id === p.proyek_id && x.tanggal === p.tanggal)), p])
+    return 'antre'
+  }
+}
+
+const mingguSama = (a: MingguKirim, b: MingguKirim) => a.proyek_id === b.proyek_id && a.mulai === b.mulai
+
+/** Kirim total mingguan; tanpa sinyal masuk antrean, digabung per item dengan isian minggu yang sama yang belum terkirim. */
+export async function simpanVolumeMinggu(p: MingguKirim): Promise<'terkirim' | 'antre'> {
+  const lama = bacaAntreanMinggu().find((x) => mingguSama(x, p))
+  const gabung = lama ? { ...p, isi: [...lama.isi.filter((x) => !p.isi.some((y) => y.rab_item_id === x.rab_item_id)), ...p.isi] } : p
+  const lain = () => bacaAntreanMinggu().filter((x) => !mingguSama(x, p))
+  try {
+    await kirim(gabung)
+    if (lama) tulis(KUNCI_MINGGU, lain())
+    return 'terkirim'
+  } catch (e) {
+    if (!gangguanJaringan(e)) throw e
+    tulis(KUNCI_MINGGU, [...lain(), gabung])
     return 'antre'
   }
 }
@@ -191,6 +217,16 @@ export function kirimAntreanHarian(): Promise<number> {
           tulis(KUNCI_ANTREAN, bacaAntreanHarian().filter((x) => x.id !== p.id))
         }
         // galat lain (sinyal, sesi kedaluwarsa, server sibuk): tetap di antrean untuk dicoba lagi
+      }
+    }
+    // Total mingguan menyusul setelah laporan hariannya
+    for (const p of bacaAntreanHarian().length ? [] : bacaAntreanMinggu()) {
+      const buang = () => tulis(KUNCI_MINGGU, bacaAntreanMinggu().filter((x) => JSON.stringify(x) !== JSON.stringify(p)))
+      try { await kirim(p); n++; buang() } catch (e) {
+        if (!galatData(e)) continue
+        const laporan = { id: `minggu-${p.proyek_id}-${p.mulai}`, proyek_id: p.proyek_id, tanggal: p.mulai } as HarianKirim
+        tulis(KUNCI_GAGAL, [...bacaGagalHarian().filter((x) => x.laporan.id !== laporan.id), { laporan, pesan: `volume mingguan, ${(e as Error).message}` }])
+        buang()
       }
     }
     return n

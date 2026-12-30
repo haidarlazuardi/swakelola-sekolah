@@ -3,6 +3,7 @@ import { hitungRab } from '../ahsp-rab/ahsp-core'
 import type { DataRab } from '../ahsp-rab/api-rab'
 import { keBarisRab } from '../ahsp-rab/rab-data'
 import type { DataPengawasan } from './api-pengawasan'
+import { volumeResmi } from './volume-minggu-core'
 import type { RabItem, StatusCcoDok } from '../../lib/db-types'
 import { bobotDariJumlah, jumlahMinggu, kurvaRealisasi, kurvaRencana, mingguKe, progresItem } from './progres-core'
 
@@ -49,7 +50,7 @@ export const volumeItem = (i: Pick<RabItem, 'id' | 'volume' | 'cco_item_id'>, ko
 
 export function ringkasProgres(
   rab: Pick<DataRab, 'item' | 'itemCco' | 'komponen'>,
-  pg: Pick<DataPengawasan, 'harian' | 'kegiatan' | 'jadwal'>,
+  pg: Pick<DataPengawasan, 'harian' | 'kegiatan' | 'mingguan' | 'jadwal'>,
   proyek: { tanggal_mulai: string | null; durasi_hari: number | null },
   hariIni: string,
   /** Volume kontrak per item setelah CCO disetujui (lihat volumeKontrak); kosong = volume RAB. */
@@ -68,12 +69,8 @@ export function ringkasProgres(
   const total = [...jumlahPer.values()].reduce<bigint>((s, j) => s + (j ?? 0n), 0n)
   const mulai = proyek.tanggal_mulai
   // Hanya laporan sampai tanggal acuan, supaya cetakan periode lalu tidak memakai progres hari ini
-  const tanggalLap = new Map(pg.harian.filter((h) => h.tanggal <= hariIni).map((h) => [h.id, h.tanggal]))
   const nMinggu = jumlahMinggu(proyek.durasi_hari ?? 120)
-  const keg = pg.kegiatan.filter((k) => tanggalLap.has(k.laporan_id)).map((k) => ({
-    rab_item_id: k.rab_item_id, volume: num(k.volume),
-    minggu: mulai ? mingguKe(mulai, tanggalLap.get(k.laporan_id) ?? mulai) : 1,
-  }))
+  const keg = volumeResmi(pg, hariIni).map((k) => ({ rab_item_id: k.rab_item_id, volume: k.volume, minggu: mulai ? mingguKe(mulai, k.tanggal) : 1 }))
   const jadwal = new Map(pg.jadwal.map((j) => [j.rab_item_id, j]))
   const item: ItemProgres[] = baris.map((b) => {
     const vol = volPer.get(b.id)!

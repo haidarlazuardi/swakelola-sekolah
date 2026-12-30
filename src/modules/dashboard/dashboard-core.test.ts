@@ -1,3 +1,4 @@
+import { peringatanProyek } from './dashboard-core'
 import { arusKas, statusDokumen } from './dashboard-core'
 
 test('realisasi dokumen menghitung persentase dokumen kunci yang sudah ada', () => {
@@ -56,4 +57,9 @@ test('perlu perhatian admin: dana masuk belum ada, pajak belum disetor, pengelua
   expect(perhatianAdmin({ transaksi: [T('2026-08-01', 'keluar', 50, 'bahan', '')], pajak: [{ nominal: 1, disetor_pada: null }, { nominal: 1, disetor_pada: '2026-08-10' }] }))
     .toEqual(['Dana masuk belum tercatat', 'Saldo kas minus', '1 pajak belum disetor', '1 pengeluaran tanpa nomor bukti'])
   expect(perhatianAdmin({ transaksi: [T('2026-08-01', 'masuk', 100)], pajak: [] })).toEqual([])
+})
+
+test('RAB belum dikunci: satu tanda saja, tidak disebut terlambat', () => {
+  expect(peringatanProyek({ hariIni: '2026-12-30', mulai: '2026-11-02', selesai: '2027-01-30', deviasi: -72, progres: 0, harianTerakhir: null, fotoTerakhir: null, belumDikunci: true }))
+    .toEqual(['RAB belum dikunci, laporan belum bisa diisi'])
 })

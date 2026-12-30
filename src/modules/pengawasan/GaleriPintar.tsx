@@ -1,5 +1,6 @@
 // Smart Gallery ala RumpakaSupervisor: panel samping berisi grup (minggu proyek, grup sendiri) dan tujuan kirim; foto
 // bisa dipilih banyak atau diseret ke laporan harian, laporan mingguan, grup, atau backup volume.
+import { KartuLipat } from '../../layout/KartuLipat'
 import { arahkan, lengkapDulu } from '../../layout/arahkan'
 import { useState, type DragEvent, type ReactNode } from 'react'
 import { simpanCco } from '../cco/api-cco'
@@ -100,18 +101,16 @@ export function GaleriPintar(p: {
     )
   }
   const kelompok = (judul: string, sub: string | null, xs: Foto[], kunci: string) => (
-    <section key={kunci} className="card space-y-2" aria-label={judul}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold mr-auto">{judul} <span className="badge num">{xs.length} foto</span>{sub && <span className="ml-2 text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>{sub}</span>}</h2>
-        {p.boleh && xs.length > 0 && (
+    <KartuLipat key={kunci} kunci={`galeri-${p.proyekId}-${kunci}`} judul={<>{judul} <span className="badge num">{xs.length} foto</span></>} sebut={judul}
+      kanan={sub && <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{sub}</span>}
+      alat={p.boleh && xs.length > 0 && (
           <button type="button" className="btn btn-sm btn-ghost" aria-label={`Pilih semua foto ${judul}`} onClick={() => alih(xs.map((f) => f.id), !xs.every((f) => pilih.has(f.id)))}>
             {xs.every((f) => pilih.has(f.id)) ? 'Lepas semua' : 'Pilih semua'}
           </button>
-        )}
-      </div>
+        )}>
       {xs.length ? <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">{xs.map(ubin)}</ul>
         : <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{kunci === 'belum' ? 'Semua foto sudah dipakai di laporan.' : 'Belum ada foto. Seret foto ke grup ini di panel samping.'}</p>}
-    </section>
+    </KartuLipat>
   )
 
   const grupTampil = p.grup.grup.filter((g) => !fokus || (fokus.jenis === 'grup' && fokus.id === g.id))

@@ -121,8 +121,7 @@ test('pengawas hanya melihat menunya; intip menampilkan menu peran lain bertanda
 test('tombol + pengawas membuka form harian hari ini', async () => {
   sesi.tl = false
   tampil('/proyek/p1/rab')
-  await userEvent.click(screen.getByRole('button', { name: 'Aksi cepat' }))
-  await userEvent.click(screen.getByRole('link', { name: 'Isi harian hari ini' }))
+  await userEvent.click(screen.getByRole('link', { name: 'Isi laporan hari ini' }))
   expect(screen.getByLabelText('lokasi')).toHaveTextContent('/proyek/p1/harian?isi=hari-ini')
 })
 

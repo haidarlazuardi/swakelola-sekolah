@@ -1,4 +1,5 @@
 // Laporan harian ala RumpakaSupervisor: daftar minggu (mode Mingguan) dan kelengkapan isian per hari.
+import { hariKerja, liburNasional } from '../../lib/libur-nasional'
 import { jumlahMinggu, mingguKe, rentangMinggu } from './progres-core'
 
 export interface MingguHarian { minggu: number; mulai: string; selesai: string; hari: number; rencana: number; realisasi: number | null; deviasi: number | null; status: 'selesai' | 'berjalan' | 'akan' }
@@ -30,13 +31,13 @@ export function kelengkapanHarian(o: { tenaga: number; kegiatan: number; cuaca: 
   return { lengkap: !kurang.length, kurang }
 }
 
-/** Minggu berjalan sebuah proyek bagi pengawas dan hari kerja sampai hari ini yang belum dilaporkan (Minggu = libur); null bila belum mulai. */
+/** Minggu berjalan sebuah proyek bagi pengawas dan hari kerja sampai hari ini yang belum dilaporkan (Minggu dan libur nasional tidak ditagih); null bila belum mulai. */
 export function statusMingguIni(o: { tanggalMulai: string | null; durasiHari: number | null; hariIni: string; tanggalLaporan: string[] }): { minggu: number; nMinggu: number; belum: string[] } | null {
   if (!o.tanggalMulai || o.hariIni < o.tanggalMulai) return null
   const nMinggu = jumlahMinggu(o.durasiHari ?? 120)
   const minggu = Math.min(nMinggu, Math.max(1, mingguKe(o.tanggalMulai, o.hariIni)))
   const ada = new Set(o.tanggalLaporan)
-  const belum = semingguDari(rentangMinggu(o.tanggalMulai, minggu).mulai, o.tanggalMulai).filter((t) => t <= o.hariIni && hariKe(t) !== 0 && !ada.has(t))
+  const belum = semingguDari(rentangMinggu(o.tanggalMulai, minggu).mulai, o.tanggalMulai).filter((t) => t <= o.hariIni && hariKerja(t) && !ada.has(t))
   return { minggu, nMinggu, belum }
 }
 
@@ -60,6 +61,8 @@ export function statusHari(tanggal: string[], o: { hariIni: string; mulai: strin
     const k = o.kelengkapan.get(t)
     if (k?.lengkap) return { tanggal: t, jenis: 'lengkap', teks: 'Lengkap' }
     if (k) return { tanggal: t, jenis: 'kurang', teks: k.kurang.length === 1 ? `Belum ${k.kurang[0]}` : 'Belum lengkap' }
+    const libur = liburNasional(t)
+    if (libur) return { tanggal: t, jenis: 'libur', teks: 'Libur nasional' }
     if (t === o.hariIni) return { tanggal: t, jenis: 'hari-ini', teks: 'Hari ini' }
     if (t > o.hariIni) return { tanggal: t, jenis: 'akan', teks: 'Belum tiba' }
     if (hariKe(t) === 0 || (o.mulai && t < o.mulai)) return { tanggal: t, jenis: 'libur', teks: hariKe(t) === 0 ? 'Libur' : 'Belum mulai' }

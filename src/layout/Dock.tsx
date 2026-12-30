@@ -1,33 +1,26 @@
 // Dock bawah hitam matte ala RumpakaSupervisor, hanya di dalam proyek. Isinya mengikuti peran (lihat nav-core.menuDock);
-// tombol + hanya untuk pengawas dan membuka tiga aksi cepat; titik tiga untuk mengatur urutan menu.
+// tombol + hanya untuk pengawas dan langsung membuka laporan harian hari ini; titik tiga untuk mengatur urutan menu.
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowDown, ArrowUp, BookOpen, Calculator, CalendarRange, ChevronDown, ChevronUp, ClipboardCheck, ClipboardPen, EllipsisVertical, Images, Layers, LayoutDashboard, LineChart, ListChecks, Plus, Printer, ShoppingCart, Truck, Wallet } from 'lucide-react'
 import { useSesi } from '../auth/useSesi'
 import { useJabatan } from '../modules/tim/useJabatan'
 import { useIntip } from './intip'
-import { aksiCepat, geserDock, indeksAktif, menuDock, tabAktif, urutkanDock, type TabDock } from './nav-core'
+import { aksiTambah, geserDock, indeksAktif, menuDock, tabAktif, urutkanDock, type TabDock } from './nav-core'
 import { useLayarHp } from './useLayarHp'
 import { useUrutanDock } from './urutan-dock'
-import { useProyek } from '../modules/proyek/api'
-import { jumlahMinggu, mingguKe } from '../modules/pengawasan/progres-core'
-import { hariIniIso } from '../modules/pengawasan/ringkas'
 
 const IKON: Record<TabDock, typeof Plus> = {
   dashboard: LayoutDashboard, rab: ListChecks, backup: Calculator, kerusakan: ClipboardCheck, analisa: BookOpen, kurva: LineChart, laporan: ClipboardPen, harian: ClipboardPen, mingguan: CalendarRange, galeri: Images, kontrak: Layers,
   keuangan: Wallet, pbj: ShoppingCart, logistik: Truck, cetak: Printer,
 }
-/** Foto dari kamera yang dibawa ke halaman galeri lewat state navigasi. */
-export interface StateFoto { foto: File[] }
 const KUNCI_KECIL = 'rs-dock-kecil'
 
 export function Dock({ proyekId }: { proyekId: string }) {
   const { pathname, search } = useLocation()
-  const navigate = useNavigate()
   const { pengguna } = useSesi()
   const jabatan = useJabatan(proyekId)
-  const [buka, setBuka] = useState<TabDock | 'cepat' | 'urutan' | null>(null)
-  const proyek = useProyek(proyekId).data?.proyek
+  const [buka, setBuka] = useState<TabDock | 'urutan' | null>(null)
   const [kecil, setKecil] = useState(() => localStorage.getItem(KUNCI_KECIL) === '1')
   const ref = useRef<HTMLElement>(null)
   const aktif = tabAktif(pathname + search)
@@ -40,15 +33,12 @@ export function Dock({ proyekId }: { proyekId: string }) {
   const terlipat = semuaMenu.filter((t) => hp && t.lipatHp)
   const terlipatAktif = terlipat.some((t) => t.tab === aktif)
   const labelLain = terlipat.length ? 'Menu lainnya' : 'Atur urutan menu'
-  const hariIni = hariIniIso()
-  const mingguSekarang = proyek?.tanggal_mulai && hariIni >= proyek.tanggal_mulai
-    ? Math.min(jumlahMinggu(proyek.durasi_hari ?? 120), Math.max(1, mingguKe(proyek.tanggal_mulai, hariIni))) : null
-  const cepat = aksiCepat(peran, proyekId, mingguSekarang)
+  const tambah = aksiTambah(peran, proyekId)
   // + di tengah (setelah ⌈n/2⌉ tab): pengawas = Dashboard · RAB · Harian · Mingguan · + · Galeri · Kontrak · Cetak
   const posisiFab = Math.ceil(menu.length / 2)
   const iAktif = indeksAktif(menu, aktif)
 
-  const pemicu = useRef(new Map<TabDock | 'cepat' | 'urutan', HTMLButtonElement>())
+  const pemicu = useRef(new Map<TabDock | 'urutan', HTMLButtonElement>())
   useEffect(() => setBuka(null), [pathname, search])
   useEffect(() => {
     if (!buka) return
@@ -80,28 +70,8 @@ export function Dock({ proyekId }: { proyekId: string }) {
     const isi = <><Ikon aria-hidden="true" /><span className={t.pendek && 'dock-label-panjang'}>{t.label}</span>{t.pendek && <span className="dock-label-pendek" aria-hidden="true">{t.pendek}</span>}</>
     const idPanel = `dock-sub-${t.tab}`
     return [
-      i === posisiFab && cepat && (
-        <span key="cepat" className="contents">
-          <button type="button" className="dock-fab" aria-label="Aksi cepat" title="Aksi cepat" aria-expanded={buka === 'cepat'} aria-controls="dock-sub-cepat"
-            ref={(el) => { if (el) pemicu.current.set('cepat', el); else pemicu.current.delete('cepat') }}
-            onClick={() => setBuka(buka === 'cepat' ? null : 'cepat')}><Plus aria-hidden="true" /></button>
-          {buka === 'cepat' && (
-            <div id="dock-sub-cepat" role="group" className="dock-sub" aria-label="Aksi cepat">
-              {cepat.map((a) => a.kamera ? (
-                <label key={a.ke} className="dock-sub-item cursor-pointer">
-                  <span>{a.label}</span>
-                  <input type="file" accept="image/*" multiple capture="environment" className="sr-only"
-                    onChange={(e) => {
-                      const foto = Array.from(e.target.files ?? [])
-                      if (!foto.length) return
-                      setBuka(null)
-                      navigate(a.ke, { state: { foto } satisfies StateFoto })
-                    }} />
-                </label>
-              ) : <Link key={a.ke} to={a.ke} className="dock-sub-item"><span>{a.label}</span></Link>)}
-            </div>
-          )}
-        </span>
+      i === posisiFab && tambah && (
+        <Link key="tambah" to={tambah} className="dock-fab" aria-label="Isi laporan hari ini" title="Isi laporan hari ini"><Plus aria-hidden="true" /></Link>
       ),
       <span key={t.tab} className="contents">
         {t.sub ? (

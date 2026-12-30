@@ -15,7 +15,10 @@ import { useLayarHp } from '../../layout/useLayarHp'
 import { useSesi } from '../../auth/useSesi'
 import { useRab } from '../ahsp-rab/api-rab'
 import { daftarBangunan, isiBangunan, keLembar, susunTampilan } from '../ahsp-rab/lembar-core'
-import { TabBangunan } from '../ahsp-rab/TabBangunan'
+import { SEMUA, TabBangunan } from '../ahsp-rab/TabBangunan'
+import { hitungRab } from '../ahsp-rab/ahsp-core'
+import { keBarisRab } from '../ahsp-rab/rab-data'
+import { KartuNilai } from './KartuNilai'
 import { usePengawasan } from '../pengawasan/api-pengawasan'
 import { itemPelaksanaan, volumeItem, volumeKontrak } from '../pengawasan/ringkas'
 import { useProyek } from '../proyek/api'
@@ -23,7 +26,7 @@ import { bisa } from '../tim/akses-core'
 import { useJabatan } from '../tim/useJabatan'
 import { segmenPerItem, simpanBackup, useBackup } from './api-backup'
 import { useCco } from './api-cco'
-import { deviasiBackup, LABEL_STATUS_UKUR, segmenDariRab, statusUkur, volumeBackup, type StatusUkur } from './backup-core'
+import { deviasiBackup, LABEL_STATUS_UKUR, ringkasCcoTabel, segmenDariRab, statusUkur, volumeBackup, type StatusUkur } from './backup-core'
 import { FotoBukti } from './FotoBukti'
 import { desimal, keDraf, keSegmen, LembarUkur, segmenBerisi, segmenSalah, type DrafSegmen } from './LembarUkur'
 
@@ -73,9 +76,12 @@ export function HalamanBackup() {
   const lembar = keLembar({ ...qR.data, item: items })
   const bangunan = daftarBangunan(lembar)
   const diminta = items.find((i) => i.id === sp.get('item'))
+  const semua = sp.get('tab') === SEMUA && bangunan.length > 0
   const dibuka = bangunan.find((b) => b.id === (diminta?.menu_id ?? sp.get('tab'))) ?? bangunan[0]
   const urut = bangunan.flatMap((b) => isiBangunan(lembar, b.id).filter((x) => x.jenis === 'item').map((x) => x.id))
-  const diTab = dibuka ? susunTampilan(isiBangunan(lembar, dibuka.id), new Map()).flatMap(({ baris: b }) => (b.jenis === 'item' ? [b] : [])) : []
+  const diTab = (semua ? bangunan : dibuka ? [dibuka] : []).flatMap((x) => susunTampilan(isiBangunan(lembar, x.id), new Map()).flatMap(({ baris: b }) => (b.jenis === 'item' ? [{ ...b, bangunan: x.nama }] : [])))
+  const harga = new Map(hitungRab(keBarisRab(items, qR.data.komponen)).baris.map((h) => [h.id, Number(h.hargaSatuan ?? 0n)]))
+  const nilai = ringkasCcoTabel(items.map((i) => { const u = ukur(i); return { baru: false, kontrak: u.vk, cco: u.hasil.volume, harga: harga.get(i.id) ?? 0 } }))
   const kata = cari.trim().toLowerCase()
   const tampil = diTab.filter((b) => b.uraian.toLowerCase().includes(kata))
   // Laptop selalu membuka satu item; HP menampilkan daftarnya dulu
@@ -83,7 +89,7 @@ export function HalamanBackup() {
   const berikut = aktif && urut[urut.indexOf(aktif.id) + 1]
   const belum = new Map<string, number>()
   for (const i of items) if (ukur(i).status === 'belum') belum.set(i.menu_id, (belum.get(i.menu_id) ?? 0) + 1)
-  const buka = (id: string) => setSp({ item: id }, { replace: true })
+  const buka = (id: string) => setSp({ item: id, ...(semua ? { tab: SEMUA } : {}) }, { replace: true })
   const keTab = (id: string | null) => { setCari(''); setSp(id ? { tab: id } : {}, { replace: true }) }
 
   async function simpan(): Promise<boolean> {
@@ -135,6 +141,7 @@ export function HalamanBackup() {
                 <button type="button" className={`baris-ukur${aktif?.id === b.id ? ' is-active' : ''}`} aria-current={aktif?.id === b.id || undefined} onClick={() => buka(b.id)}>
                   <span className="grow min-w-0">
                     <span className="block font-semibold">{b.uraian}</span>
+                    {semua && <span className="sel-ket block">{b.bangunan}</span>}
                     <span className="sel-ket num block text-left">{hasil.dariSegmen ? desimal(hasil.volume) : '0'} dari {desimal(vk)} {satuanTampil(b.satuan)}</span>
                   </span>
                   <span className={`badge ${KELAS_STATUS[status]}`}>{LABEL_STATUS_UKUR[status]}</span>
@@ -153,11 +160,11 @@ export function HalamanBackup() {
     const dev = deviasiBackup(vk, hasil.volume)
     return (
       <div className="space-y-4 min-w-0">
-        {hp && <button type="button" className="btn btn-ghost" onClick={() => keTab(aktif.menu_id)}><ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" /> Semua item</button>}
+        {hp && <button type="button" className="btn btn-ghost" onClick={() => keTab(semua ? SEMUA : aktif.menu_id)}><ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" /> Semua item</button>}
         <div className="flex flex-wrap items-start gap-2">
           <div className="mr-auto min-w-0">
             <h2 className="font-semibold">{aktif.uraian}</h2>
-            <p className="sel-ket">{dibuka?.nama} · volume kontrak <span className="num">{desimal(vk)}</span> {sat}</p>
+            <p className="sel-ket">{bangunan.find((b) => b.id === aktif.menu_id)?.nama} · volume kontrak <span className="num">{desimal(vk)}</span> {sat}</p>
           </div>
           {boleh && (
             <button type="button" className="btn btn-sm" disabled={proses} onClick={async () => {
@@ -173,7 +180,7 @@ export function HalamanBackup() {
           <div className="kotak-ukur"><dt>Hasil ukur</dt><dd className="num" data-testid="vol-realisasi">{hasil.dariSegmen ? `${desimal(hasil.volume)} ${sat}` : 'Belum diukur'}</dd></div>
           <div className="kotak-ukur"><dt>Deviasi</dt><dd className="num" data-testid="deviasi">{!hasil.dariSegmen ? '–' : dev === 0 ? '0' : `${dev > 0 ? '+' : '−'}${desimal(Math.abs(dev))} ${sat}`}</dd></div>
         </dl>
-        <FotoBukti key={`foto-${aktif.id}`} proyekId={proyekId} item={aktif} pengunggah={boleh ? pengguna?.id : undefined} tanggalLaporan={tanggalLaporan} />
+        <FotoBukti key={`foto-${aktif.id}`} proyekId={proyekId} item={aktif} pengunggah={boleh ? pengguna?.id : undefined} tanggalLaporan={tanggalLaporan} cap={{ sekolah: qP.data!.proyek.nama_sekolah, pengawas: pengguna?.nama ?? '' }} />
       </div>
     )
   })()
@@ -185,15 +192,16 @@ export function HalamanBackup() {
         <Link to={`/proyek/${proyekId}/cco`} className="btn btn-sm">Ke CCO</Link>
       </div>
       <p className="form-ket">Digunakan untuk: mencatat ukuran lapangan per segmen sebagai dasar volume CCO. Item yang belum diukur memakai volume kontrak.</p>
+      <KartuNilai kunci="nilai-backup" judul="Nilai backup volume" label={['Nilai kontrak', 'Nilai hasil ukur']} nilai={nilai} />
       <div className="card panel">
-        <TabBangunan lembar={lembar} aktif={dibuka?.id ?? null} kurang={belum} ketKurang="item belum diukur" onPilih={keTab} />
+        <TabBangunan adaSemua lembar={lembar} aktif={semua ? SEMUA : dibuka?.id ?? null} kurang={belum} ketKurang="item belum diukur" onPilih={keTab} />
         <div className="panel-isi">
           {hp ? lembarUkur ?? daftar : <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">{daftar}{lembarUkur}</div>}
         </div>
       </div>
       {(boleh || pesan) && (
         <div className="bar-simpan is-susun">
-          <p className="text-sm mr-auto min-w-0 truncate"><strong>{aktif ? aktif.uraian : dibuka?.nama}</strong>{kotor.length > 0 && <span className="num"> · {kotor.length} item belum disimpan</span>}</p>
+          <p className="text-sm mr-auto min-w-0 truncate"><strong>{aktif ? aktif.uraian : semua ? 'Semua bangunan' : dibuka?.nama}</strong>{kotor.length > 0 && <span className="num"> · {kotor.length} item belum disimpan</span>}</p>
           {pesan && <p className={pesan.ok ? 'badge ok' : 'field-error w-full'} role={pesan.ok ? 'status' : 'alert'}>{pesan.teks}</p>}
           {berikut && <button type="button" className="btn" onClick={() => { setCari(''); buka(berikut) }}>Item berikutnya</button>}
           {boleh && <button type="button" className="btn btn-primary" disabled={proses} onClick={() => void simpan()}>{proses ? 'Menyimpan…' : 'Simpan backup'}</button>}

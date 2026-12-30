@@ -23,7 +23,7 @@ export interface Sim {
   harian: Obj[]
   tenaga: Obj[]
   alat: Obj[]
-  kegiatan: Obj[]
+  kegiatan: Obj[]; mingguan: Obj[]
   logistik: Obj[]
   backup: Obj[]
   log: { fn: string; arg: unknown }[]
@@ -56,7 +56,7 @@ export function simBaru(o: Partial<Sim> = {}): Sim {
       { id: 'aPlafon', kantor_id: 'k1', pustaka_id: 'pJabar', kode: 'A.4.4', uraian: 'Pasang plafon gypsum', satuan: 'm2',
         komponen: [{ sumber_daya_id: 'sPekerja', koefisien: '0.1' }, { sumber_daya_id: 'sTukang', koefisien: '0.2' }, { sumber_daya_id: 'sGypsum', koefisien: '0.35' }] },
     ],
-    jadwal: [], revisi: [], harian: [], tenaga: [], alat: [], kegiatan: [], logistik: [], backup: [], log: [],
+    jadwal: [], revisi: [], harian: [], tenaga: [], alat: [], kegiatan: [], mingguan: [], logistik: [], backup: [], log: [],
     ...o,
   }
 }
@@ -154,7 +154,7 @@ export const apiPustaka = {
 // ---------- Pengawasan & jadwal ----------
 function dataPengawasan() {
   const s = S.sim
-  return salin({ harian: s.harian, tenaga: s.tenaga, alat: s.alat, material: [], kegiatan: s.kegiatan, jadwal: s.jadwal, revisi: s.revisi, mc0: null, mc0Item: [] })
+  return salin({ harian: s.harian, tenaga: s.tenaga, alat: s.alat, material: [], kegiatan: s.kegiatan, mingguan: s.mingguan, jadwal: s.jadwal, revisi: s.revisi, mc0: null, mc0Item: [] })
 }
 export const apiPengawasan = {
   usePengawasan: (p: string) => useQuery({ queryKey: ['pengawasan', p], queryFn: async () => dataPengawasan() }),
@@ -167,6 +167,13 @@ export const apiPengawasan = {
     s.tenaga = [...s.tenaga.filter((x) => x.laporan_id !== h.id), ...tenaga.map((t) => ({ laporan_id: h.id, ...t }))]
     s.alat = [...s.alat.filter((x) => x.laporan_id !== h.id), ...alat.map((a) => ({ id: id('al'), laporan_id: h.id, ...a }))]
     s.kegiatan = [...s.kegiatan.filter((x) => x.laporan_id !== h.id), ...kegiatan.map((k) => ({ laporan_id: h.id, rab_item_id: k.rab_item_id, volume: Number(k.volume) }))]
+    return 'terkirim' as const
+  },
+  bacaAntreanMinggu: () => [],
+  simpanVolumeMinggu: async (p: { proyek_id: string; mulai: string; isi: { rab_item_id: string; tanggal: string; volume: string | null; dibagi: boolean }[] }) => {
+    await catat('simpanVolumeMinggu', p)
+    const lain = S.sim.mingguan.filter((x) => x.mulai !== p.mulai || !p.isi.some((i) => i.rab_item_id === x.rab_item_id))
+    S.sim.mingguan = [...lain, ...p.isi.filter((i) => i.volume !== null).map((i) => ({ ...i, proyek_id: p.proyek_id, mulai: p.mulai, volume: Number(i.volume) }))]
     return 'terkirim' as const
   },
 }

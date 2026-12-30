@@ -17,7 +17,7 @@ export interface Riwayat {
 const LABEL_TABEL: Record<string, string> = {
   proyek: 'Data sekolah', pejabat_proyek: 'Pejabat proyek', penugasan: 'Tim proyek', pengguna: 'Pengguna',
   rab_pengaturan: 'Pengaturan RAB', rab_menu: 'Ruang RAB', rab_item: 'Item RAB', jadwal_item: 'Jadwal', jadwal_revisi: 'Revisi jadwal', mc0: 'MC 0%', mc0_item: 'Item MC 0%',
-  laporan_harian: 'Laporan harian', harian_tenaga: 'Tenaga harian', harian_alat: 'Alat harian', harian_material: 'Material harian', harian_kegiatan: 'Kegiatan harian',
+  laporan_harian: 'Laporan harian', harian_tenaga: 'Tenaga harian', harian_alat: 'Alat harian', harian_material: 'Material harian', harian_kegiatan: 'Kegiatan harian', volume_minggu: 'Volume mingguan',
   foto: 'Foto', foto_eksterior: 'Foto eksterior', foto_pakai: 'Pemakaian foto', foto_grup: 'Grup foto', foto_grup_isi: 'Isi grup foto', berkas_proyek: 'Dokumen proyek', dokumen_sekolah: 'Dokumen sekolah',
   transaksi: 'Transaksi', transaksi_pajak: 'Pajak transaksi', pekerja: 'Pekerja', hari_kerja: 'Hari kerja', material_mutasi: 'Logistik material',
   bayar_upah: 'Pembayaran upah', tutup_buku: 'Tutup buku',
@@ -105,7 +105,7 @@ export function rencanaUrungkan(r: Riwayat, sekarang: Record<string, unknown> | 
 /** Saringan modul di halaman riwayat. */
 export const MODUL_RIWAYAT: { id: string; label: string; tabel: string[] }[] = [
   { id: 'rab', label: 'RAB & jadwal', tabel: ['rab_pengaturan', 'rab_menu', 'rab_item', 'jadwal_item', 'jadwal_revisi', 'mc0', 'mc0_item'] },
-  { id: 'lapangan', label: 'Laporan lapangan', tabel: ['laporan_harian', 'harian_tenaga', 'harian_alat', 'harian_material', 'harian_kegiatan', 'backup_segmen'] },
+  { id: 'lapangan', label: 'Laporan lapangan', tabel: ['laporan_harian', 'harian_tenaga', 'harian_alat', 'harian_material', 'harian_kegiatan', 'volume_minggu', 'backup_segmen'] },
   { id: 'keuangan', label: 'Keuangan & PBJ', tabel: ['transaksi', 'transaksi_pajak', 'pekerja', 'hari_kerja', 'bayar_upah', 'tutup_buku', 'material_mutasi', 'transport', 'transport_penerima', 'pelaksana', 'pengeluaran_aktual', 'pbj', 'pbj_item', 'pbj_penyedia', 'pbj_harga'] },
   { id: 'dokumen', label: 'Dokumen, foto & CCO', tabel: ['foto', 'foto_eksterior', 'foto_pakai', 'foto_grup', 'foto_grup_isi', 'berkas_proyek', 'dokumen_sekolah', 'kerusakan', 'kerusakan_lantai', 'rpd_pengaturan', 'rpd_menu', 'ttd_dokumen', 'teks_dokumen', 'cco', 'cco_item'] },
   { id: 'proyek', label: 'Proyek & tim', tabel: ['proyek', 'pejabat_proyek', 'penugasan'] },

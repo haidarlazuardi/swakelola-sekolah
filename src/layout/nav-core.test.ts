@@ -1,4 +1,4 @@
-import { aksiCepat, geserDock, indeksAktif, jejakNav, menuDock, pindahProyek, proyekDariPath, tabAktif, tabDockAktif, urutkanDock, judulTab } from './nav-core'
+import { aksiTambah, geserDock, indeksAktif, jejakNav, menuDock, pindahProyek, proyekDariPath, tabAktif, tabDockAktif, urutkanDock, judulTab } from './nav-core'
 
 test('id proyek diambil dari rute proyek (bukan /proyek/baru)', () => {
   expect(proyekDariPath('/proyek/abc/harian')).toBe('abc')
@@ -77,17 +77,11 @@ test('grup aktif bila salah satu isinya halaman sekarang', () => {
   expect(tabDockAktif(keu, tabAktif('/proyek/p1/rab'))).toBe(false)
 })
 
-test('tombol + hanya untuk pengawas: ambil foto, isi harian hari ini, isi minggu ini', () => {
-  expect(aksiCepat({ teamLeader: false, jabatan: ['pengawas'] }, 'p1', 3)).toEqual([
-    { label: 'Ambil foto', ke: '/proyek/p1/galeri', kamera: true },
-    { label: 'Isi harian hari ini', ke: '/proyek/p1/harian?isi=hari-ini' },
-    { label: 'Isi minggu ini', ke: '/proyek/p1/harian/minggu/3' },
-  ])
-  expect(aksiCepat({ teamLeader: false, jabatan: ['pengawas'] }, 'p1', null)?.map((a) => a.label)).toEqual(['Ambil foto', 'Isi harian hari ini'])
-  expect(aksiCepat({ teamLeader: false, jabatan: ['perencana', 'pengawas'] }, 'p1', 2)).toHaveLength(3)
-  expect(aksiCepat({ teamLeader: false, jabatan: ['perencana'] }, 'p1', 2)).toBeNull()
-  expect(aksiCepat({ teamLeader: false, jabatan: ['admin'] }, 'p1', 2)).toBeNull()
-  expect(aksiCepat({ teamLeader: true, jabatan: [] }, 'p1', 2)).toBeNull()
+test('tombol + hanya untuk pengawas dan langsung ke laporan harian hari ini', () => {
+  expect(aksiTambah({ jabatan: ['pengawas'] }, 'p1')).toBe('/proyek/p1/harian?isi=hari-ini')
+  expect(aksiTambah({ jabatan: ['perencana', 'pengawas'] }, 'p1')).toBe('/proyek/p1/harian?isi=hari-ini')
+  expect(aksiTambah({ jabatan: ['perencana'] }, 'p1')).toBeNull()
+  expect(aksiTambah({ jabatan: [] }, 'p1')).toBeNull()
 })
 
 test('ganti proyek: tetap di halaman sejenis; halaman dengan id rincian kembali ke halaman induknya', () => {

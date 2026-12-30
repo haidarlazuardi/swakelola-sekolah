@@ -17,13 +17,17 @@ type Aksi = 'tambah' | 'duplikat' | 'nama' | 'samakan' | 'kiri' | 'kanan' | 'hap
 
 const KOSONG = new Set<string>()
 const abaikan = () => undefined
+/** Id tab "Semua bangunan". */
+export const SEMUA = 'semua'
 
-export function TabBangunan({ lembar, aktif, bolehUbah = false, kategoriBaru = true, kurang, ketKurang = 'item belum ada harga', dariBackup = KOSONG, persenManajemen, onPilih, onUbah = abaikan, onUrungkan = abaikan, children }: {
+export function TabBangunan({ lembar, aktif, bolehUbah = false, adaSemua = false, kategoriBaru = true, kurang, ketKurang = 'item belum ada harga', dariBackup = KOSONG, persenManajemen, onPilih, onUbah = abaikan, onUrungkan = abaikan, children }: {
   lembar: Lembar
   /** Id bangunan yang dibuka; null bila yang dibuka tab lain (Rekap, RPD). */
   aktif: string | null
   /** false = tab hanya untuk berpindah bangunan. */
   bolehUbah?: boolean
+  /** Tampilkan tab "Semua bangunan" di paling kiri (id SEMUA). */
+  adaSemua?: boolean
   /** false = database belum mengenal kategori Management dan Sanitasi. */
   kategoriBaru?: boolean
   /** Banyaknya item yang belum lengkap per bangunan, dan keterangannya. */
@@ -80,8 +84,13 @@ export function TabBangunan({ lembar, aktif, bolehUbah = false, kategoriBaru = t
     <div className="deret-tab" onKeyDown={panahTab}>
       <div className="tab-bangunan">
         {/* Tombol menu "⋮" duduk di antara tab, padahal tablist hanya boleh berisi tab: kepemilikannya ditulis lewat aria-owns */}
-        {bangunan.length > 0 && <div role="tablist" aria-label="Bangunan" aria-owns={bangunan.map((b) => `tab-${b.id}`).join(' ')} />}
+        {bangunan.length > 0 && <div role="tablist" aria-label="Bangunan" aria-owns={[...(adaSemua ? [SEMUA] : []), ...bangunan.map((b) => b.id)].map((id) => `tab-${id}`).join(' ')} />}
         <div className="flex">
+          {adaSemua && bangunan.length > 0 && (
+            <span role="presentation" className={`tab-berisi${aktif === SEMUA ? ' is-active' : ''}`}>
+              <button id={`tab-${SEMUA}`} ref={aktif === SEMUA ? tabAktif : undefined} type="button" role="tab" aria-selected={aktif === SEMUA} className={`tab-garis${aktif === SEMUA ? ' is-active' : ''}`} onClick={() => onPilih(SEMUA)}>Semua bangunan</button>
+            </span>
+          )}
           {bangunan.map((b, i) => {
             const buka = aktif === b.id
             const n = kurang.get(b.id) ?? 0

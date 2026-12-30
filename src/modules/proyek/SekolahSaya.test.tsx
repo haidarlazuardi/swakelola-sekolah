@@ -5,7 +5,7 @@ import type { Proyek } from '../../lib/db-types'
 
 const P = (id: string, nama: string) => ({ id, nama_sekolah: nama, tanggal_mulai: '2027-01-04', durasi_hari: 120 }) as unknown as Proyek
 const R = (tanggalHarian: string[]) => ({ tanggalHarian })
-const tampil = (ringkas: Map<string, { tanggalHarian: string[] }>) => render(
+const tampil = (ringkas: Map<string, { tanggalHarian: string[]; belumDikunci?: boolean }>) => render(
   <MemoryRouter><SekolahSaya hariIni="2027-02-16" proyek={[P('a', 'SDN Satu'), P('c', 'SDN Tiga'), P('b', 'SDN Dua'), P('d', 'SDN Empat')]} ringkas={ringkas} /></MemoryRouter>,
 )
 
@@ -32,4 +32,11 @@ test('semua sudah diisi: satu keterangan saja', () => {
   tampil(new Map([['a', R(['2027-02-15', '2027-02-16'])]]))
   expect(screen.getByRole('status')).toHaveTextContent('Semua hari kerja minggu ini sudah dilaporkan')
   expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+})
+
+test('RAB belum dikunci: diarahkan ke RAB, bukan ke isian yang pasti ditolak', () => {
+  tampil(new Map<string, { tanggalHarian: string[]; belumDikunci?: boolean }>([['a', { ...R([]), belumDikunci: true }], ['b', R([])]]))
+  expect(screen.getByRole('link', { name: 'Buka RAB SDN Satu' })).toHaveAttribute('href', '/proyek/a/rab')
+  expect(screen.queryByRole('link', { name: /Isi .* SDN Satu/ })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Isi minggu ke-7 SDN Dua' })).toHaveClass('btn-primary')
 })

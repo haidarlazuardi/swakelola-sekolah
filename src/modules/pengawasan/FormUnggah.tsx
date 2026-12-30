@@ -4,22 +4,27 @@ import { tambahKeAntrean, type TagFoto } from './antrean-foto'
 import { KATEGORI_FOTO, kategoriFoto, type KategoriFoto } from './foto-core'
 import { IsianTag, PAKAI_ARAH } from './IsianTag'
 import { usePanduan } from '../../layout/panduan'
-import { siapkanFoto } from './kompres'
+import { siapkanFotoCap, useCapFoto } from './cap-foto'
+import type { IsiCap } from './cap-foto-core'
+import { PilihanCap } from './PilihanCap'
 
 const TAG_AWAL: TagFoto = { menu_id: null, rab_item_id: null, tahap: 'progres', arah: null, keterangan: '' }
 const TAHAP_KATEGORI: Record<KategoriFoto, TagFoto['tahap']> = { eksisting: 'nol', mingguan: 'progres', akhir: 'seratus' }
 
-export function FormUnggah({ proyekId, penggunaId, files, sumber, menu, item, onSelesai, onBatal }: {
+export function FormUnggah({ proyekId, penggunaId, files, sumber, cap, menu, item, onSelesai, onBatal }: {
   proyekId: string
   penggunaId: string
   files: File[]
   sumber: SumberFoto
+  /** Isi cap untuk foto kamera. */
+  cap?: IsiCap
   menu: RabMenu[]
   item: Pick<RabItem, 'id' | 'menu_id' | 'uraian'>[]
   onSelesai: () => void
   onBatal: () => void
 }) {
   const [tag, setTag] = useState<TagFoto>(TAG_AWAL)
+  const [pakaiCap, setPakaiCap] = useCapFoto()
   const [proses, setProses] = useState(false)
   const [galat, setGalat] = useState<{ nama: string; pesan: string }[]>([])
 
@@ -32,7 +37,7 @@ export function FormUnggah({ proyekId, penggunaId, files, sumber, menu, item, on
     try {
       for (const file of files) {
         try {
-          await tambahKeAntrean(proyekId, await siapkanFoto(file), tag, sumber, penggunaId)
+          await tambahKeAntrean(proyekId, await siapkanFotoCap(file, sumber, pakaiCap && cap ? cap : null), tag, sumber, penggunaId)
         } catch (e) {
           gagal.push({ nama: file.name, pesan: e instanceof Error ? e.message : 'Gagal memproses foto' })
         }
@@ -62,6 +67,7 @@ export function FormUnggah({ proyekId, penggunaId, files, sumber, menu, item, on
         ))}
       </fieldset>
       <IsianTag awalan="unggah" nilai={tag} ubah={setTag} menu={menu} item={item} />
+      {cap && sumber === 'kamera' && <PilihanCap nilai={pakaiCap} onUbah={setPakaiCap} />}
       {galat.length > 0 && (
         <ul className="space-y-1" role="alert">
           {galat.map((g, i) => <li key={i} className="field-error">{g.pesan}</li>)}

@@ -1,3 +1,4 @@
+import { KartuLipat } from '../../layout/KartuLipat'
 import { useFoto, useUrlTanda } from '../pengawasan/api-foto'
 import { usePengawasan } from '../pengawasan/api-pengawasan'
 import { PilihDariGaleri, teksFoto, UbinFoto } from '../pengawasan/PilihDariGaleri'
@@ -19,7 +20,9 @@ import { hitungRab } from '../ahsp-rab/ahsp-core'
 import { useRab } from '../ahsp-rab/api-rab'
 import { keBarisRab } from '../ahsp-rab/rab-data'
 import { daftarBangunan, isiBangunan, keLembar, susunTampilan, type Lembar } from '../ahsp-rab/lembar-core'
-import { TabBangunan } from '../ahsp-rab/TabBangunan'
+import { SEMUA, TabBangunan } from '../ahsp-rab/TabBangunan'
+import { hurufMenu } from '../ahsp-rab/rab-tabel-core'
+import { KartuNilai } from './KartuNilai'
 import { Dialog } from '../../layout/Dialog'
 import { PilihSatuan } from '../ahsp-rab/PilihSatuan'
 import { useProyek } from '../proyek/api'
@@ -227,6 +230,7 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
   usePenjagaKeluar(kotor, { simpan: () => simpan(awal?.status === 'usulan' ? 'usulan' : 'draf') })
 
   const bangunan = daftarBangunan(lembar)
+  const semua = tab === SEMUA && bangunan.length > 0
   const dibuka = bangunan.find((b) => b.id === tab) ?? bangunan[0]
   // Pekerjaan baru yang bangunannya sudah tidak ada ikut bangunan pertama
   const bangunanBaru = (b: BarisBaru) => (bangunan.some((x) => x.id === b.menuId) ? b.menuId : bangunan[0]?.id ?? '')
@@ -245,10 +249,10 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
   /** Isian pertama yang belum benar beserta letaknya; draf boleh belum lengkap. */
   function periksa(draf: boolean): [pesan: string, tujuan: string] | null {
     const salah = rab.find((r) => salahVol(vol[r.id] ?? ''))
-    if (salah) { onTab(salah.menu_id); return [`Volume CCO "${salah.uraian}" belum benar`, `#cco-v-${salah.id}`] }
+    if (salah) { if (!semua) onTab(salah.menu_id); return [`Volume CCO "${salah.uraian}" belum benar`, `#cco-v-${salah.id}`] }
     const kurang = isiBaru.find((b) => !b.uraian.trim() || (draf ? b.volume.trim() && salahVol(b.volume) : !b.satuan.trim() || salahVol(b.volume)))
     if (kurang) {
-      onTab(bangunanBaru(kurang))
+      if (!semua) onTab(bangunanBaru(kurang))
       const isian = (nama: string) => `[aria-label="${nama} pekerjaan baru ${baru.indexOf(kurang) + 1}"]`
       if (!kurang.uraian.trim()) return ['Tulis uraian pekerjaan baru', isian('Uraian')]
       return !draf && !kurang.satuan.trim() ? [`Pilih satuan "${kurang.uraian.trim()}"`, isian('Satuan')] : [`Isi volume "${kurang.uraian.trim()}"`, isian('Volume')]
@@ -276,18 +280,22 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
 
   // Susunan dan nomor sama dengan RAB; pekerjaan dari CCO sebelumnya menyusul di bawahnya
   const perId = new Map(rab.map((r) => [r.id, r]))
-  const barisRab = dibuka ? susunTampilan(isiBangunan(lembar, dibuka.id), new Map()).slice(1) : []
-  const diRab = new Set(barisRab.map((x) => x.baris.id))
   type Baris = { id: string; no: string; judul: string; tingkat: number } | { id: string; no: string; r: ItemTabel }
-  const tampil = [
+  const barisBangunan = (id: string): Baris[] => {
+    const barisRab = susunTampilan(isiBangunan(lembar, id), new Map()).slice(1)
+    const diRab = new Set(barisRab.map((x) => x.baris.id))
+    return [
     ...barisRab.flatMap(({ baris: b, nomor: no }): Baris[] => {
       if (b.jenis !== 'item') return [{ id: b.id, no, judul: b.nama, tingkat: b.jenis === 'judul' ? b.tingkat : 1 }]
       const r = perId.get(b.id)
       return r ? [{ id: b.id, no, r }] : []
     }),
-    ...rab.filter((r) => r.menu_id === dibuka?.id && !diRab.has(r.id)).map((r): Baris => ({ id: r.id, no: '', r })),
-  ].filter((x) => !berubahSaja || ('r' in x && (disentuh.has(x.id) || berubah(x.r))))
-  const baruTampil = baru.map((b, i) => ({ b, i })).filter(({ b }) => bangunanBaru(b) === dibuka?.id)
+    ...rab.filter((r) => r.menu_id === id && !diRab.has(r.id)).map((r): Baris => ({ id: r.id, no: '', r })),
+    ]
+  }
+  // Di "Semua bangunan" tiap bangunan diawali barisnya sendiri (tingkat 0)
+  const tampil = (semua ? bangunan.flatMap((b, i): Baris[] => [{ id: b.id, no: hurufMenu(i), judul: b.nama, tingkat: 0 }, ...barisBangunan(b.id)]) : dibuka ? barisBangunan(dibuka.id) : []).filter((x) => !berubahSaja || ('r' in x && (disentuh.has(x.id) || berubah(x.r))))
+  const baruTampil = baru.map((b, i) => ({ b, i })).filter(({ b }) => semua || bangunanBaru(b) === dibuka?.id)
   const jumlahPer = new Map<string, number>()
   for (const id of [...rab.filter(berubah).map((r) => r.menu_id), ...isiBaru.map(bangunanBaru)]) jumlahPer.set(id, (jumlahPer.get(id) ?? 0) + 1)
   const jumlahBerubah = [...jumlahPer.values()].reduce((s, n) => s + n, 0)
@@ -304,6 +312,7 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
     const v = volCco(r)
     return { st: statusCco({ baru: false, kontrak: r.volume, cco: v }), jk: Math.round(r.volume * r.harga), jc: Math.round(v * r.harga) }
   }
+  const bobot = (jk: number) => (ring.nilaiKontrak ? `${((jk / ring.nilaiKontrak) * 100).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%` : '–')
   const beda = (jk: number, jc: number) => (jc === jk ? '' : `${jc > jk ? '+' : '−'}${angkaRupiah(Math.abs(jc - jk))}`)
   const isianVol = (r: ItemTabel) => {
     const salah = salahVol(vol[r.id] ?? '')
@@ -317,7 +326,10 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
     )
   }
   const isianBaru = (b: BarisBaru, i: number) => ({
-    uraian: <input aria-label={`Uraian pekerjaan baru ${i + 1}`} className="input" placeholder="Uraian pekerjaan" value={b.uraian} onChange={(e) => setBarisBaru(b.kunci, { uraian: e.target.value })} />,
+    uraian: <>
+      <input aria-label={`Uraian pekerjaan baru ${i + 1}`} className="input" placeholder="Uraian pekerjaan" value={b.uraian} onChange={(e) => setBarisBaru(b.kunci, { uraian: e.target.value })} />
+      {semua && <select aria-label={`Bangunan pekerjaan baru ${i + 1}`} className="input mt-1" value={bangunanBaru(b)} onChange={(e) => setBarisBaru(b.kunci, { menuId: e.target.value })}>{bangunan.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>}
+    </>,
     satuan: <PilihSatuan jenis="pekerjaan" aria-label={`Satuan pekerjaan baru ${i + 1}`} value={b.satuan} onChange={(v) => setBarisBaru(b.kunci, { satuan: v })} />,
     volume: <input aria-label={`Volume pekerjaan baru ${i + 1}`} className={`input ${hp ? 'num' : 'text-center'}`} inputMode="decimal" value={b.volume} onChange={(e) => setBarisBaru(b.kunci, { volume: e.target.value })} />,
     harga: <InputRupiah tanpaRp aria-label={`Harga satuan pekerjaan baru ${i + 1}`} value={b.harga} onChange={(e) => setBarisBaru(b.kunci, { harga: e.target.value })} />,
@@ -333,8 +345,16 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
           <div className="grow min-w-0"><p className="font-semibold">CCO dikembalikan Team Leader</p><p className="text-sm whitespace-pre-line" style={{ overflowWrap: 'anywhere' }}>{awal.catatan}</p></div>
         </div>
       )}
+      <KartuNilai kunci="nilai-cco" judul="Ringkasan CCO" label={['Nilai kontrak', 'Nilai setelah CCO']} nilai={ring}>
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span className={`badge ${ring.jenis === 'cco' ? 'ok' : 'warn'}`}>{ring.jenis === 'cco' ? 'CCO (nilai kontrak tetap)' : 'Adendum (nilai kontrak berubah)'}</span>
+          {ring.persen !== 0 && <span className="num" style={{ color: 'var(--text-secondary)' }}>{ring.persen > 0 ? '+' : ''}{ring.persen.toLocaleString('id-ID')}%</span>}
+          {ring.lebih10 && <span className="badge bad">Perubahan kumulatif {ring.persenKumulatif.toLocaleString('id-ID')}% dari kontrak awal (lebih dari 10%)</span>}
+          {pagu.melebihi && <span className="badge bad">Nilai baru {formatRupiah(pagu.baru)} melebihi nilai kontrak {formatRupiah(nilaiBantuan)}</span>}
+        </p>
+      </KartuNilai>
       <div className="card panel">
-        <TabBangunan lembar={lembar} aktif={dibuka?.id ?? null} kurang={jumlahPer} ketKurang="item berubah" onPilih={onTab} />
+        <TabBangunan adaSemua lembar={lembar} aktif={semua ? SEMUA : dibuka?.id ?? null} kurang={jumlahPer} ketKurang="item berubah" onPilih={onTab} />
         <div className="bilah-alat">
           <div className="flex gap-1 mr-auto" role="group" aria-label="Saring item">
             {([[false, 'Semua'], [true, 'Yang berubah saja']] as const).map(([v, t]) => (
@@ -347,10 +367,10 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
         </div>
         {info && <p className="px-4 pt-3 text-sm" role="status">{info}</p>}
         {!tampil.length && !baruTampil.length ? (
-          <p className="panel-isi text-sm">{berubahSaja ? `Belum ada yang berubah di ${dibuka?.nama ?? 'bangunan ini'}.` : 'Belum ada pekerjaan di bangunan ini.'}</p>
+          <p className="panel-isi text-sm">{berubahSaja ? `Belum ada yang berubah di ${semua ? 'semua bangunan' : dibuka?.nama ?? 'bangunan ini'}.` : 'Belum ada pekerjaan di bangunan ini.'}</p>
         ) : hp ? (
           <ul className="space-y-2 p-3" aria-label="Item CCO">
-            {tampil.map((x) => { if (!('r' in x)) return <li key={x.id} className="sel-ket pt-1">{x.judul}</li>; const { r } = x; const { st, jk, jc } = hitung(r); return (
+            {tampil.map((x) => { if (!('r' in x)) return <li key={x.id} className={x.tingkat ? 'sel-ket pt-1' : 'pt-2 font-semibold'}>{x.judul}</li>; const { r } = x; const { st, jk, jc } = hitung(r); return (
               <li key={r.id} className={`kartu-item space-y-2 p-3${st === 'tetap' ? '' : ' is-isi'}`}>
                 <div className="flex items-start gap-2"><p className="font-semibold text-sm grow min-w-0">{r.uraian}</p>{st !== 'tetap' && <span className={`badge ${KELAS_STATUS[st]}`}>{LABEL_STATUS_CCO[st]}</span>}</div>
                 <div className="grid grid-cols-2 items-end gap-3">
@@ -372,27 +392,27 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
           </ul>
         ) : (
           <div className="lembar-gulir">
-            <table className="tabel tabel-rupiah tabel-isian w-full text-sm" aria-label="Item CCO" style={{ tableLayout: 'fixed', minWidth: 900 }}>
-              <colgroup><col style={{ width: 52 }} /><col /><col style={{ width: 96 }} /><col style={{ width: 84 }} />{adaUkur && <col style={{ width: 84 }} />}<col style={{ width: 104 }} /><col style={{ width: 128 }} /><col style={{ width: 132 }} /><col style={{ width: 96 }} /></colgroup>
+            <table className="tabel tabel-rupiah tabel-isian w-full text-sm" aria-label="Item CCO" style={{ tableLayout: 'fixed', minWidth: adaUkur ? 1060 : 980 }}>
+              <colgroup><col style={{ width: 44 }} /><col /><col style={{ width: 80 }} /><col style={{ width: 72 }} />{adaUkur && <col style={{ width: 72 }} />}<col style={{ width: 72 }} /><col style={{ width: 92 }} /><col style={{ width: 112 }} /><col style={{ width: 116 }} /><col style={{ width: 126 }} /><col style={{ width: 88 }} /></colgroup>
               <thead><tr>
-                <th scope="col">No</th><th scope="col" className="kiri">Uraian item</th><th scope="col">Sat</th><th scope="col">Volume kontrak</th>{adaUkur && <th scope="col">Hasil ukur</th>}<th scope="col">Volume CCO</th>
-                <th scope="col">Harga satuan (Rp)</th><th scope="col" className="kanan">Selisih (Rp)</th><th scope="col">Status</th>
+                <th scope="col">No</th><th scope="col" className="kiri">Uraian item</th><th scope="col">Sat</th><th scope="col">Volume kontrak</th>{adaUkur && <th scope="col">Hasil ukur</th>}<th scope="col">Bobot</th><th scope="col">Volume CCO</th>
+                <th scope="col">Harga satuan (Rp)</th><th scope="col" className="kanan">Tambah / kurang (Rp)</th><th scope="col" className="kanan">Jumlah CCO (Rp)</th><th scope="col">Status</th>
               </tr></thead>
               <tbody>
                 {tampil.map((x) => { if (!('r' in x)) return (
-                  <tr key={x.id} className="baris-judul" data-tingkat={x.tingkat}><td>{x.no}</td><th scope="row" colSpan={adaUkur ? 8 : 7} className="kiri">{x.judul}</th></tr>
+                  <tr key={x.id} className={x.tingkat ? 'baris-judul' : 'baris-ruang'} data-tingkat={x.tingkat}><td>{x.no}</td><th scope="row" colSpan={adaUkur ? 10 : 9} className="kiri">{x.judul}</th></tr>
                 ); const { r } = x; const { st, jk, jc } = hitung(r); return (
                   <tr key={r.id}>
                     <td>{x.no}</td><td className="kiri">{r.uraian}</td><td>{satuanTampil(r.satuan)}</td><td>{teksVol(r.volume)}</td>{adaUkur && <td>{r.backup === null ? '–' : teksVol(r.backup)}</td>}
-                    <td className="p-1">{isianVol(r)}</td>
-                    <td>{angkaRupiah(r.harga)}</td><td className="kanan">{beda(jk, jc)}</td>
+                    <td>{bobot(jk)}</td><td className="p-1">{isianVol(r)}</td>
+                    <td>{angkaRupiah(r.harga)}</td><td className="kanan">{beda(jk, jc)}</td><td className="kanan">{angkaRupiah(jc)}</td>
                     <td><span className={`badge ${KELAS_STATUS[st]}`}>{LABEL_STATUS_CCO[st]}</span></td>
                   </tr>
                 ) })}
                 {baruTampil.map(({ b, i }) => { const x = isianBaru(b, i); return (
                   <tr key={b.kunci}>
-                    <td>{x.hapus}</td><td className="p-1">{x.uraian}</td><td className="p-1">{x.satuan}</td><td>0</td>{adaUkur && <td>–</td>}<td className="p-1">{x.volume}</td><td className="p-1">{x.harga}</td>
-                    <td className="kanan">+{angkaRupiah(x.jumlah)}</td><td><span className="badge ok">Baru</span></td>
+                    <td>{x.hapus}</td><td className="p-1">{x.uraian}</td><td className="p-1">{x.satuan}</td><td>0</td>{adaUkur && <td>–</td>}<td>–</td><td className="p-1">{x.volume}</td><td className="p-1">{x.harga}</td>
+                    <td className="kanan">+{angkaRupiah(x.jumlah)}</td><td className="kanan">{angkaRupiah(x.jumlah)}</td><td><span className="badge ok">Baru</span></td>
                   </tr>
                 ) })}
               </tbody>
@@ -401,16 +421,6 @@ function FormCco({ proyekId, fotoAwal, fotoSiap, tanggalLaporan, awal, nomorBaru
         )}
       </div>
       <FotoCco proyekId={proyekId} ids={foto} siap={fotoSiap} tanggalLaporan={tanggalLaporan} onUbah={setFoto} />
-      <div role="status" aria-label="Ringkasan CCO" className="card text-sm space-y-1">
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className={`badge ${ring.jenis === 'cco' ? 'ok' : 'warn'}`}>{ring.jenis === 'cco' ? 'CCO (nilai kontrak tetap)' : 'Adendum (nilai kontrak berubah)'}</span>
-          <span>Tambah <strong className="num">{formatRupiah(ring.tambah)}</strong></span>
-          <span>Kurang <strong className="num">{formatRupiah(ring.kurang)}</strong></span>
-          <span>Nilai kontrak {formatRupiah(ring.nilaiKontrak)} menjadi <strong className="num">{formatRupiah(ring.nilaiCco)}</strong> ({ring.persen.toLocaleString('id-ID')}%)</span>
-        </p>
-        {ring.lebih10 && <p><span className="badge bad">Perubahan kumulatif {ring.persenKumulatif.toLocaleString('id-ID')}% dari kontrak awal (lebih dari 10%)</span></p>}
-        {pagu.melebihi && <p><span className="badge bad">Nilai baru {formatRupiah(pagu.baru)} melebihi nilai kontrak {formatRupiah(nilaiBantuan)}</span></p>}
-      </div>
       <div className="bar-simpan is-susun">
         <p className="text-sm mr-auto"><strong>{nomor || 'CCO'}</strong> · <span className="num">{jumlahBerubah}</span> item berubah · <strong className="num">{bersih}</strong></p>
         {galat && !ajukan && <p className="field-error w-full" role="alert">{galat}</p>}
@@ -442,11 +452,8 @@ function FotoCco({ proyekId, ids, siap, tanggalLaporan, onUbah }: { proyekId: st
   const foto = (useFoto(proyekId).data ?? []).filter((f) => ids.includes(f.id))
   const url = useUrlTanda(foto.map((f) => f.path_thumb)).data
   return (
-    <section className="card space-y-2" aria-label="Foto CCO">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold mr-auto">Foto lapangan <span className="badge num">{foto.length} foto</span></h2>
-        <button type="button" className="btn btn-sm" disabled={!siap} onClick={() => setPilih(true)}>Dari galeri</button>
-      </div>
+    <KartuLipat kunci="cco-foto" sebut="Foto CCO" judul={<>Foto lapangan <span className="badge num">{foto.length} foto</span></>}
+      alat={<button type="button" className="btn btn-sm" disabled={!siap} onClick={() => setPilih(true)}>Dari galeri</button>}>
       {foto.length ? (
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
           {foto.map((f) => <li key={f.id}><UbinFoto src={url?.get(f.path_thumb)} alt={teksFoto(f)} />
@@ -455,6 +462,6 @@ function FotoCco({ proyekId, ids, siap, tanggalLaporan, onUbah }: { proyekId: st
       ) : <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Belum ada foto. Foto yang dipilih ikut tercetak di berita acara CCO.</p>}
       {pilih && <PilihDariGaleri proyekId={proyekId} judul="Foto untuk CCO" tanggalLaporan={tanggalLaporan} kecuali={(f) => ids.includes(f.id)}
         onPakai={async (baru) => onUbah([...ids, ...baru])} onTutup={() => setPilih(false)} />}
-    </section>
+    </KartuLipat>
   )
 }

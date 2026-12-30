@@ -12,7 +12,12 @@ import { useToast } from '../../layout/Toast'
 import { useSesi } from '../../auth/useSesi'
 import { useRab } from '../ahsp-rab/api-rab'
 import { daftarBangunan, isiBangunan, keLembar, susunTampilan } from '../ahsp-rab/lembar-core'
-import { TabBangunan } from '../ahsp-rab/TabBangunan'
+import { SEMUA, TabBangunan } from '../ahsp-rab/TabBangunan'
+import { hurufMenu } from '../ahsp-rab/rab-tabel-core'
+import { hitungRab } from '../ahsp-rab/ahsp-core'
+import { keBarisRab } from '../ahsp-rab/rab-data'
+import { ringkasCcoTabel } from '../cco/backup-core'
+import { KartuNilai } from '../cco/KartuNilai'
 import { bacaAngka } from '../../lib/angka-ketik'
 import { useProyek } from '../proyek/api'
 import { bisa } from '../tim/akses-core'
@@ -70,12 +75,16 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
   const isian = (id: string) => ketik[id] ?? awal[id] ?? ''
   const lembar = keLembar(rab)
   const bangunan = daftarBangunan(lembar)
+  const semua = tab === SEMUA && bangunan.length > 0
   const dibuka = bangunan.find((b) => b.id === tab) ?? bangunan[0]
   const beda = new Map<string, number>()
   for (const i of rab.item) if (bedaMc0(num(i.volume), isian(i.id))) beda.set(i.menu_id, (beda.get(i.menu_id) ?? 0) + 1)
   const r = ringkasMc0(rab.item.map((i) => ({ volumeRab: num(i.volume), isian: isian(i.id) })))
   // Baris yang sedang diketik tetap tampil walau angkanya sempat sama dengan RAB
-  const tampil = (dibuka ? susunTampilan(isiBangunan(lembar, dibuka.id), new Map()).slice(1) : [])
+  const harga = useMemo(() => new Map(hitungRab(keBarisRab(rab.item, rab.komponen)).baris.map((h) => [h.id, Number(h.hargaSatuan ?? 0n)])), [rab.item, rab.komponen])
+  const nilai = ringkasCcoTabel(rab.item.map((i) => ({ baru: false, kontrak: num(i.volume), cco: bacaAngka(isian(i.id)).nilai ?? num(i.volume), harga: harga.get(i.id) ?? 0 })))
+  const tampil = (semua ? bangunan : dibuka ? [dibuka] : [])
+    .flatMap((x) => susunTampilan(isiBangunan(lembar, x.id), new Map()).map((t) => (t.baris.jenis === 'ruang' ? { ...t, nomor: hurufMenu(bangunan.indexOf(x)) } : t)).slice(semua ? 0 : 1))
     .filter(({ baris: b }) => !bedaSaja || (b.jenis === 'item' && (b.id in ketik || bedaMc0(num(b.volume), isian(b.id)))))
 
   async function simpan(): Promise<boolean> {
@@ -114,8 +123,9 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
         <Link to={`/proyek/${proyekId}/cetak/mc0`} className="btn btn-sm">Cetak berita acara</Link>
       </div>
       <p className="form-ket">Digunakan untuk: mengukur ulang volume sebelum pekerjaan dimulai. Ubah hanya yang hasil ukurnya beda dari RAB.</p>
+      <KartuNilai kunci="nilai-mc0" judul="Nilai MC 0%" label={['Nilai RAB', 'Nilai hasil ukur']} nilai={nilai} />
       <div className="card panel">
-        <TabBangunan lembar={lembar} aktif={dibuka?.id ?? null} kurang={beda} ketKurang="item beda dari RAB" onPilih={setTab} />
+        <TabBangunan adaSemua lembar={lembar} aktif={semua ? SEMUA : dibuka?.id ?? null} kurang={beda} ketKurang="item beda dari RAB" onPilih={setTab} />
         <div className="bilah-alat">
           <div className="flex gap-1" role="group" aria-label="Saring item">
             {([[false, 'Semua'], [true, 'Yang beda saja']] as const).map(([k, t]) => (
@@ -123,10 +133,10 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
             ))}
           </div>
         </div>
-        {!tampil.length ? <p className="panel-isi text-sm">{!rab.item.length ? 'RAB belum berisi item.' : bedaSaja ? `Volume ${dibuka?.nama ?? ''} sama semua dengan RAB.` : 'Belum ada pekerjaan di bangunan ini.'}</p>
+        {!tampil.length ? <p className="panel-isi text-sm">{!rab.item.length ? 'RAB belum berisi item.' : bedaSaja ? `Volume ${semua ? 'semua bangunan' : dibuka?.nama ?? ''} sama semua dengan RAB.` : 'Belum ada pekerjaan di bangunan ini.'}</p>
           : hp ? (
             <ul className="space-y-2 p-3" aria-label="Volume lapangan">
-              {tampil.map(({ baris: b }) => (b.jenis !== 'item' ? <li key={b.id} className="sel-ket pt-1">{b.nama}</li> : (
+              {tampil.map(({ baris: b }) => (b.jenis !== 'item' ? <li key={b.id} className={b.jenis === 'ruang' ? 'pt-2 font-semibold' : 'sel-ket pt-1'}>{b.nama}</li> : (
                 <li key={b.id} className={`kartu-item space-y-2 p-3${bedaMc0(num(b.volume), isian(b.id)) ? ' is-isi' : ''}`}>
                   <p className="font-semibold text-sm">{b.uraian}</p>
                   <div className="grid grid-cols-2 items-end gap-3">
@@ -145,7 +155,7 @@ function FormMc0({ proyekId, boleh, rab, pg, segarkan }: {
                 </tr></thead>
                 <tbody>
                   {tampil.map(({ baris: b, nomor: no }) => (b.jenis !== 'item' ? (
-                    <tr key={b.id} className="baris-judul" data-tingkat={b.jenis === 'judul' ? b.tingkat : 1}><td>{no}</td><th scope="row" colSpan={5} className="kiri">{b.nama}</th></tr>
+                    <tr key={b.id} className={b.jenis === 'ruang' ? 'baris-ruang' : 'baris-judul'} data-tingkat={b.jenis === 'judul' ? b.tingkat : 1}><td>{no}</td><th scope="row" colSpan={5} className="kiri">{b.nama}</th></tr>
                   ) : (
                     <tr key={b.id}>
                       <td>{no}</td><td className="kiri">{b.uraian}</td><td>{satuanTampil(b.satuan)}</td><td>{desimal(num(b.volume))}</td>

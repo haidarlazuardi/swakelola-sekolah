@@ -14,24 +14,16 @@ vi.mock('../modules/pengawasan/ringkas', async (asli) => ({ ...(await asli<objec
 const tampil = () => render(<MemoryRouter initialEntries={['/proyek/p1']}><Dock proyekId="p1" /></MemoryRouter>)
 beforeEach(() => localStorage.clear())
 
-test('pengawas: tombol + membuka tiga pilihan, minggu berjalan otomatis', async () => {
+test('pengawas: tombol + langsung ke laporan harian hari ini', () => {
   ;(useJabatan as Mock).mockReturnValue(['pengawas'])
   tampil()
-  const plus = screen.getByRole('button', { name: 'Aksi cepat' })
-  expect(plus).toHaveAttribute('aria-expanded', 'false')
-  await userEvent.click(plus)
-  const panel = screen.getByRole('group', { name: 'Aksi cepat' })
-  expect(within(panel).getByLabelText('Ambil foto')).toHaveAttribute('capture', 'environment')
-  expect(within(panel).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-    ['Isi harian hari ini', '/proyek/p1/harian?isi=hari-ini'],
-    ['Isi minggu ini', '/proyek/p1/harian/minggu/3'],
-  ])
+  expect(screen.getByRole('link', { name: 'Isi laporan hari ini' })).toHaveAttribute('href', '/proyek/p1/harian?isi=hari-ini')
 })
 
 test('perencana: menu RAB · Analisa · Kurva S tanpa tombol +', () => {
   ;(useJabatan as Mock).mockReturnValue(['perencana'])
   tampil()
-  expect(screen.queryByRole('button', { name: 'Aksi cepat' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Isi laporan hari ini' })).toBeNull()
   const nav = screen.getByRole('navigation', { name: 'Menu proyek' })
   expect(within(nav).getByRole('link', { name: 'Analisa' })).toHaveAttribute('href', '/proyek/p1/analisa')
   expect(within(nav).getByRole('link', { name: 'Kurva S' })).toHaveAttribute('href', '/proyek/p1/jadwal')
@@ -44,7 +36,7 @@ test('pengawas: tombol + berada di tengah, antara Mingguan dan Galeri', () => {
   const urutan = within(nav).getAllByRole('button').concat(within(nav).getAllByRole('link'))
     .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
     .map((e) => e.getAttribute('aria-label') ?? e.textContent)
-  expect(urutan.slice(0, 8)).toEqual(['Dashboard', 'RAB', 'Harian', 'Mingguan', 'Aksi cepat', 'Galeri', 'Kontrak', 'Cetak'])
+  expect(urutan.slice(0, 8)).toEqual(['Dashboard', 'RAB', 'Harian', 'Mingguan', 'Isi laporan hari ini', 'Galeri', 'Kontrak', 'Cetak'])
 })
 
 test('titik tiga: urutan menu bisa diatur, tersimpan di perangkat, dan bisa dikembalikan', async () => {

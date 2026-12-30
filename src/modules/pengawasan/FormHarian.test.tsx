@@ -135,7 +135,7 @@ test('tanggal baru terisi otomatis dari laporan sebelumnya (tenaga, cuaca, jam k
     tenaga: [{ laporan_id: 'h0', jenis: 'tukang' as const, jumlah: 4 }], alat: [{ id: 'a1', laporan_id: 'h0', nama: 'Molen', jumlah: 1 }],
     kegiatan: [{ laporan_id: 'h0', rab_item_id: 'i1', volume: '9' }] }
   tampil({ data })
-  expect(screen.getByRole('status')).toHaveTextContent('Terisi otomatis dari laporan 4 Agustus 2026')
+  expect(screen.getByRole('status')).toHaveTextContent('terisi otomatis dari laporan 4 Agustus 2026')
   expect(screen.getByLabelText('Tukang')).toHaveValue('4')
   expect(screen.getByLabelText('Cuaca siang')).toHaveValue('hujan')
   expect(screen.getByLabelText('Jam kerja siang')).toHaveValue('07.00 s/d 15.00')
@@ -188,12 +188,11 @@ test('foto galeri pada tanggal laporan langsung tampil, foto tanggal lain tidak'
   expect(screen.getByRole('link', { name: 'Atur di galeri' })).toHaveAttribute('href', '/proyek/p1/galeri')
 })
 
-test('form dikelompokkan seperti Rumpaka: kartu 1–5 dan tabel realisasi, masing-masing dengan keterangan kegunaan', () => {
+test('form dikelompokkan seperti Rumpaka: kotak 1–5 dan tabel realisasi', () => {
   tampil()
-  for (const j of ['1. Tenaga kerja', '2. Bahan diterima', '3. Peralatan digunakan', '4. Jam kerja & cuaca', '5. Instruksi pengawas & catatan lapangan', 'Realisasi volume pekerjaan hari ini']) {
+  for (const j of ['1. Tenaga kerja', '2. Bahan diterima', '3. Peralatan', '4. Jam kerja dan cuaca', '5. Instruksi dan rencana besok', 'Realisasi volume pekerjaan hari ini']) {
     expect(screen.getByRole('region', { name: j })).toBeInTheDocument()
   }
-  expect(screen.getAllByText(/^Digunakan untuk:/).length).toBeGreaterThanOrEqual(6)
 })
 
 test('hapus laporan yang sudah tersimpan setelah konfirmasi', async () => {
@@ -263,4 +262,25 @@ describe('HP', () => {
     expect(await screen.findByText('Tulis alasan hambatan hari ini')).toBeInTheDocument()
     expect(screen.getByLabelText('Alasan hambatan')).toBeInTheDocument()
   })
+})
+
+test('target hari ini dari jadwal: tombol Isi memasukkan angkanya ke kolom volume', async () => {
+  // Minggu pertama (Senin 3 sampai Sabtu 8 Agustus): 100 m2 dibagi enam hari kerja; tanggal 5 tersisa empat hari
+  const data = { ...KOSONG, jadwal: [{ proyek_id: 'p1', rab_item_id: 'i1', minggu_mulai: 1, minggu_selesai: 1, minggu: [1], porsi: null }] }
+  render(<FormHarian proyekId="p1" namaProyek="SDN 1" mulaiProyek="2026-08-03" minggu={1} tanggal="2026-08-05" data={data} item={ITEM} menu={MENU} onSelesai={vi.fn()} />)
+  const kartu = screen.getByRole('region', { name: 'Target hari ini' })
+  expect(within(kartu).getByText('25 m²')).toBeInTheDocument()
+  await userEvent.click(within(kartu).getByRole('button', { name: 'Isi target Pasangan bata' }))
+  expect(screen.getByLabelText('Volume Pasangan bata')).toHaveValue('25')
+  expect(within(kartu).getByText('Terisi 25')).toBeInTheDocument()
+  expect(screen.getByText('Target hari ini 25 m²')).toBeInTheDocument()
+})
+
+test('minggu yang totalnya sudah diisi di Isi mingguan: volume harian tidak menambah progres, dan itu disebut', async () => {
+  const data = { ...KOSONG, mingguan: [{ proyek_id: 'p1', rab_item_id: 'i1', mulai: '2026-08-03', tanggal: '2026-08-08', volume: 50, dibagi: false }] }
+  tampil({ data })
+  expect(screen.getByText(/Total minggu ini 50 m² sudah diisi di Isi mingguan/)).toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText('Volume Pasangan bata'), '10')
+  expect(screen.getAllByText('20%').length).toBeGreaterThan(0) // 50 dari 100 × bobot 40
+  expect(screen.queryByText(/Melebihi sisa/)).toBeNull()
 })

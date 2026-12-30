@@ -1,8 +1,16 @@
 // Laporan harian yang masih menunggu sinyal di HP digabung ke data server, supaya formulir dan riwayat menampilkan isian
 // terakhir. Tanpa ini formulir tampak kosong lagi, dan simpan berikutnya menimpa laporan yang masih mengantre.
-import type { DataPengawasan, HarianKirim } from './api-pengawasan'
+import type { DataPengawasan, HarianKirim, MingguKirim } from './api-pengawasan'
 
-export function gabungAntrean(data: DataPengawasan, antrean: HarianKirim[]): DataPengawasan {
+export function gabungAntrean(data: DataPengawasan, antrean: HarianKirim[], minggu: MingguKirim[] = []): DataPengawasan {
+  if (minggu.length) {
+    const kunci = (item: string, mulai: string) => `${item}|${mulai}`
+    const ganti = new Set(minggu.flatMap((m) => m.isi.map((i) => kunci(i.rab_item_id, m.mulai))))
+    data = { ...data, mingguan: [
+      ...(data.mingguan ?? []).filter((v) => !ganti.has(kunci(v.rab_item_id, v.mulai))),
+      ...minggu.flatMap((m) => m.isi.flatMap((i) => (i.volume === null ? [] : [{ ...i, volume: i.volume, proyek_id: m.proyek_id, mulai: m.mulai }]))),
+    ] }
+  }
   if (!antrean.length) return data
   const tanggal = new Set(antrean.map((a) => a.tanggal))
   const lama = new Set([...data.harian.filter((h) => tanggal.has(h.tanggal)).map((h) => h.id), ...antrean.map((a) => a.id)])

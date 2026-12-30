@@ -59,3 +59,15 @@ test('mengetik di "Yang beda saja" tidak membuat baris hilang saat angkanya semp
   expect(api.simpanMc0).not.toHaveBeenCalled()
   expect(screen.getByRole('alert')).toHaveTextContent('Papan informasi')
 })
+
+test('nilai hasil ukur ikut berubah, dan Semua bangunan menampilkan seluruh item', async () => {
+  tampil()
+  const nilai = screen.getByRole('status', { name: 'Nilai MC 0%' })
+  expect(nilai).toHaveTextContent('Pekerjaan tambahRp 0')
+  const bata = screen.getByLabelText('Volume lapangan Pasangan bata')
+  await userEvent.clear(bata)
+  await userEvent.type(bata, '20')
+  expect(nilai).toHaveTextContent(/Pekerjaan tambah\+ Rp/)
+  await userEvent.click(screen.getByRole('tab', { name: 'Semua bangunan' }))
+  expect(screen.getAllByRole('textbox', { name: /^Volume lapangan/ })).toHaveLength(2)
+})

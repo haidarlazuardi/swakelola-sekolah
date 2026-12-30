@@ -157,3 +157,15 @@ test('usulan yang sudah diajukan tidak menawarkan simpan draf; foto yang tidak d
   await ajukan()
   expect((apiCco.simpanCco as Mock).mock.calls[0][0]).not.toHaveProperty('foto')
 })
+
+test('kartu nilai di atas dan tab Semua bangunan: tiap bangunan berjudul, pekerjaan baru memilih bangunannya', async () => {
+  tampil()
+  const nilai = screen.getByRole('status', { name: 'Ringkasan CCO' })
+  for (const t of ['Nilai kontrak', 'Pekerjaan tambah', 'Pekerjaan kurang', 'Nilai setelah CCO']) expect(within(nilai).getByText(t)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('tab', { name: 'Semua bangunan' }))
+  expect(screen.getByRole('tab', { name: 'Semua bangunan' })).toHaveAttribute('aria-selected', 'true')
+  for (const m of rab.menu) expect(screen.getAllByRole('rowheader', { name: m.nama }).length).toBeGreaterThan(0)
+  for (const i of rab.item) expect(screen.getByLabelText(`Volume CCO ${i.uraian}`)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Pekerjaan baru' }))
+  expect(screen.getByLabelText('Bangunan pekerjaan baru 1')).toHaveValue(rab.menu[0].id)
+})
