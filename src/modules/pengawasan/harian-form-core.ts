@@ -1,6 +1,7 @@
 // Logika murni form laporan harian ala Rumpaka: tabel realisasi volume hari ini (sisa, volume ↔ persen, saringan),
 // laporan sebelumnya untuk isi otomatis, dan teks ringkas WhatsApp.
 import { formatTanggal } from '../../lib/format'
+import { totalMenang, volumeResmi, type VolumeMinggu } from './volume-minggu-core'
 
 export interface ItemHarian { id: string; menu_id: string; uraian: string; satuan: string; volume: number; bobot: number }
 export interface BarisRealisasi extends ItemHarian {
@@ -10,6 +11,8 @@ export interface BarisRealisasi extends ItemHarian {
   lainSemua: number
   sisa: number
   selesai: boolean
+  /** Total mingguan yang mengalahkan volume harian di tanggal ini; volume hari ini tidak menambah progres. */
+  totalMinggu?: VolumeMinggu
 }
 
 const n = (v: number | string) => (typeof v === 'number' ? v : Number(v))
@@ -21,21 +24,19 @@ export function barisRealisasi(
   kegiatan: { laporan_id: string; rab_item_id: string; volume: number | string }[],
   laporanId: string,
   tanggal: string,
+  mingguan?: VolumeMinggu[],
 ): BarisRealisasi[] {
-  const tgl = new Map(harian.map((h) => [h.id, h.tanggal]))
   const sd = new Map<string, number>()
   const semua = new Map<string, number>()
-  for (const k of kegiatan) {
-    if (k.laporan_id === laporanId) continue
-    const t = tgl.get(k.laporan_id)
-    if (t === undefined) continue
-    semua.set(k.rab_item_id, (semua.get(k.rab_item_id) ?? 0) + n(k.volume))
-    if (t < tanggal) sd.set(k.rab_item_id, (sd.get(k.rab_item_id) ?? 0) + n(k.volume))
+  for (const v of volumeResmi({ harian, kegiatan: kegiatan.filter((k) => k.laporan_id !== laporanId), mingguan })) {
+    semua.set(v.rab_item_id, (semua.get(v.rab_item_id) ?? 0) + v.volume)
+    // Total mingguan yang berlaku di tanggal ini dihitung penuh: volume hari ini sudah termasuk di dalamnya
+    if (v.tanggal < tanggal || totalMenang(mingguan, v.rab_item_id, tanggal)?.tanggal === v.tanggal) sd.set(v.rab_item_id, (sd.get(v.rab_item_id) ?? 0) + v.volume)
   }
   return item.map((i) => {
     const lain = r4(semua.get(i.id) ?? 0)
     const sisa = Math.max(0, r4(i.volume - lain))
-    return { ...i, sdKemarin: r4(sd.get(i.id) ?? 0), lainSemua: lain, sisa, selesai: i.volume > 0 && sisa <= 0 }
+    return { ...i, sdKemarin: r4(sd.get(i.id) ?? 0), lainSemua: lain, sisa, selesai: i.volume > 0 && sisa <= 0, totalMinggu: totalMenang(mingguan, i.id, tanggal) }
   })
 }
 
@@ -106,6 +107,9 @@ export function itemTerakhir(
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal))[0]
   return new Set(kegiatan.filter((k) => (k.laporan_id === laporanId || k.laporan_id === sumber?.id) && n(k.volume) > 0).map((k) => k.rab_item_id))
 }
+
+/** Volume hari ini yang menambah progres: nol bila minggunya memakai total mingguan. */
+export const volumeMenambah = (r: Pick<BarisRealisasi, 'totalMinggu'>, volume: number) => (r.totalMinggu ? 0 : volume)
 
 /** Bobot (% proyek) dari volume tertentu sebuah item. */
 export const bobotVolume = (r: { volume: number; bobot: number }, volume: number) => (r.volume > 0 ? (r.bobot * volume) / r.volume : 0)

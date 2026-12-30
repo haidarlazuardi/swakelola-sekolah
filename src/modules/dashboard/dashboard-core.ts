@@ -41,8 +41,11 @@ export const BATAS_SEPI = { harian: 3, foto: 7 }
 export function peringatanProyek(o: {
   hariIni: string; mulai: string | null; selesai: string | null; deviasi: number; progres: number
   harianTerakhir: string | null; fotoTerakhir: string | null
+  /** RAB masih draf dan lapangan belum mulai: laporan belum bisa diisi, jadi keterlambatannya belum bisa dihitung. */
+  belumDikunci?: boolean
 }): string[] {
   if (!o.mulai || o.hariIni < o.mulai || o.progres >= 100) return []
+  if (o.belumDikunci) return ['RAB belum dikunci, laporan belum bisa diisi']
   const p: string[] = []
   const fmt = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 })
   if (o.selesai && o.hariIni > o.selesai) p.push(`Melewati batas waktu, progres ${fmt(o.progres)}%`)

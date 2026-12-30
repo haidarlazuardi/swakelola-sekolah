@@ -22,6 +22,7 @@ import { DaftarMinggu } from './DaftarMinggu'
 import { semingguDari, statusHari } from './harian-core'
 import { IsiBanyakTanggal } from './HalamanIsiMingguan'
 import { PitaMinggu } from './PitaMinggu'
+import { RabBelumDikunci, rabBelumDikunci } from './RabBelumDikunci'
 import { lengkapHari, RiwayatHarian } from './RiwayatHarian'
 import { useMaterialMutasi } from '../keuangan/api-keuangan'
 import { FormHarian, type HasilHarian } from './FormHarian'
@@ -130,7 +131,7 @@ export function HalamanHarian() {
   })
   const riwayat = <RiwayatHarian proyekId={proyekId} mulai={proyek.tanggal_mulai} urut={urut} rekap={rekapHari} aktif={aktif} hariIni={hariIni} boleh={boleh} onBuka={buka} />
   // Sama dengan penjagaan di database: laporan pertama menunggu RAB dikunci
-  const belumDikunci = qR.data?.proyek?.status_rab === 'draf' && !data.harian.length && !data.mc0 && !qC.data?.cco.length
+  const belumDikunci = rabBelumDikunci({ statusRab: qR.data?.proyek?.status_rab, harian: data.harian.length, mc0: !!data.mc0, cco: qC.data?.cco.length ?? 0 })
   const minggu = proyek.tanggal_mulai && aktif >= proyek.tanggal_mulai ? mingguKe(proyek.tanggal_mulai, aktif) : null
   const rencana = minggu === null ? null : ring?.rencana[minggu - 1] ?? null
   const realisasi = minggu === null || aktif > hariIni ? null : ring?.realisasi[minggu - 1] ?? null
@@ -163,11 +164,7 @@ export function HalamanHarian() {
       ))}
 
       {belumDikunci ? (
-        <div className="card space-y-2" role="status">
-          <p className="font-semibold">RAB belum dikunci</p>
-          <p className="text-sm">Laporan harian dan mingguan bisa diisi setelah RAB dikunci, supaya volume dan bobot pekerjaannya sudah pasti.</p>
-          <Link to={`/proyek/${proyekId}/rab`} className="btn btn-sm">Buka RAB</Link>
-        </div>
+        <RabBelumDikunci proyekId={proyekId} />
       ) : mingguan ? <DaftarMinggu proyekId={proyekId} boleh={boleh} /> : banyak && boleh ? <IsiBanyakTanggal proyekId={proyekId} sampai={hariIni} /> : (
         <>
           {pita}

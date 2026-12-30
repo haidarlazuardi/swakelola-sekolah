@@ -85,3 +85,13 @@ export function ubahVolumeMinggu(o: {
   if (o.total === null || samaVolume(o.total, keTeksDb(jumlah))) return { harian: null, simpan: lama ? null : undefined }
   return { harian: null, simpan: { tanggal: [o.kerja[o.kerja.length - 1] ?? '', isi[isi.length - 1][0]].sort()[1], volume: o.total, dibagi: false } }
 }
+
+/** Hubungan total mingguan yang sedang diketik dengan volume harian item itu (untuk tanda di bawah isiannya). */
+export type TandaTotal = { jenis: 'sama' } | { jenis: 'dibagi' } | { jenis: 'beda'; harian: number; selisih: number } | null
+export function tandaTotal(total: number, harian: Map<string, string | number>, ubah: UbahVolumeMinggu): TandaTotal {
+  const jumlah = bulat([...harian.values()].reduce<number>((s, v) => s + Number(v), 0))
+  const selisih = bulat(total - jumlah)
+  if (jumlah > 0 && selisih === 0) return { jenis: 'sama' }
+  if (ubah.harian !== null) return ubah.harian.size ? { jenis: 'dibagi' } : null
+  return jumlah > 0 ? { jenis: 'beda', harian: jumlah, selisih } : null
+}

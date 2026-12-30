@@ -877,6 +877,42 @@ html:has(.bar-simpan) .toast-wilayah { bottom: calc(var(--ruang-dock) + 72px); }
   .pita-hari { flex-direction: row; justify-content: space-between; min-height: 44px; padding: 6px 10px; }
 }
 
+/* Kotak isian ala Rumpaka (layout/Kotak.tsx) dan halaman isi mingguan */
+.kotak-isian { min-width: 0; padding: 12px 14px; background: var(--bg-table-group); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); }
+.kotak-kepala { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); }
+.kotak-kepala > svg { flex-shrink: 0; color: var(--accent-primary); }
+.kotak-kepala > h3 { margin-right: auto; font-size: 14px; font-weight: 600; }
+.isi-samping { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1280px) { .isi-samping { grid-template-columns: minmax(0, 1fr) 21.5rem; } }
+@media (min-width: 768px) and (max-width: 1279px) { .isi-samping > :last-child { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .isi-samping > :last-child > * { margin: 0; } }
+.kepala-minggu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pilih-minggu { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pilih-minggu > .input { width: 20rem; min-width: 0; }
+.chip-ringkas { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.chip-ringkas > li { padding: 4px 10px; background: var(--bg-surface-solid); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); font-variant-numeric: tabular-nums; }
+.chip-ringkas > .is-beda, .tanda-beda { color: var(--warning); }
+.tanda-beda { display: block; font-size: 12px; font-variant-numeric: tabular-nums; }
+.kartu-item.is-beda { box-shadow: inset 3px 0 0 var(--warning); }
+.app-main table.tabel tbody tr.is-beda > :first-child { box-shadow: inset 3px 0 0 var(--warning); }
+.chip-tanggal { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+.chip-tanggal > .seg-btn { display: flex; flex-direction: column; justify-content: center; gap: 0; height: auto; min-height: 48px; padding: 6px 4px; line-height: 1.35; white-space: normal; }
+.chip-tanggal > .seg-btn:not(.is-active) { border-style: dashed; }
+.chip-tanggal .chip-ket { font-size: 12px; font-weight: 400; }
+.cuaca-hari { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px; align-items: center; font-size: 13px; }
+.cuaca-hari .seg-btn { padding: 3px 8px; height: auto; min-height: 30px; }
+.baris-alat { display: grid; grid-template-columns: minmax(0, 1fr) 56px auto; gap: 6px; align-items: center; }
+.catatan-garis { padding: 4px 0 4px 10px; border-left: 3px solid var(--accent-line); font-size: 13px; color: var(--text-secondary); }
+.daftar-tipis { font-size: 13px; }
+.daftar-tipis > li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
+.daftar-tipis > li + li { border-top: 1px solid var(--border-subtle); }
+.daftar-tipis > li > :last-child { flex-shrink: 0; }
+@media (max-width: 767px) {
+  .kepala-minggu { padding: 8px; }
+  .pilih-minggu { width: 100%; } .pilih-minggu > .input { flex: 1; width: auto; }
+  .chip-tanggal { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .chip-tanggal .chip-ket { font-size: 11px; }
+}
+
 /* Klik kanan dan pilih banyak baris (layout/PilihBaris.tsx) */
 .kotak-pilih { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; cursor: pointer; }
 .kotak-pilih input { width: 16px; height: 16px; accent-color: var(--accent-primary); cursor: pointer; }

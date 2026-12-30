@@ -40,3 +40,12 @@ describe('rekapRab', () => {
     expect(r).toMatchObject({ ppn: 110_000n, total: 1_110_000n })
   })
 })
+
+test('nomorItem: sama dengan nomor di RAB dan unik antar bangunan', async () => {
+  const { nomorItem } = await import('./rab-tabel-core')
+  const i = (id: string, menu_id: string, urutan: number, kelompok: string) => ({ id, menu_id, urutan, uraian: id, kelompok })
+  const n = nomorItem([{ id: 'm2', urutan: 2 }, { id: 'm1', urutan: 1 }], [
+    i('a', 'm1', 1, 'Lantai'), i('b', 'm1', 2, 'Lantai'), i('c', 'm1', 3, 'Beton › Sloof › S1'), i('d', 'm1', 4, 'Beton › Kolom'), i('e', 'm2', 1, 'Lantai'),
+  ])
+  expect(Object.fromEntries(n)).toEqual({ a: 'A.I.1', b: 'A.I.2', c: 'A.II.a.1.1', d: 'A.II.b.1', e: 'B.I.1' })
+})
